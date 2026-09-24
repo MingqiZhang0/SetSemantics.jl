@@ -8,8 +8,10 @@ equivalence Julia's `==` would also change dictionary and set key behavior.
 ## Decision
 
 Expose quotient equivalence through `same_class`. Quotient classes use
-conservative software equality based on the same quotient object (`===`) and
-`isequal` representatives, with a matching hash implementation.
+conservative software equality based on the same nominal quotient context and
+`isequal` representatives, with a matching hash implementation. Quotient
+contexts carry a nominal identity token so separately constructed but
+structurally similar quotients are not conflated by immutable-value identity.
 
 ## Consequences
 

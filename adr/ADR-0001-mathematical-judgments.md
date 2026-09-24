@@ -1,24 +1,40 @@
-# ADR-0001 — Mathematical judgments and Unknown semantics
+# ADR-0001 — Proposition polarity and evidence basis
 
 ## Context
 
-Membership, relation evaluation, and endpoint compatibility are not always
-decidable by the current implementation. Returning `Bool` would turn lack of
-knowledge into a false proposition.
+Membership, relation evaluation, and endpoint compatibility may be undecidable
+for a current provider. A single flat state cannot faithfully represent a
+negative conclusion that depends on an assumption: changing it to `Assumed`
+erases whether the proposition was affirmed or denied.
 
 ## Decision
 
-Represent results with `Judgment(status, provenance)`. The status is one of
-`Established`, `Refuted`, `Assumed`, `Unknown`, or `NotApplicable`. Exact Boolean
-rules lift to Established or Refuted with provenance. There is no conversion to
-`Bool`, and SetSemantics does not overload `Base.in`.
+`Judgment` stores an outcome (`Affirmed`, `Denied`, `Unknown`, or
+`NotApplicable`) and, for affirmed and denied outcomes, an independent evidence
+basis (`Established` or `AssumptionDependent`). Propagating an assumption keeps
+the original polarity: true under an assumption remains affirmed, and false
+under an assumption remains denied. Unknown and NotApplicable do not become
+truth-bearing outcomes through assumption propagation.
+
+Providers may construct Established results according to their construction,
+provider, or evidence contract. This is not formal machine-checked theoremhood.
+Exact Boolean decision procedures lift `true` and `false` to established
+affirmed and denied judgments. `assume(Affirmed)` and `assume(Denied)` provide
+explicit assumption paths. Equivalence laws remain explicit evidence; the
+`EquivalenceRelation` type name does not establish them. There is no conversion
+from `Judgment` to `Bool`.
+
+Missing `membership` methods are software capability failures (`MethodError`),
+not mathematical `NotApplicable` results. A provider may still explicitly
+return NotApplicable when a proposition does not apply.
 
 ## Consequences
 
-Callers must inspect status explicitly. Assumptions remain distinguishable and
-are preserved in quotient evidence and dependent judgments. Predicate-defined
-sets need not provide collection operations.
+Callers inspect both polarity and evidence basis. Derived results can preserve
+negative conclusions while marking their dependency on accepted assumptions.
+Predicate-defined sets need not provide collection operations.
 
 ## Rejected alternatives
 
-Boolean membership, treating `Unknown` as false, and an implicit Bool conversion.
+Boolean membership, a flat `Assumed` status that erases polarity, treating
+`Unknown` as false, and implicit Bool conversion.
