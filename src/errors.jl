@@ -47,6 +47,15 @@ struct TargetViolationError <: Exception
     judgment::Judgment
 end
 
+struct InconsistentEvidenceError <: Exception
+    point
+    source_set
+    domain_set
+    source_judgment::Judgment
+    domain_judgment::Judgment
+    subset_evidence::Judgment
+end
+
 struct InvalidEquivalenceError <: Exception
     evidence
 end
@@ -79,8 +88,11 @@ Base.showerror(io::IO, e::DomainMembershipUnknownError) =
     print(io, "applicability in the actual map domain is unknown: ", e.judgment)
 Base.showerror(io::IO, e::TargetViolationError) =
     print(io, "map result is known not to lie in its declared target: ", e.judgment)
+Base.showerror(io::IO, e::InconsistentEvidenceError) =
+    print(io, "accepted domain membership and subset evidence conflict with source membership: ",
+        e.source_judgment)
 Base.showerror(io::IO, e::InvalidEquivalenceError) =
-    print(io, "equivalence properties need Established or Assumed evidence: ", e.evidence)
+    print(io, "equivalence properties need affirmed Established or AssumptionDependent evidence: ", e.evidence)
 Base.showerror(io::IO, e::InvalidQuotientError) = print(io, "invalid quotient: ", e.detail)
 Base.showerror(io::IO, e::_DescentUnknownError) =
     print(io, "operation descent is unknown: ", e.evidence)

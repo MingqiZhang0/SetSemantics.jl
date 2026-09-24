@@ -1,8 +1,8 @@
 function _parity_quotient(descriptor=:quotient_integers; assumed=false)
     integers = PredicateSet(descriptor, x -> x isa Int)
     parity = SS.Relation(integers, integers, (x, y) -> iseven(x - y))
-    proof = assumed ? Judgment(Assumed; provenance="equivalence assumed for this fixture") :
-                      Judgment(Established; provenance="congruence modulo two")
+    proof = assumed ? assume(Affirmed; provenance="equivalence assumed for this fixture") :
+                      Judgment(Affirmed; provenance="congruence modulo two")
     equivalence = EquivalenceRelation(parity;
         reflexive=proof, symmetric=proof, transitive=proof)
     return QuotientSet(equivalence)
@@ -14,7 +14,7 @@ end
     c3 = EquivalenceClass(q, 3)
     @test representative(c1) == 1
     @test representative(c3) == 3
-    @test is_established(same_class(c1, c3))
+    @test is_affirmed(same_class(c1, c3))
     @test !isequal(c1, c3)
     @test c1 != c3
 end
@@ -26,32 +26,54 @@ end
     @test target(projection) === q
     projected_1 = apply(projection, 1)
     projected_3 = apply(projection, 3)
-    @test is_established(same_class(projected_1, projected_3))
+    @test is_affirmed(same_class(projected_1, projected_3))
     @test is_unknown(same_class(projected_1, EquivalenceClass(_parity_quotient(:other), 3)))
     @test is_unknown(membership(EquivalenceClass(_parity_quotient(:other), 3), q))
     @test_throws MethodError +(q, q)
 
     assumed_q = _parity_quotient(:assumed_integers; assumed=true)
-    @test is_assumed(same_class(EquivalenceClass(assumed_q, 1), EquivalenceClass(assumed_q, 3)))
+    assumed_same_class = same_class(EquivalenceClass(assumed_q, 1), EquivalenceClass(assumed_q, 3))
+    @test is_affirmed(assumed_same_class)
+    @test is_assumption_dependent(assumed_same_class)
 end
 
-@testset "controlled operation-descent experiment" begin
+@testset "controlled operation-descent implication samples" begin
     q = _parity_quotient()
     addition = (x, y) -> x + y
     halving = (x, y) -> div(x, 2) + y - y
 
-    @test is_established(SS._descent_sample(q, addition, 1, 3, 2, 4))
-    @test is_refuted(SS._descent_sample(q, halving, 1, 3, 0, 0))
+    supporting = SS._descent_sample(q, addition, 1, 3, 2, 4)
+    counterexample = SS._descent_sample(q, halving, 1, 3, 0, 0)
+    vacuous = SS._descent_sample(q, halving, 1, 2, 0, 0)
+    @test is_affirmed(supporting)
+    @test is_denied(counterexample)
+    @test is_not_applicable(vacuous)
+
+    unknown_carrier = PredicateSet(:unknown_descent_carrier,
+        x -> x isa Int || x === :maybe)
+    unknown_relation = SS.Relation(unknown_carrier, unknown_carrier, (x, y) ->
+        (x === :maybe || y === :maybe) ? Judgment(Unknown) : iseven(x - y))
+    unknown_equivalence = EquivalenceRelation(unknown_relation;
+        reflexive=Judgment(Affirmed), symmetric=Judgment(Affirmed),
+        transitive=Judgment(Affirmed))
+    unknown_q = QuotientSet(unknown_equivalence)
+    unknown_premise = SS._descent_sample(unknown_q, addition, :maybe, 1, 0, 0)
+    @test is_unknown(unknown_premise)
+
+    assumed_q = _parity_quotient(:assumed_descent; assumed=true)
+    assumed_counterexample = SS._descent_sample(assumed_q, halving, 1, 3, 0, 0)
+    @test is_denied(assumed_counterexample)
+    @test is_assumption_dependent(assumed_counterexample)
 
     add_witness = SS._descend_binary(q, addition,
-        Judgment(Established; provenance="addition respects congruence modulo two"))
+        Judgment(Affirmed; provenance="addition respects congruence modulo two"))
     result_a = SS._apply_descended(add_witness, EquivalenceClass(q, 1), EquivalenceClass(q, 2))
     result_b = SS._apply_descended(add_witness, EquivalenceClass(q, 3), EquivalenceClass(q, 4))
     @test representative(result_a) != representative(result_b)
-    @test is_established(same_class(result_a, result_b))
+    @test is_affirmed(same_class(result_a, result_b))
 
     @test_throws SS._NonDescendingOperationError SS._descend_binary(q, halving,
-        Judgment(Refuted; provenance="counterexample 1~3 changes output parity"))
+        Judgment(Denied; provenance="counterexample 1~3 changes output parity"))
     unknown_descent = try
         SS._descend_binary(q, addition, Judgment(Unknown; provenance="no descent argument"))
     catch err

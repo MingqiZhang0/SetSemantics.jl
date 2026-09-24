@@ -8,12 +8,52 @@ struct _TestEndpoint
 end
 
 struct _OpaqueCarrier end
+struct _ExplicitNotApplicableSet end
+struct _ValueContext
+    label::Symbol
+end
+mutable struct _ReferenceContext end
 
-SS.membership(x::Int, ::_TestEndpoint) = Judgment(Established; provenance="test endpoint")
+struct ForeignSet
+    identity_token::Base.RefValue{Nothing}
+end
+ForeignSet() = ForeignSet(Ref(nothing))
+
+struct ForeignRelation{L,R}
+    left::L
+    right::R
+end
+
+struct ForeignMap{S,T,D,F}
+    source_set::S
+    target_set::T
+    actual_domain::D
+    rule::F
+end
+
+SS.membership(x::Int, ::_TestEndpoint) = Judgment(Affirmed; provenance="test endpoint")
 SS.object_compatibility(a::_TestEndpoint, b::_TestEndpoint) =
     a.name === b.name ?
-        Judgment(a.name === :assumed ? Assumed : Established; provenance="test endpoint names") :
-        Judgment(Refuted; provenance="test endpoint names")
+        (a.name === :assumed ? assume(Affirmed; provenance="test endpoint assumption") :
+            Judgment(Affirmed; provenance="test endpoint names")) :
+        Judgment(Denied; provenance="test endpoint names")
+
+SS.membership(::Int, ::ForeignSet) = Judgment(Affirmed; provenance="foreign set provider")
+SS.object_compatibility(a::ForeignSet, b::ForeignSet) =
+    a.identity_token === b.identity_token ?
+        Judgment(Affirmed; provenance="same foreign set context") :
+        Judgment(Unknown; provenance="separate foreign set contexts")
+SS.left_endpoint(R::ForeignRelation) = R.left
+SS.right_endpoint(R::ForeignRelation) = R.right
+SS.relates(::ForeignRelation, x, y) =
+    Judgment(x == y ? Affirmed : Denied; provenance="foreign equality relation")
+SS.source(f::ForeignMap) = f.source_set
+SS.target(f::ForeignMap) = f.target_set
+SS.domain(f::ForeignMap) = f.actual_domain
+SS.apply(f::ForeignMap, x) = f.rule(x)
+
+SS.membership(::Int, ::_ExplicitNotApplicableSet) =
+    Judgment(NotApplicable; provenance="provider says this membership question does not apply")
 
 include("evidence_sets.jl")
 include("relations.jl")

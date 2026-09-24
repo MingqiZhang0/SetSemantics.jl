@@ -39,48 +39,80 @@
     assumed_before = SS.Map(integers, assumed_endpoint, identity)
     assumed_after = SS.Map(assumed_endpoint, integers, identity)
     assumed_composition = compose(assumed_after, assumed_before)
-    @test is_assumed(SS.composition_evidence(assumed_composition))
-    @test is_assumed(membership(1, domain(assumed_composition)))
+    @test is_affirmed(SS.composition_evidence(assumed_composition))
+    @test is_assumption_dependent(SS.composition_evidence(assumed_composition))
+    @test is_affirmed(membership(1, domain(assumed_composition)))
+    @test is_assumption_dependent(membership(1, domain(assumed_composition)))
 
     unknown_source = PredicateSet(:map_unknown_source,
         x -> x === :maybe ? Judgment(Unknown) : x isa Int)
     @test_throws SourceMembershipUnknownError apply(SS.Map(unknown_source, integers, identity), :maybe)
-    @test_throws MapMembershipNotApplicableError apply(SS.Map(_OpaqueCarrier(), integers, identity), 1)
+    @test_throws MethodError apply(SS.Map(_OpaqueCarrier(), integers, identity), 1)
+    @test_throws MapMembershipNotApplicableError apply(SS.Map(_ExplicitNotApplicableSet(), integers, identity), 1)
     bad_target = SS.Map(integers, naturals, x -> x - 10)
     @test_throws TargetViolationError apply(bad_target, 2)
     unknown_target = PredicateSet(:unknown_target, _ -> Judgment(Unknown))
     @test apply(SS.Map(integers, unknown_target, identity), 9) == 9
 end
 
-@testset "partial maps distinguish their actual domain" begin
+@testset "foreign maps compose in either order with reference maps" begin
+    carrier = ForeignSet()
+    foreign = ForeignMap(carrier, carrier, carrier, x -> 3x)
+    reference_before = SS.Map(carrier, carrier, x -> x + 2)
+    reference_after = SS.Map(carrier, carrier, x -> 3x)
+    foreign_before = ForeignMap(carrier, carrier, carrier, x -> x + 2)
+
+    @test apply(compose(foreign, reference_before), 2) == 12
+    @test apply(compose(reference_after, foreign_before), 2) == 12
+end
+
+@testset "partial maps use their actual domain as applicability" begin
     integers = PredicateSet(:partial_integers, x -> x isa Int)
+    all_values = PredicateSet(:all_partial_values, _ -> true)
     evens = PredicateSet(:even_integers,
         x -> x === 2 ? Judgment(Unknown) : (x isa Int && iseven(x)))
     halve = SS.PartialMap(integers, integers, evens, x -> div(x, 2);
-        subset_evidence=Judgment(Established; provenance="even integers are integers"))
+        subset_evidence=Judgment(Affirmed; provenance="even integers are integers"))
 
     @test domain(halve) === evens
     @test is_established(SS.domain_subset_evidence(halve))
-    @test is_established(membership(4, domain(halve)))
-    @test is_refuted(membership(3, domain(halve)))
-    @test is_established(membership(3, source(halve)))
+    @test is_affirmed(membership(4, domain(halve)))
+    @test is_denied(membership(3, domain(halve)))
+    @test is_affirmed(membership(3, source(halve)))
     @test apply(halve, 8) == 4
     @test_throws OutsideDomainError apply(halve, 3)
     @test_throws DomainMembershipUnknownError apply(halve, 2)
     @test_throws ArgumentError SS.PartialMap(integers, integers, evens, identity;
         subset_evidence=Judgment(Unknown))
+
+    uncertain_source = PredicateSet(:uncertain_ambient_source,
+        x -> x === :in_domain ? Judgment(Unknown) : x isa Int)
+    actual_domain = PredicateSet(:actual_domain,
+        x -> x === :in_domain || (x isa Int && iseven(x)))
+    partial_with_uncertain_source = SS.PartialMap(uncertain_source, all_values,
+        actual_domain, identity; subset_evidence=Judgment(Affirmed))
+    @test apply(partial_with_uncertain_source, :in_domain) === :in_domain
+
+    contradictory_source = PredicateSet(:contradictory_source, x -> x isa Int)
+    contradictory_domain = PredicateSet(:contradictory_domain,
+        x -> x === :outside_source || (x isa Int && iseven(x)))
+    contradictory = SS.PartialMap(contradictory_source, all_values,
+        contradictory_domain, identity; subset_evidence=Judgment(Affirmed))
+    @test_throws InconsistentEvidenceError apply(contradictory, :outside_source)
+
     identity_map = SS.Map(integers, integers, identity)
     assumed_domain = SS.PartialMap(integers, integers, evens, identity;
-        subset_evidence=Judgment(Assumed; provenance="subset inclusion assumed"))
-    @test is_assumed(SS.domain_subset_evidence(assumed_domain))
+        subset_evidence=assume(Affirmed; provenance="subset inclusion assumed"))
+    @test is_assumption_dependent(SS.domain_subset_evidence(assumed_domain))
     assumed_composite = compose(assumed_domain, identity_map)
-    @test is_assumed(membership(4, domain(assumed_composite)))
+    @test is_affirmed(membership(4, domain(assumed_composite)))
+    @test is_assumption_dependent(membership(4, domain(assumed_composite)))
 
     @test apply(identity_map, 11) == 11
 
     composed = compose(halve, identity_map)
-    @test is_established(membership(8, domain(composed)))
-    @test is_refuted(membership(3, domain(composed)))
+    @test is_affirmed(membership(8, domain(composed)))
+    @test is_denied(membership(3, domain(composed)))
     @test is_unknown(membership(2, domain(composed)))
     @test apply(composed, 8) == 4
     @test_throws OutsideDomainError apply(composed, 3)
