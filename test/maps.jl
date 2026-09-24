@@ -1,0 +1,88 @@
+@testset "maps carry endpoints and compose conservatively" begin
+    integers = PredicateSet(:map_integers, x -> x isa Int)
+    naturals = PredicateSet(:map_naturals, x -> x isa Int && x >= 0)
+    square = x -> x * x
+    f = SS.Map(integers, integers, square)
+    g = SS.Map(naturals, naturals, square)
+    @test source(f) === integers
+    @test target(f) === integers
+    @test domain(f) === source(f)
+    @test source(g) === naturals
+    @test target(g) === naturals
+    @test is_unknown(SS.object_compatibility(source(f), source(g)))
+    @test apply(f, -3) == 9
+    @test_throws OutsideSourceError apply(g, -3)
+
+    shift = SS.Map(integers, integers, x -> x + 2)
+    triple = SS.Map(integers, integers, x -> 3x)
+    composed = compose(triple, shift)
+    @test source(composed) === integers
+    @test target(composed) === integers
+    @test apply(composed, 2) == 12
+
+    h = SS.Map(integers, integers, x -> x - 1)
+    left_associated = compose(compose(h, triple), shift)
+    right_associated = compose(h, compose(triple, shift))
+    @test apply(left_associated, 5) == apply(right_associated, 5)
+
+    unknown_middle = PredicateSet(:separate_naturals_context, x -> x isa Int && x >= 0)
+    f_unknown = SS.Map(integers, naturals, identity)
+    g_unknown = SS.Map(unknown_middle, unknown_middle, identity)
+    @test_throws EndpointCompatibilityUnknownError compose(g_unknown, f_unknown)
+
+    endpoint_a, endpoint_b = _TestEndpoint(:a), _TestEndpoint(:b)
+    known_bad_f = SS.Map(integers, endpoint_a, identity)
+    known_bad_g = SS.Map(endpoint_b, integers, identity)
+    @test_throws IncompatibleEndpointsError compose(known_bad_g, known_bad_f)
+
+    assumed_endpoint = _TestEndpoint(:assumed)
+    assumed_before = SS.Map(integers, assumed_endpoint, identity)
+    assumed_after = SS.Map(assumed_endpoint, integers, identity)
+    assumed_composition = compose(assumed_after, assumed_before)
+    @test is_assumed(SS.composition_evidence(assumed_composition))
+    @test is_assumed(membership(1, domain(assumed_composition)))
+
+    unknown_source = PredicateSet(:map_unknown_source,
+        x -> x === :maybe ? Judgment(Unknown) : x isa Int)
+    @test_throws SourceMembershipUnknownError apply(SS.Map(unknown_source, integers, identity), :maybe)
+    @test_throws MapMembershipNotApplicableError apply(SS.Map(_OpaqueCarrier(), integers, identity), 1)
+    bad_target = SS.Map(integers, naturals, x -> x - 10)
+    @test_throws TargetViolationError apply(bad_target, 2)
+    unknown_target = PredicateSet(:unknown_target, _ -> Judgment(Unknown))
+    @test apply(SS.Map(integers, unknown_target, identity), 9) == 9
+end
+
+@testset "partial maps distinguish their actual domain" begin
+    integers = PredicateSet(:partial_integers, x -> x isa Int)
+    evens = PredicateSet(:even_integers,
+        x -> x === 2 ? Judgment(Unknown) : (x isa Int && iseven(x)))
+    halve = SS.PartialMap(integers, integers, evens, x -> div(x, 2);
+        subset_evidence=Judgment(Established; provenance="even integers are integers"))
+
+    @test domain(halve) === evens
+    @test is_established(SS.domain_subset_evidence(halve))
+    @test is_established(membership(4, domain(halve)))
+    @test is_refuted(membership(3, domain(halve)))
+    @test is_established(membership(3, source(halve)))
+    @test apply(halve, 8) == 4
+    @test_throws OutsideDomainError apply(halve, 3)
+    @test_throws DomainMembershipUnknownError apply(halve, 2)
+    @test_throws ArgumentError SS.PartialMap(integers, integers, evens, identity;
+        subset_evidence=Judgment(Unknown))
+    identity_map = SS.Map(integers, integers, identity)
+    assumed_domain = SS.PartialMap(integers, integers, evens, identity;
+        subset_evidence=Judgment(Assumed; provenance="subset inclusion assumed"))
+    @test is_assumed(SS.domain_subset_evidence(assumed_domain))
+    assumed_composite = compose(assumed_domain, identity_map)
+    @test is_assumed(membership(4, domain(assumed_composite)))
+
+    @test apply(identity_map, 11) == 11
+
+    composed = compose(halve, identity_map)
+    @test is_established(membership(8, domain(composed)))
+    @test is_refuted(membership(3, domain(composed)))
+    @test is_unknown(membership(2, domain(composed)))
+    @test apply(composed, 8) == 4
+    @test_throws OutsideDomainError apply(composed, 3)
+    @test_throws DomainMembershipUnknownError apply(composed, 2)
+end
