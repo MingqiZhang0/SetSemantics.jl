@@ -19,8 +19,8 @@ generated composition domains use private nominal context tokens. Descriptors
 and tokens do not expose mathematical equality. Public map protocols do not
 require a SetSemantics abstract superclass.
 
-Partial maps retain an actual domain and require affirmed Established or
-AssumptionDependent evidence for its inclusion in the declared source. After
+Partial maps retain an actual domain and a proposition-bound `SubsetInclusion`
+for its inclusion in the declared source, as refined by ADR-0005. After
 membership in the actual domain is accepted, ambient-source membership is an
 optional consistency check. An unavailable source membership method or an
 Unknown result does not block application; Denied or NotApplicable source
@@ -45,8 +45,8 @@ Composition succeeds only on affirmed `same_context` evidence; denied context
 identity and unknown context identity raise distinct errors. Equal labels,
 descriptors, Julia types, or structural representations do not permit
 composition. A generated composition domain retains one stable context across
-repeated `domain` access. General restriction remains deferred until subset
-semantics have a minimal protocol.
+repeated `domain` access. Restriction now uses the subset protocol described in
+ADR-0005 and preserves the ambient source while narrowing actual applicability.
 
 ## Rejected alternatives
 
