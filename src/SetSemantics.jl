@@ -1,5 +1,7 @@
 module SetSemantics
 
+using SHA
+
 include("evidence.jl")
 include("sets.jl")
 include("errors.jl")
@@ -16,6 +18,8 @@ include("formal/formulas.jl")
 include("formal/binders.jl")
 include("formal/scoped.jl")
 include("formal/substitution.jl")
+
+include("theory/semantic_ids.jl")
 
 include("proof/contexts.jl")
 include("proof/certificates.jl")
@@ -68,5 +72,13 @@ export ProofContext, ProofCertificate, KernelCheckResult, check_certificate,
        OrIntroLeftNode, OrIntroRightNode, OrElimNode, ImplicationIntroNode,
        ImplicationElimNode, FalseElimNode, ForAllIntroNode, ForAllElimNode,
        ExistsIntroNode, ExistsElimNode
+export VerificationClass, KernelChecked, DefinitionChecked, Assumed, Unverified,
+       SemanticDigest, FoundationProfile, SemanticSetCore, foundation_id,
+       foundation_label, SymbolDescriptor, semantic_digest, DeclarationRef,
+       declaration_ids, AbstractDeclaration, ObjectDeclaration, TheorySnapshot,
+       theory_digest, foundation, declarations, dependencies, semantic_key,
+       display_name, semantic_id, declaration_ref, lookup, extend, declare_object,
+       formal_symbol, verification_class, DuplicateSemanticKeyError,
+       UnknownDeclarationReferenceError
 
 end # module SetSemantics

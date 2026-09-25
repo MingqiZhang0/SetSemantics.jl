@@ -69,3 +69,29 @@ runtime dependencies.
 Reference constructors `SetSemantics.Relation`, `SetSemantics.Map`, and
 `SetSemantics.PartialMap` are qualified to avoid collision-prone names in
 `using SetSemantics`. Julia 1.13 or newer is required.
+
+## Phase D identity foundation
+
+The initial Phase D layer separates formal syntax identity from theory
+admission. `semantic_digest` uses a deterministic, domain-separated SHA-256
+encoding for the package's known portable formal IR. A `SymbolDescriptor`
+keeps a stable `semantic_key` separate from its presentation-only
+`display_name`. `VerificationClass` is independent of both the v0.1 judgment
+evidence basis and the formal syntax portability class.
+
+`TheorySnapshot` values are immutable. Extending one returns a new snapshot
+whose digest includes the exact parent environment and declaration identity.
+For example:
+
+```julia
+root = TheorySnapshot()
+theory, x_declaration = declare_object(root, "example.x", "x")
+x = formal_symbol(x_declaration)
+```
+
+This registers an uninterpreted `ObjectKind` symbol in the theory. A
+`FormalMapSymbol`, `FormalRelationSymbol`, or raw `SetKind` term remains
+portable syntax only; it is not an admitted mathematical map, relation, or set.
+Set/map/relation obligations, axioms, conjectures, checked theorems, and
+portable proof replay are not implemented in this Phase D slice. The package
+does not claim to be a complete ZFC proof assistant.

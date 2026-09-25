@@ -1,0 +1,553 @@
+"""Verification status, independent of runtime judgment evidence and portability."""
+@enum VerificationClass::UInt8 begin
+    KernelChecked
+    DefinitionChecked
+    Assumed
+    Unverified
+end
+
+"""An immutable SHA-256 digest represented by canonical lowercase hexadecimal."""
+struct SemanticDigest
+    hex::String
+
+    function SemanticDigest(hex::AbstractString)
+        value = String(hex)
+        ncodeunits(value) == 64 || throw(ArgumentError(
+            "a semantic digest must contain 64 lowercase hexadecimal digits"))
+        all(character -> ('0' <= character <= '9') || ('a' <= character <= 'f'), value) ||
+            throw(ArgumentError("a semantic digest must be lowercase hexadecimal"))
+        return new(value)
+    end
+end
+
+Base.:(==)(left::SemanticDigest, right::SemanticDigest) = left.hex == right.hex
+Base.isequal(left::SemanticDigest, right::SemanticDigest) = isequal(left.hex, right.hex)
+Base.hash(digest::SemanticDigest, seed::UInt) = hash(digest.hex, seed)
+Base.show(io::IO, digest::SemanticDigest) = print(io, digest.hex)
+Base.String(digest::SemanticDigest) = digest.hex
+
+"""The package-owned foundation profile available in Phase D."""
+struct FoundationProfile
+    semantic_id::String
+    display_label::String
+    digest::SemanticDigest
+
+    function FoundationProfile(semantic_id::AbstractString,
+            display_label::AbstractString, digest::SemanticDigest, ::Val{:builtin})
+        isempty(semantic_id) && throw(ArgumentError("foundation id cannot be empty"))
+        isempty(display_label) && throw(ArgumentError("foundation label cannot be empty"))
+        isvalid(semantic_id) && isvalid(display_label) || throw(ArgumentError(
+            "foundation text must be valid UTF-8"))
+        return new(String(semantic_id), String(display_label), digest)
+    end
+end
+
+function _digest_bytes(domain::AbstractString, payload::AbstractVector{UInt8})
+    io = IOBuffer()
+    _write_string!(io, domain)
+    _write_bytes!(io, payload)
+    return SemanticDigest(bytes2hex(SHA.sha256(take!(io))))
+end
+
+"""A stable reference to a declaration, verified against a TheorySnapshot on use."""
+struct DeclarationRef
+    semantic_id::String
+    digest::SemanticDigest
+
+    function DeclarationRef(semantic_id::AbstractString, digest::SemanticDigest)
+        isempty(semantic_id) && throw(ArgumentError(
+            "a declaration reference needs a nonempty semantic id"))
+        isvalid(semantic_id) || throw(ArgumentError(
+            "a declaration reference id must be valid UTF-8"))
+        return new(String(semantic_id), digest)
+    end
+end
+
+Base.:(==)(left::DeclarationRef, right::DeclarationRef) =
+    left.semantic_id == right.semantic_id && left.digest == right.digest
+Base.isequal(left::DeclarationRef, right::DeclarationRef) =
+    isequal(left.semantic_id, right.semantic_id) && isequal(left.digest, right.digest)
+Base.hash(reference::DeclarationRef, seed::UInt) =
+    hash(reference.digest, hash(reference.semantic_id, seed))
+
+semantic_digest(reference::DeclarationRef) = reference.digest
+
+"""Return the stable digest of canonical package-owned portable formal syntax."""
+function semantic_digest(node::Union{FormalTerm,FormalFormula})
+    io = IOBuffer()
+    _write_formal_node!(io, node, 0, Ref(0))
+    return _digest_bytes(node isa FormalTerm ?
+        "SetSemantics/FormalTerm/v1" : "SetSemantics/FormalFormula/v1", take!(io))
+end
+
+const _FORMAL_DIGEST_MAX_DEPTH = 512
+const _FORMAL_DIGEST_MAX_NODES = 1_000_000
+
+function _write_bytes!(io::IO, bytes::AbstractVector{UInt8})
+    n = UInt64(length(bytes))
+    for shift in 56:-8:0
+        write(io, UInt8((n >> shift) & 0xff))
+    end
+    write(io, bytes)
+    return nothing
+end
+
+function _write_string!(io::IO, value::AbstractString)
+    text = String(value)
+    isvalid(text) || throw(ArgumentError("portable semantic strings must be valid UTF-8"))
+    return _write_bytes!(io, collect(codeunits(text)))
+end
+
+function _write_tag!(io::IO, tag::AbstractString)
+    _write_string!(io, tag)
+    return nothing
+end
+
+const _SEMANTIC_SET_CORE_ID = "setsemantics.foundation.semantic-set-core.v1"
+const _SEMANTIC_SET_CORE_DIGEST = _digest_bytes(
+    "SetSemantics/FoundationProfile/v1", collect(codeunits(_SEMANTIC_SET_CORE_ID)))
+const _SEMANTIC_SET_CORE = FoundationProfile(_SEMANTIC_SET_CORE_ID,
+    "Semantic Set Core", _SEMANTIC_SET_CORE_DIGEST, Val(:builtin))
+
+"""Return the stable intuitionistic SemanticSetCore foundation profile."""
+SemanticSetCore() = _SEMANTIC_SET_CORE
+
+foundation_id(profile::FoundationProfile) = profile.semantic_id
+foundation_label(profile::FoundationProfile) = profile.display_label
+semantic_digest(profile::FoundationProfile) = profile.digest
+
+"""A stable logical symbol key paired with presentation-only display metadata."""
+struct SymbolDescriptor
+    semantic_key::String
+    display_name::String
+
+    function SymbolDescriptor(semantic_key::AbstractString, display_name::AbstractString)
+        isempty(semantic_key) && throw(ArgumentError("symbol semantic key cannot be empty"))
+        isempty(display_name) && throw(ArgumentError("symbol display name cannot be empty"))
+        isvalid(semantic_key) && isvalid(display_name) || throw(ArgumentError(
+            "symbol text must be valid UTF-8"))
+        return new(String(semantic_key), String(display_name))
+    end
+end
+
+semantic_digest(symbol::SymbolDescriptor) = _digest_bytes(
+    "SetSemantics/SymbolKey/v1", collect(codeunits(symbol.semantic_key)))
+
+abstract type AbstractDeclaration end
+
+struct _ObjectDeclarationSeal end
+const _OBJECT_DECLARATION_SEAL = _ObjectDeclarationSeal()
+
+"""An admitted uninterpreted object symbol; it makes no set/map/relation claim."""
+struct ObjectDeclaration <: AbstractDeclaration
+    semantic_key::String
+    display_name::String
+    semantic_id::String
+    parent_theory_digest::SemanticDigest
+    foundation_digest::SemanticDigest
+    digest::SemanticDigest
+
+    function ObjectDeclaration(semantic_key::String, display_name::String,
+            semantic_id::String, parent_theory_digest::SemanticDigest,
+            foundation_digest::SemanticDigest, digest::SemanticDigest,
+            ::_ObjectDeclarationSeal)
+        return new(semantic_key, display_name, semantic_id, parent_theory_digest,
+            foundation_digest, digest)
+    end
+end
+
+struct _TheorySnapshotSeal end
+const _THEORY_SNAPSHOT_SEAL = _TheorySnapshotSeal()
+
+"""An immutable theory root or persistent one-declaration extension."""
+struct TheorySnapshot
+    profile::FoundationProfile
+    parent::Union{Nothing,TheorySnapshot}
+    added::Union{Nothing,AbstractDeclaration}
+    digest::SemanticDigest
+
+    function TheorySnapshot(profile::FoundationProfile,
+            parent::Union{Nothing,TheorySnapshot},
+            added::Union{Nothing,AbstractDeclaration}, digest::SemanticDigest,
+            ::_TheorySnapshotSeal)
+        return new(profile, parent, added, digest)
+    end
+end
+
+"""Raised when a semantic key is already present in a theory lineage."""
+struct DuplicateSemanticKeyError <: Exception
+    semantic_key::String
+end
+Base.showerror(io::IO, error::DuplicateSemanticKeyError) = print(io,
+    "semantic key is already declared in this theory: ", error.semantic_key)
+
+"""Raised when a declaration reference cannot be resolved by exact identity."""
+struct UnknownDeclarationReferenceError <: Exception
+    reference::DeclarationRef
+end
+Base.showerror(io::IO, error::UnknownDeclarationReferenceError) = print(io,
+    "unknown declaration reference ", error.reference.semantic_id)
+
+_hash_fields(domain::AbstractString, fields::AbstractString...) = begin
+    io = IOBuffer()
+    for field in fields
+        _write_string!(io, field)
+    end
+    _digest_bytes(domain, take!(io))
+end
+
+function _hash_digests(domain::AbstractString, fields::SemanticDigest...)
+    io = IOBuffer()
+    for field in fields
+        _write_string!(io, field.hex)
+    end
+    return _digest_bytes(domain, take!(io))
+end
+
+function _object_semantic_id(profile::FoundationProfile, parent_digest::SemanticDigest,
+        semantic_key::String)
+    digest = _hash_fields("SetSemantics/SymbolIdentity/v1", profile.semantic_id,
+        profile.digest.hex, parent_digest.hex, "ObjectDeclaration/v1", semantic_key,
+        "ObjectKind")
+    return "ss1:" * digest.hex
+end
+
+function _object_declaration_digest(profile::FoundationProfile,
+        parent_digest::SemanticDigest, semantic_key::String, semantic_id::String)
+    return _hash_fields("SetSemantics/ObjectDeclaration/v1", profile.digest.hex,
+        parent_digest.hex, semantic_key, semantic_id, "ObjectKind")
+end
+
+function _theory_digest(profile::FoundationProfile, parent_digest::Union{Nothing,SemanticDigest},
+        declaration_digest::Union{Nothing,SemanticDigest})
+    if parent_digest === nothing
+        return _hash_digests("SetSemantics/TheorySnapshot/v1", profile.digest)
+    end
+    declaration_digest === nothing && throw(ArgumentError(
+        "a non-root theory snapshot needs an admitted declaration"))
+    return _hash_digests("SetSemantics/TheorySnapshot/v1", parent_digest,
+        declaration_digest)
+end
+
+"""Create an empty immutable theory under a package-owned foundation profile."""
+function TheorySnapshot(profile::FoundationProfile=SemanticSetCore())
+    profile === _SEMANTIC_SET_CORE || throw(ArgumentError(
+        "only package-owned foundation profiles can be used in Phase D"))
+    digest = _theory_digest(profile, nothing, nothing)
+    return TheorySnapshot(profile, nothing, nothing, digest, _THEORY_SNAPSHOT_SEAL)
+end
+
+theory_digest(theory::TheorySnapshot) = theory.digest
+semantic_digest(theory::TheorySnapshot) = theory.digest
+foundation(theory::TheorySnapshot) = theory.profile
+portability(::TheorySnapshot) = Portable
+is_portable(::TheorySnapshot) = true
+
+"""Return all declarations in insertion order without exposing mutable state."""
+function declarations(theory::TheorySnapshot)
+    result = AbstractDeclaration[]
+    cursor = theory
+    while cursor.added !== nothing
+        push!(result, cursor.added)
+        cursor = cursor.parent::TheorySnapshot
+    end
+    reverse!(result)
+    return Tuple(result)
+end
+
+function _declaration_digest(declaration::ObjectDeclaration)
+    declaration.foundation_digest == _SEMANTIC_SET_CORE_DIGEST || throw(ArgumentError(
+        "declaration foundation digest is not package-owned"))
+    declaration.semantic_id == _object_semantic_id(_SEMANTIC_SET_CORE,
+        declaration.parent_theory_digest, declaration.semantic_key) ||
+        throw(ArgumentError("declaration semantic id does not match its stable key"))
+    return _object_declaration_digest(_SEMANTIC_SET_CORE,
+        declaration.parent_theory_digest, declaration.semantic_key,
+        declaration.semantic_id)
+end
+
+semantic_digest(declaration::ObjectDeclaration) = _declaration_digest(declaration)
+semantic_key(declaration::ObjectDeclaration) = declaration.semantic_key
+display_name(declaration::ObjectDeclaration) = declaration.display_name
+semantic_id(declaration::ObjectDeclaration) = declaration.semantic_id
+theory_digest(declaration::ObjectDeclaration) = declaration.parent_theory_digest
+verification_class(::ObjectDeclaration) = Unverified
+portability(::ObjectDeclaration) = Portable
+dependencies(::ObjectDeclaration) = ()
+
+"""Return the stable reference for an admitted declaration."""
+declaration_ref(declaration::ObjectDeclaration) =
+    DeclarationRef(declaration.semantic_id, semantic_digest(declaration))
+
+"""Resolve a declaration reference by both stable id and semantic digest."""
+function lookup(theory::TheorySnapshot, reference::DeclarationRef)
+    cursor = theory
+    while cursor.added !== nothing
+        declaration = cursor.added
+        if declaration isa ObjectDeclaration &&
+                declaration.semantic_id == reference.semantic_id &&
+                semantic_digest(declaration) == reference.digest
+            return declaration
+        end
+        cursor = cursor.parent::TheorySnapshot
+    end
+    throw(UnknownDeclarationReferenceError(reference))
+end
+
+function lookup(theory::TheorySnapshot, semantic_id::AbstractString)
+    found = nothing
+    cursor = theory
+    while cursor.added !== nothing
+        declaration = cursor.added
+        if declaration isa ObjectDeclaration && declaration.semantic_id == semantic_id
+            found === nothing || throw(ArgumentError(
+                "semantic id is ambiguous in this theory snapshot"))
+            found = declaration
+        end
+        cursor = cursor.parent::TheorySnapshot
+    end
+    return found
+end
+
+function _contains_semantic_key(theory::TheorySnapshot, semantic_key::String)
+    cursor = theory
+    while cursor.added !== nothing
+        declaration = cursor.added
+        declaration isa ObjectDeclaration &&
+            declaration.semantic_key == semantic_key && return true
+        cursor = cursor.parent::TheorySnapshot
+    end
+    return false
+end
+
+"""Persistently add a package-owned declaration after checking its exact parent."""
+function extend(theory::TheorySnapshot, declaration::ObjectDeclaration)
+    _validate_snapshot(theory) || throw(ArgumentError("invalid theory snapshot"))
+    _contains_semantic_key(theory, declaration.semantic_key) &&
+        throw(DuplicateSemanticKeyError(declaration.semantic_key))
+    declaration.parent_theory_digest == theory.digest || throw(ArgumentError(
+        "declaration was built for a different parent theory snapshot"))
+    declaration.foundation_digest == theory.profile.digest || throw(ArgumentError(
+        "declaration belongs to a different foundation profile"))
+    _declaration_digest(declaration) == declaration.digest || throw(ArgumentError(
+        "declaration semantic digest is invalid"))
+    new_digest = _theory_digest(theory.profile, theory.digest, declaration.digest)
+    return TheorySnapshot(theory.profile, theory, declaration, new_digest,
+        _THEORY_SNAPSHOT_SEAL)
+end
+
+function extend(::TheorySnapshot, ::AbstractDeclaration)
+    throw(ArgumentError("declaration kind is not admitted by this Phase D implementation"))
+end
+
+"""Admit a fresh uninterpreted ObjectKind symbol into a new theory snapshot."""
+function declare_object(theory::TheorySnapshot, semantic_key::AbstractString,
+        display_name::AbstractString)
+    key = String(semantic_key)
+    label = String(display_name)
+    isempty(key) && throw(ArgumentError("object semantic key cannot be empty"))
+    isempty(label) && throw(ArgumentError("object display name cannot be empty"))
+    isvalid(key) && isvalid(label) || throw(ArgumentError(
+        "object declaration text must be valid UTF-8"))
+    _contains_semantic_key(theory, key) && throw(DuplicateSemanticKeyError(key))
+
+    parent_digest = theory.digest
+    object_id = _object_semantic_id(theory.profile, parent_digest, key)
+    declaration_digest = _object_declaration_digest(theory.profile,
+        parent_digest, key, object_id)
+    declaration = ObjectDeclaration(key, label, object_id, parent_digest,
+        theory.profile.digest, declaration_digest, _OBJECT_DECLARATION_SEAL)
+    extended = extend(theory, declaration)
+    return extended, declaration
+end
+
+"""Build the raw formal term carrying an admitted object's theory-owned id."""
+formal_symbol(declaration::ObjectDeclaration) =
+    DeclaredConstantTerm(declaration.semantic_id, ObjectKind)
+
+function _validate_snapshot(theory::TheorySnapshot)
+    theory.profile === _SEMANTIC_SET_CORE || return false
+    expected = if theory.parent === nothing
+        theory.added === nothing || return false
+        _theory_digest(theory.profile, nothing, nothing)
+    else
+        _validate_snapshot(theory.parent::TheorySnapshot) || return false
+        theory.added isa ObjectDeclaration || return false
+        declaration = theory.added::ObjectDeclaration
+        declaration.parent_theory_digest == theory.parent.digest || return false
+        declaration.foundation_digest == theory.profile.digest || return false
+        declaration.semantic_id == _object_semantic_id(theory.profile,
+            theory.parent.digest, declaration.semantic_key) || return false
+        declaration.digest == _object_declaration_digest(theory.profile,
+            theory.parent.digest, declaration.semantic_key, declaration.semantic_id) ||
+            return false
+        _theory_digest(theory.profile, theory.parent.digest, declaration.digest)
+    end
+    return theory.digest == expected
+end
+
+
+function _write_kind!(io::IO, kind::FormalKind)
+    kind === ObjectKind && return _write_tag!(io, "ObjectKind")
+    kind === SetKind && return _write_tag!(io, "SetKind")
+    kind === MapKind && return _write_tag!(io, "MapKind")
+    kind === RelationKind && return _write_tag!(io, "RelationKind")
+    kind === FormulaKind && return _write_tag!(io, "FormulaKind")
+    throw(ArgumentError("unknown formal kind in semantic digest"))
+end
+
+function _write_formal_node!(io::IO, node::_FormalIRNode, depth::Int, count::Base.RefValue{Int})
+    depth <= _FORMAL_DIGEST_MAX_DEPTH || throw(ArgumentError(
+        "formal syntax exceeds the semantic digest depth limit"))
+    count[] += 1
+    count[] <= _FORMAL_DIGEST_MAX_NODES || throw(ArgumentError(
+        "formal syntax exceeds the semantic digest node limit"))
+
+    if node isa BoundVariableTerm
+        _write_tag!(io, "BoundVariableTerm/v1")
+        _write_string!(io, string(node.index))
+        _write_kind!(io, node.kind)
+    elseif node isa ParameterTerm
+        _write_tag!(io, "ParameterTerm/v1")
+        _write_string!(io, node.semantic_id)
+        _write_kind!(io, node.kind)
+    elseif node isa DeclaredConstantTerm
+        _write_tag!(io, "DeclaredConstantTerm/v1")
+        _write_string!(io, node.semantic_id)
+        _write_kind!(io, node.kind)
+    elseif node isa FormalMapSymbol
+        _write_tag!(io, "FormalMapSymbol/v1")
+        _write_string!(io, node.semantic_id)
+        _write_formal_node!(io, node.source_set, depth + 1, count)
+        _write_formal_node!(io, node.actual_domain, depth + 1, count)
+        _write_formal_node!(io, node.target_set, depth + 1, count)
+        _write_kind!(io, node.argument_kind)
+        _write_kind!(io, node.result_kind)
+    elseif node isa FormalRelationSymbol
+        _write_tag!(io, "FormalRelationSymbol/v1")
+        _write_string!(io, node.semantic_id)
+        _write_formal_node!(io, node.left_set, depth + 1, count)
+        _write_formal_node!(io, node.right_set, depth + 1, count)
+        _write_kind!(io, node.left_kind)
+        _write_kind!(io, node.right_kind)
+    elseif node isa ProductSetTerm
+        _write_tag!(io, "ProductSetTerm/v1")
+        _write_formal_node!(io, node.left_set, depth + 1, count)
+        _write_formal_node!(io, node.right_set, depth + 1, count)
+    elseif node isa MapApplicationTerm
+        _write_tag!(io, "MapApplicationTerm/v1")
+        _write_formal_node!(io, node.map, depth + 1, count)
+        _write_formal_node!(io, node.argument, depth + 1, count)
+        _write_formal_node!(io, node.qualification, depth + 1, count)
+    elseif node isa PairTerm
+        _write_tag!(io, "PairTerm/v1")
+        _write_formal_node!(io, node.product, depth + 1, count)
+        _write_formal_node!(io, node.first, depth + 1, count)
+        _write_formal_node!(io, node.second, depth + 1, count)
+        _write_formal_node!(io, node.first_qualification, depth + 1, count)
+        _write_formal_node!(io, node.second_qualification, depth + 1, count)
+    elseif node isa BottomFormula
+        _write_tag!(io, "BottomFormula/v1")
+    elseif node isa MembershipFormula
+        _write_tag!(io, "MembershipFormula/v1")
+        _write_formal_node!(io, node.element, depth + 1, count)
+        _write_formal_node!(io, node.set, depth + 1, count)
+    elseif node isa SubsetFormula
+        _write_tag!(io, "SubsetFormula/v1")
+        _write_formal_node!(io, node.subset, depth + 1, count)
+        _write_formal_node!(io, node.ambient, depth + 1, count)
+    elseif node isa ElementEqualityFormula
+        _write_tag!(io, "ElementEqualityFormula/v1")
+        _write_formal_node!(io, node.context, depth + 1, count)
+        _write_formal_node!(io, node.left, depth + 1, count)
+        _write_formal_node!(io, node.right, depth + 1, count)
+        _write_formal_node!(io, node.left_qualification, depth + 1, count)
+        _write_formal_node!(io, node.right_qualification, depth + 1, count)
+    elseif node isa RelationFormula
+        _write_tag!(io, "RelationFormula/v1")
+        _write_formal_node!(io, node.relation, depth + 1, count)
+        _write_formal_node!(io, node.left, depth + 1, count)
+        _write_formal_node!(io, node.right, depth + 1, count)
+        _write_formal_node!(io, node.left_qualification, depth + 1, count)
+        _write_formal_node!(io, node.right_qualification, depth + 1, count)
+    elseif node isa AndFormula || node isa OrFormula
+        _write_tag!(io, node isa AndFormula ? "AndFormula/v1" : "OrFormula/v1")
+        _write_formal_node!(io, node.left, depth + 1, count)
+        _write_formal_node!(io, node.right, depth + 1, count)
+    elseif node isa ImpliesFormula
+        _write_tag!(io, "ImpliesFormula/v1")
+        _write_formal_node!(io, node.antecedent, depth + 1, count)
+        _write_formal_node!(io, node.consequent, depth + 1, count)
+    elseif node isa ForAllInFormula || node isa ExistsInFormula
+        _write_tag!(io, node isa ForAllInFormula ? "ForAllInFormula/v1" :
+            "ExistsInFormula/v1")
+        _write_formal_node!(io, node.domain, depth + 1, count)
+        _write_kind!(io, node.binder_kind)
+        _write_formal_node!(io, node.body, depth + 1, count)
+    else
+        # Runtime constants, transient surface syntax, and foreign IR all fail closed.
+        throw(ArgumentError("semantic digests accept only canonical portable formal IR"))
+    end
+    return nothing
+end
+
+"""Return direct semantic ids referenced anywhere in portable formal syntax."""
+function declaration_ids(node::Union{FormalTerm,FormalFormula})
+    ids = Set{String}()
+    _collect_declaration_ids!(ids, node, 0, Ref(0))
+    return Tuple(sort!(collect(ids)))
+end
+
+const _DEPENDENCY_MAX_DEPTH = 512
+const _DEPENDENCY_MAX_NODES = 1_000_000
+
+function _collect_declaration_ids!(ids::Set{String}, node::_FormalIRNode,
+        depth::Int, count::Base.RefValue{Int})
+    depth <= _DEPENDENCY_MAX_DEPTH || throw(ArgumentError(
+        "formal syntax exceeds the dependency traversal depth limit"))
+    count[] += 1
+    count[] <= _DEPENDENCY_MAX_NODES || throw(ArgumentError(
+        "formal syntax exceeds the dependency traversal node limit"))
+
+    if node isa DeclaredConstantTerm || node isa FormalMapSymbol ||
+            node isa FormalRelationSymbol
+        isvalid(node.semantic_id) || throw(ArgumentError(
+            "declaration semantic ids must be valid UTF-8"))
+        push!(ids, node.semantic_id)
+    end
+    child(value) = _collect_declaration_ids!(ids, value, depth + 1, count)
+    if node isa FormalMapSymbol
+        child(node.source_set); child(node.actual_domain); child(node.target_set)
+    elseif node isa FormalRelationSymbol
+        child(node.left_set); child(node.right_set)
+    elseif node isa ProductSetTerm
+        child(node.left_set); child(node.right_set)
+    elseif node isa MapApplicationTerm
+        child(node.map); child(node.argument); child(node.qualification)
+    elseif node isa PairTerm
+        child(node.product); child(node.first); child(node.second)
+        child(node.first_qualification); child(node.second_qualification)
+    elseif node isa MembershipFormula
+        child(node.element); child(node.set)
+    elseif node isa SubsetFormula
+        child(node.subset); child(node.ambient)
+    elseif node isa ElementEqualityFormula
+        child(node.context); child(node.left); child(node.right)
+        child(node.left_qualification); child(node.right_qualification)
+    elseif node isa RelationFormula
+        child(node.relation); child(node.left); child(node.right)
+        child(node.left_qualification); child(node.right_qualification)
+    elseif node isa AndFormula || node isa OrFormula
+        child(node.left); child(node.right)
+    elseif node isa ImpliesFormula
+        child(node.antecedent); child(node.consequent)
+    elseif node isa ForAllInFormula || node isa ExistsInFormula
+        child(node.domain); child(node.body)
+    elseif node isa BoundVariableTerm || node isa ParameterTerm ||
+            node isa DeclaredConstantTerm || node isa BottomFormula
+        nothing
+    else
+        throw(ArgumentError("dependency extraction accepts only known formal IR nodes"))
+    end
+    return nothing
+end
