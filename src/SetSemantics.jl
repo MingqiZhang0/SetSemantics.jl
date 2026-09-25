@@ -17,6 +17,10 @@ include("formal/binders.jl")
 include("formal/scoped.jl")
 include("formal/substitution.jl")
 
+include("proof/contexts.jl")
+include("proof/certificates.jl")
+include("proof/kernel.jl")
+
 export Judgment, JudgmentOutcome, EvidenceBasis, Affirmed, Denied, Unknown,
        NotApplicable, Established, AssumptionDependent, assume, is_affirmed,
        is_denied, is_unknown, is_not_applicable, is_established,
@@ -58,5 +62,11 @@ export FormalKind, ObjectKind, SetKind, MapKind, RelationKind, FormulaKind,
        canonicalize, free_variables, is_closed, substitute_bound,
        substitute_parameter, substitute_term, instantiate_bound,
        shift_bound_variables, apply_term, pair_term
+export ProofContext, ProofCertificate, KernelCheckResult, check_certificate,
+       proof_accepted, proof_conclusion, proof_rejection_reason,
+       HypothesisNode, AndIntroNode, AndElimLeftNode, AndElimRightNode,
+       OrIntroLeftNode, OrIntroRightNode, OrElimNode, ImplicationIntroNode,
+       ImplicationElimNode, FalseElimNode, ForAllIntroNode, ForAllElimNode,
+       ExistsIntroNode, ExistsElimNode
 
 end # module SetSemantics

@@ -200,7 +200,7 @@ function _substitute_bound_term(term::FormalTerm, replacement::FormalTerm,
     if term isa BoundVariableTerm
         target = index + depth
         if term.index == target
-            formal_kind(term) === formal_kind(replacement) || throw(ArgumentError(
+            term.kind === getfield(replacement, :kind) || throw(ArgumentError(
                 "bound-variable substitution has a mismatched formal kind"))
             return shift_bound_variables(replacement, depth)
         elseif term.index > target

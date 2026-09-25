@@ -30,7 +30,7 @@ function _formation_facts(context)
 end
 
 function _has_formation_fact(facts, expected::MembershipFormula)
-    return any(fact -> fact == expected, facts)
+    return any(fact -> _ir_equal(fact, expected), facts)
 end
 
 function _check_qualification(facts, fact::MembershipFormula, role::AbstractString)
@@ -49,9 +49,9 @@ struct MapApplicationTerm <: FormalTerm
     function MapApplicationTerm(map::FormalMapSymbol, argument::FormalTerm,
             qualification::MembershipFormula)
         _require_object_term(argument, "map argument")
-        qualification.element == argument || throw(ArgumentError(
+        _ir_equal(qualification.element, argument) || throw(ArgumentError(
             "map application qualification concerns a different argument"))
-        qualification.set == map.actual_domain || throw(ArgumentError(
+        _ir_equal(qualification.set, map.actual_domain) || throw(ArgumentError(
             "map application qualification must use the actual domain"))
         return new(map, argument, qualification, ObjectKind)
     end
@@ -71,13 +71,13 @@ struct PairTerm <: FormalTerm
             second_qualification::MembershipFormula)
         _require_object_term(first, "first pair component")
         _require_object_term(second, "second pair component")
-        first_qualification.element == first || throw(ArgumentError(
+        _ir_equal(first_qualification.element, first) || throw(ArgumentError(
             "first pair qualification concerns a different element"))
-        second_qualification.element == second || throw(ArgumentError(
+        _ir_equal(second_qualification.element, second) || throw(ArgumentError(
             "second pair qualification concerns a different element"))
-        first_qualification.set == product.left_set || throw(ArgumentError(
+        _ir_equal(first_qualification.set, product.left_set) || throw(ArgumentError(
             "first pair qualification must use the left product factor"))
-        second_qualification.set == product.right_set || throw(ArgumentError(
+        _ir_equal(second_qualification.set, product.right_set) || throw(ArgumentError(
             "second pair qualification must use the right product factor"))
         return new(product, first, second, first_qualification,
             second_qualification, ObjectKind)
