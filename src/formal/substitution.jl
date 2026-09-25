@@ -1,0 +1,410 @@
+function _map_term(term::FormalTerm, mapper)
+    replacement = mapper(term)
+    replacement === nothing || return replacement
+    if term isa MapApplicationTerm
+        return MapApplicationTerm(_map_term(term.map, mapper),
+            _map_term(term.argument, mapper))
+    elseif term isa PairTerm
+        return PairTerm(_map_term(term.product, mapper),
+            _map_term(term.first, mapper), _map_term(term.second, mapper))
+    end
+    return term
+end
+
+_no_formula_replacement(::FormalFormula) = nothing
+
+function _map_formula(formula::FormalFormula, term_mapper,
+        formula_mapper=_no_formula_replacement)
+    replacement = formula_mapper(formula)
+    replacement === nothing || return replacement
+    if formula isa MembershipFormula
+        return MembershipFormula(_map_term(formula.element, term_mapper),
+            _map_term(formula.set, term_mapper))
+    elseif formula isa SubsetFormula
+        return SubsetFormula(_map_term(formula.subset, term_mapper),
+            _map_term(formula.ambient, term_mapper))
+    elseif formula isa ElementEqualityFormula
+        return ElementEqualityFormula(_map_term(formula.context, term_mapper),
+            _map_term(formula.left, term_mapper),
+            _map_term(formula.right, term_mapper))
+    elseif formula isa RelationFormula
+        return RelationFormula(_map_term(formula.relation, term_mapper),
+            _map_term(formula.left, term_mapper),
+            _map_term(formula.right, term_mapper))
+    elseif formula isa AndFormula
+        return AndFormula(_map_formula(formula.left, term_mapper, formula_mapper),
+            _map_formula(formula.right, term_mapper, formula_mapper))
+    elseif formula isa OrFormula
+        return OrFormula(_map_formula(formula.left, term_mapper, formula_mapper),
+            _map_formula(formula.right, term_mapper, formula_mapper))
+    elseif formula isa ImpliesFormula
+        return ImpliesFormula(_map_formula(formula.antecedent, term_mapper, formula_mapper),
+            _map_formula(formula.consequent, term_mapper, formula_mapper))
+    elseif formula isa ForAllInFormula
+        return ForAllInFormula(_map_term(formula.domain, term_mapper),
+            formula.binder_kind, _map_formula(formula.body, term_mapper, formula_mapper))
+    elseif formula isa ExistsInFormula
+        return ExistsInFormula(_map_term(formula.domain, term_mapper),
+            formula.binder_kind, _map_formula(formula.body, term_mapper, formula_mapper))
+    end
+    return formula
+end
+
+function _check_bound_term_kinds(term::FormalTerm, kinds)
+    if term isa _SurfaceVariableTerm
+        throw(ArgumentError("surface variables must be canonicalized before core construction"))
+    elseif term isa BoundVariableTerm
+        if term.index < length(kinds) && kinds[term.index + 1] !== term.kind
+            throw(ArgumentError("bound variable kind does not match its binder"))
+        end
+    elseif term isa MapApplicationTerm
+        _check_bound_term_kinds(term.map, kinds)
+        _check_bound_term_kinds(term.argument, kinds)
+    elseif term isa PairTerm
+        _check_bound_term_kinds(term.product, kinds)
+        _check_bound_term_kinds(term.first, kinds)
+        _check_bound_term_kinds(term.second, kinds)
+    end
+    return nothing
+end
+
+function _check_bound_kinds(formula::FormalFormula, kinds)
+    check(term) = _check_bound_term_kinds(term, kinds)
+    if formula isa MembershipFormula
+        check(formula.element); check(formula.set)
+    elseif formula isa SubsetFormula
+        check(formula.subset); check(formula.ambient)
+    elseif formula isa ElementEqualityFormula
+        check(formula.context); check(formula.left); check(formula.right)
+    elseif formula isa RelationFormula
+        check(formula.relation); check(formula.left); check(formula.right)
+    elseif formula isa AndFormula || formula isa OrFormula
+        _check_bound_kinds(formula.left, kinds)
+        _check_bound_kinds(formula.right, kinds)
+    elseif formula isa ImpliesFormula
+        _check_bound_kinds(formula.antecedent, kinds)
+        _check_bound_kinds(formula.consequent, kinds)
+    elseif formula isa ForAllInFormula || formula isa ExistsInFormula
+        check(formula.domain)
+        _check_bound_kinds(formula.body, (formula.binder_kind, kinds...))
+    elseif formula isa _SurfaceForAllInFormula || formula isa _SurfaceExistsInFormula
+        throw(ArgumentError("surface binders must be canonicalized before core construction"))
+    end
+    return nothing
+end
+
+function _shift_term(term::FormalTerm, amount::Int, cutoff::Int)
+    amount == 0 && return term
+    if term isa BoundVariableTerm
+        if term.index >= cutoff
+            shifted = term.index + amount
+            shifted >= 0 || throw(ArgumentError("variable shift would create a negative index"))
+            return BoundVariableTerm(shifted, term.kind)
+        end
+        return term
+    elseif term isa MapApplicationTerm
+        return MapApplicationTerm(_shift_term(term.map, amount, cutoff),
+            _shift_term(term.argument, amount, cutoff))
+    elseif term isa PairTerm
+        return PairTerm(_shift_term(term.product, amount, cutoff),
+            _shift_term(term.first, amount, cutoff),
+            _shift_term(term.second, amount, cutoff))
+    end
+    return term
+end
+
+function _shift_formula(formula::FormalFormula, amount::Int, cutoff::Int)
+    if formula isa MembershipFormula
+        return MembershipFormula(_shift_term(formula.element, amount, cutoff),
+            _shift_term(formula.set, amount, cutoff))
+    elseif formula isa SubsetFormula
+        return SubsetFormula(_shift_term(formula.subset, amount, cutoff),
+            _shift_term(formula.ambient, amount, cutoff))
+    elseif formula isa ElementEqualityFormula
+        return ElementEqualityFormula(_shift_term(formula.context, amount, cutoff),
+            _shift_term(formula.left, amount, cutoff),
+            _shift_term(formula.right, amount, cutoff))
+    elseif formula isa RelationFormula
+        return RelationFormula(_shift_term(formula.relation, amount, cutoff),
+            _shift_term(formula.left, amount, cutoff),
+            _shift_term(formula.right, amount, cutoff))
+    elseif formula isa AndFormula
+        return AndFormula(_shift_formula(formula.left, amount, cutoff),
+            _shift_formula(formula.right, amount, cutoff))
+    elseif formula isa OrFormula
+        return OrFormula(_shift_formula(formula.left, amount, cutoff),
+            _shift_formula(formula.right, amount, cutoff))
+    elseif formula isa ImpliesFormula
+        return ImpliesFormula(_shift_formula(formula.antecedent, amount, cutoff),
+            _shift_formula(formula.consequent, amount, cutoff))
+    elseif formula isa ForAllInFormula
+        return ForAllInFormula(_shift_term(formula.domain, amount, cutoff),
+            formula.binder_kind,
+            _shift_formula(formula.body, amount, cutoff + 1))
+    elseif formula isa ExistsInFormula
+        return ExistsInFormula(_shift_term(formula.domain, amount, cutoff),
+            formula.binder_kind,
+            _shift_formula(formula.body, amount, cutoff + 1))
+    end
+    return formula
+end
+
+"""Shift free de Bruijn references by `amount`, respecting nested binders."""
+shift_bound_variables(node::_FormalIRNode, amount::Integer; cutoff::Integer=0) =
+    amount == 0 ? node : node isa FormalTerm ?
+        _shift_term(node, Int(amount), Int(cutoff)) :
+        _shift_formula(node, Int(amount), Int(cutoff))
+
+function _substitute_bound_term(term::FormalTerm, replacement::FormalTerm,
+        index::Int, depth::Int)
+    if term isa BoundVariableTerm
+        target = index + depth
+        if term.index == target
+            formal_kind(term) === formal_kind(replacement) || throw(ArgumentError(
+                "bound-variable substitution has a mismatched formal kind"))
+            return shift_bound_variables(replacement, depth)
+        elseif term.index > target
+            return BoundVariableTerm(term.index - 1, term.kind)
+        end
+        return term
+    elseif term isa MapApplicationTerm
+        return MapApplicationTerm(_substitute_bound_term(term.map, replacement, index, depth),
+            _substitute_bound_term(term.argument, replacement, index, depth))
+    elseif term isa PairTerm
+        return PairTerm(_substitute_bound_term(term.product, replacement, index, depth),
+            _substitute_bound_term(term.first, replacement, index, depth),
+            _substitute_bound_term(term.second, replacement, index, depth))
+    end
+    return term
+end
+
+function _substitute_bound_formula(formula::FormalFormula, replacement::FormalTerm,
+        index::Int, depth::Int)
+    substitute_term(term) = _substitute_bound_term(term, replacement, index, depth)
+    if formula isa MembershipFormula
+        return MembershipFormula(substitute_term(formula.element), substitute_term(formula.set))
+    elseif formula isa SubsetFormula
+        return SubsetFormula(substitute_term(formula.subset), substitute_term(formula.ambient))
+    elseif formula isa ElementEqualityFormula
+        return ElementEqualityFormula(substitute_term(formula.context),
+            substitute_term(formula.left), substitute_term(formula.right))
+    elseif formula isa RelationFormula
+        return RelationFormula(substitute_term(formula.relation),
+            substitute_term(formula.left), substitute_term(formula.right))
+    elseif formula isa AndFormula
+        return AndFormula(_substitute_bound_formula(formula.left, replacement, index, depth),
+            _substitute_bound_formula(formula.right, replacement, index, depth))
+    elseif formula isa OrFormula
+        return OrFormula(_substitute_bound_formula(formula.left, replacement, index, depth),
+            _substitute_bound_formula(formula.right, replacement, index, depth))
+    elseif formula isa ImpliesFormula
+        return ImpliesFormula(
+            _substitute_bound_formula(formula.antecedent, replacement, index, depth),
+            _substitute_bound_formula(formula.consequent, replacement, index, depth))
+    elseif formula isa ForAllInFormula
+        return ForAllInFormula(_substitute_bound_term(formula.domain, replacement, index, depth),
+            formula.binder_kind,
+            _substitute_bound_formula(formula.body, replacement, index, depth + 1))
+    elseif formula isa ExistsInFormula
+        return ExistsInFormula(_substitute_bound_term(formula.domain, replacement, index, depth),
+            formula.binder_kind,
+            _substitute_bound_formula(formula.body, replacement, index, depth + 1))
+    end
+    return formula
+end
+
+"""Substitute for a binder in its body and remove that binder safely."""
+function substitute_bound(node::_FormalIRNode, replacement::FormalTerm; index::Integer=0)
+    index >= 0 || throw(ArgumentError("the substituted binder index must be nonnegative"))
+    return node isa FormalTerm ?
+        _substitute_bound_term(node, replacement, Int(index), 0) :
+        _substitute_bound_formula(node, replacement, Int(index), 0)
+end
+
+"""Instantiate every occurrence of a named formal parameter."""
+function substitute_parameter(node::_FormalIRNode, semantic_id::AbstractString,
+        replacement::FormalTerm)
+    isempty(semantic_id) && throw(ArgumentError("a parameter semantic id cannot be empty"))
+    id = String(semantic_id)
+    function term_mapper(term::FormalTerm, depth::Int=0)
+        if term isa ParameterTerm && term.semantic_id == id
+            term.kind === formal_kind(replacement) || throw(ArgumentError(
+                "parameter substitution has a mismatched formal kind"))
+            return shift_bound_variables(replacement, depth)
+        end
+        return nothing
+    end
+    function walk_term(term::FormalTerm, depth::Int)
+        replaced = term_mapper(term, depth)
+        replaced === nothing || return replaced
+        if term isa MapApplicationTerm
+            return MapApplicationTerm(walk_term(term.map, depth),
+                walk_term(term.argument, depth))
+        elseif term isa PairTerm
+            return PairTerm(walk_term(term.product, depth), walk_term(term.first, depth),
+                walk_term(term.second, depth))
+        end
+        return term
+    end
+    function walk_formula(formula::FormalFormula, depth::Int)
+        if formula isa MembershipFormula
+            return MembershipFormula(walk_term(formula.element, depth), walk_term(formula.set, depth))
+        elseif formula isa SubsetFormula
+            return SubsetFormula(walk_term(formula.subset, depth), walk_term(formula.ambient, depth))
+        elseif formula isa ElementEqualityFormula
+            return ElementEqualityFormula(walk_term(formula.context, depth),
+                walk_term(formula.left, depth), walk_term(formula.right, depth))
+        elseif formula isa RelationFormula
+            return RelationFormula(walk_term(formula.relation, depth),
+                walk_term(formula.left, depth), walk_term(formula.right, depth))
+        elseif formula isa AndFormula
+            return AndFormula(walk_formula(formula.left, depth), walk_formula(formula.right, depth))
+        elseif formula isa OrFormula
+            return OrFormula(walk_formula(formula.left, depth), walk_formula(formula.right, depth))
+        elseif formula isa ImpliesFormula
+            return ImpliesFormula(walk_formula(formula.antecedent, depth),
+                walk_formula(formula.consequent, depth))
+        elseif formula isa ForAllInFormula
+            return ForAllInFormula(walk_term(formula.domain, depth), formula.binder_kind,
+                walk_formula(formula.body, depth + 1))
+        elseif formula isa ExistsInFormula
+            return ExistsInFormula(walk_term(formula.domain, depth), formula.binder_kind,
+                walk_formula(formula.body, depth + 1))
+        end
+        return formula
+    end
+    return node isa FormalTerm ? walk_term(node, 0) : walk_formula(node, 0)
+end
+
+substitute_parameter(node::_FormalIRNode, parameter::ParameterTerm,
+        replacement::FormalTerm) = substitute_parameter(node, parameter.semantic_id, replacement)
+
+"""Substitute an exactly identified formal term, never a display name."""
+function substitute_term(node::_FormalIRNode, target::FormalTerm, replacement::FormalTerm)
+    formal_kind(target) === formal_kind(replacement) || throw(ArgumentError(
+        "term substitution has a mismatched formal kind"))
+    function walk_term(term::FormalTerm, depth::Int)
+        if term == target
+            return shift_bound_variables(replacement, depth)
+        elseif term isa MapApplicationTerm
+            return MapApplicationTerm(walk_term(term.map, depth),
+                walk_term(term.argument, depth))
+        elseif term isa PairTerm
+            return PairTerm(walk_term(term.product, depth),
+                walk_term(term.first, depth), walk_term(term.second, depth))
+        end
+        return term
+    end
+    function walk_formula(formula::FormalFormula, depth::Int)
+        if formula isa MembershipFormula
+            return MembershipFormula(walk_term(formula.element, depth),
+                walk_term(formula.set, depth))
+        elseif formula isa SubsetFormula
+            return SubsetFormula(walk_term(formula.subset, depth),
+                walk_term(formula.ambient, depth))
+        elseif formula isa ElementEqualityFormula
+            return ElementEqualityFormula(walk_term(formula.context, depth),
+                walk_term(formula.left, depth), walk_term(formula.right, depth))
+        elseif formula isa RelationFormula
+            return RelationFormula(walk_term(formula.relation, depth),
+                walk_term(formula.left, depth), walk_term(formula.right, depth))
+        elseif formula isa AndFormula
+            return AndFormula(walk_formula(formula.left, depth),
+                walk_formula(formula.right, depth))
+        elseif formula isa OrFormula
+            return OrFormula(walk_formula(formula.left, depth),
+                walk_formula(formula.right, depth))
+        elseif formula isa ImpliesFormula
+            return ImpliesFormula(walk_formula(formula.antecedent, depth),
+                walk_formula(formula.consequent, depth))
+        elseif formula isa ForAllInFormula
+            return ForAllInFormula(walk_term(formula.domain, depth), formula.binder_kind,
+                walk_formula(formula.body, depth + 1))
+        elseif formula isa ExistsInFormula
+            return ExistsInFormula(walk_term(formula.domain, depth), formula.binder_kind,
+                walk_formula(formula.body, depth + 1))
+        end
+        return formula
+    end
+    return node isa FormalTerm ? walk_term(node, 0) : walk_formula(node, 0)
+end
+
+"""Instantiate the outer bounded quantifier with a supplied formal term."""
+function instantiate_bound(quantifier::Union{ForAllInFormula,ExistsInFormula},
+        value::FormalTerm)
+    formal_kind(value) === quantifier.binder_kind || throw(ArgumentError(
+        "quantifier instantiation has a mismatched formal kind"))
+    return substitute_bound(quantifier.body, value)
+end
+
+function _collect_free_term!(result, term::FormalTerm, depth::Int, binders)
+    if term isa BoundVariableTerm
+        if term.index >= depth
+            variable = (:bound, term.index - depth, term.kind)
+            any(existing -> isequal(existing, variable), result) || push!(result, variable)
+        end
+    elseif term isa ParameterTerm
+        any(existing -> isequal(existing, term), result) || push!(result, term)
+    elseif term isa _SurfaceVariableTerm
+        if !any(identity -> identity === term.identity, binders)
+            any(existing -> existing == term, result) || push!(result, term)
+        end
+    elseif term isa MapApplicationTerm
+        _collect_free_term!(result, term.map, depth, binders)
+        _collect_free_term!(result, term.argument, depth, binders)
+    elseif term isa PairTerm
+        _collect_free_term!(result, term.product, depth, binders)
+        _collect_free_term!(result, term.first, depth, binders)
+        _collect_free_term!(result, term.second, depth, binders)
+    end
+    return result
+end
+
+function _collect_free_formula!(result, formula::FormalFormula, depth::Int, binders)
+    add(term) = _collect_free_term!(result, term, depth, binders)
+    if formula isa MembershipFormula
+        add(formula.element); add(formula.set)
+    elseif formula isa SubsetFormula
+        add(formula.subset); add(formula.ambient)
+    elseif formula isa ElementEqualityFormula
+        add(formula.context); add(formula.left); add(formula.right)
+    elseif formula isa RelationFormula
+        add(formula.relation); add(formula.left); add(formula.right)
+    elseif formula isa AndFormula || formula isa OrFormula
+        _collect_free_formula!(result, formula.left, depth, binders)
+        _collect_free_formula!(result, formula.right, depth, binders)
+    elseif formula isa ImpliesFormula
+        _collect_free_formula!(result, formula.antecedent, depth, binders)
+        _collect_free_formula!(result, formula.consequent, depth, binders)
+    elseif formula isa ForAllInFormula || formula isa ExistsInFormula
+        add(formula.domain)
+        _collect_free_formula!(result, formula.body, depth + 1, binders)
+    elseif formula isa _SurfaceForAllInFormula || formula isa _SurfaceExistsInFormula
+        add(formula.domain)
+        _collect_free_formula!(result, formula.body, depth,
+            (formula.variable.identity, binders...))
+    end
+    return result
+end
+
+"""Return free de Bruijn references and formal parameters in deterministic traversal order."""
+function free_variables(node::_FormalIRNode)
+    result = Any[]
+    if node isa FormalTerm
+        _collect_free_term!(result, node, 0, ())
+    else
+        _collect_free_formula!(result, node, 0, ())
+    end
+    return Tuple(result)
+end
+
+"""Whether a formula has no free object variables or undeclared parameters.
+
+The optional `parameters` collection lists `ParameterTerm`s explicitly bound by
+an enclosing theorem/schema declaration.
+"""
+function is_closed(formula::FormalFormula; parameters=())
+    allowed = Set(p isa ParameterTerm ? p.semantic_id : String(p) for p in parameters)
+    return all(variable -> variable isa ParameterTerm &&
+        variable.semantic_id in allowed, free_variables(formula))
+end

@@ -10,6 +10,12 @@ include("derived_sets.jl")
 include("families.jl")
 include("quotients.jl")
 
+include("formal/kinds.jl")
+include("formal/terms.jl")
+include("formal/formulas.jl")
+include("formal/binders.jl")
+include("formal/substitution.jl")
+
 export Judgment, JudgmentOutcome, EvidenceBasis, Affirmed, Denied, Unknown,
        NotApplicable, Established, AssumptionDependent, assume, is_affirmed,
        is_denied, is_unknown, is_not_applicable, is_established,
@@ -34,5 +40,17 @@ export InvalidSubsetInclusionError, SubsetEndpointMismatchError,
        SubsetEndpointIdentityUnknownError, IncompatibleSubsetContextsError,
        SubsetContextIdentityUnknownError, OutsideIndexSetError,
        IndexMembershipUnknownError, IndexMembershipNotApplicableError
+export FormalKind, ObjectKind, SetKind, MapKind, RelationKind, FormulaKind,
+       FormalTerm, FormalFormula, BoundVariableTerm, ParameterTerm,
+       DeclaredConstantTerm, RuntimeConstantTerm, MapApplicationTerm, PairTerm,
+       formal_kind, portability, is_portable, Portability, Portable, SessionLocal,
+       BottomFormula, MembershipFormula, SubsetFormula, ElementEqualityFormula,
+       RelationFormula, AndFormula, OrFormula, ImpliesFormula, ForAllInFormula,
+       ExistsInFormula, membership_formula, subset_formula,
+       element_equality_formula, relation_formula, and_formula, or_formula,
+       implies_formula, not_formula, iff_formula, forall_in, exists_in,
+       canonicalize, free_variables, is_closed, substitute_bound,
+       substitute_parameter, substitute_term, instantiate_bound,
+       shift_bound_variables, apply_term, pair_term
 
 end # module SetSemantics
