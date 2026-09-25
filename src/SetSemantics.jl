@@ -1,17 +1,25 @@
 module SetSemantics
 
-"""
-    hello(who::String)
+include("evidence.jl")
+include("sets.jl")
+include("errors.jl")
+include("relations.jl")
+include("maps.jl")
+include("quotients.jl")
 
-Return "Hello, `who`".
-"""
-hello(who::String) = "Hello, $who"
-
-"""
-    domath(x::Number)
-
-Return `x + 5`.
-"""
-domath(x::Number) = x + 5
+export Judgment, JudgmentOutcome, EvidenceBasis, Affirmed, Denied, Unknown,
+       NotApplicable, Established, AssumptionDependent, assume, is_affirmed,
+       is_denied, is_unknown, is_not_applicable, is_established,
+       is_assumption_dependent, evidence_basis, provenance
+export PredicateSet, membership, same_context
+export left_endpoint, right_endpoint, relates, EquivalenceRelation, equivalence_evidence
+export source, target, domain, apply, compose, domain_subset_evidence,
+       composition_context_evidence
+export QuotientSet, EquivalenceClass, carrier, representative, same_class,
+       quotient_map
+export IncompatibleEndpointsError, EndpointContextUnknownError,
+       OutsideSourceError, SourceMembershipUnknownError, OutsideDomainError,
+       MapMembershipNotApplicableError, DomainMembershipUnknownError, TargetViolationError,
+       InconsistentEvidenceError, InvalidEquivalenceError, InvalidQuotientError
 
 end # module SetSemantics

@@ -2,3 +2,12 @@ name = "SetSemantics"
 uuid = "08f2b84e-2e08-4bd2-8d18-e5cbc16d18c6"
 version = "0.1.0"
 authors = ["MingqiZhang0 <a1350819685@gmail.com>"]
+
+[compat]
+julia = "1.13"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]
