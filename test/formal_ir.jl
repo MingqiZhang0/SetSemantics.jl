@@ -18,6 +18,24 @@
     application = apply_term(formal_successor, object;
         context=FormationContext(membership_formula(object, set)))
     @test formal_kind(application) === ObjectKind
+    set_valued_map = formal_total_map("set-valued", set, set;
+        argument_kind=SetKind, result_kind=SetKind)
+    @test set_valued_map.argument_kind === SetKind
+    @test set_valued_map.result_kind === SetKind
+    inferred_map = @inferred formal_map("inferred-map", set, set, set)
+    inferred_total_map = @inferred formal_total_map("inferred-total-map", set, set;
+        result_kind=SetKind)
+    inferred_relation = @inferred formal_relation("inferred-relation", set, set;
+        left_kind=SetKind)
+    inferred_application = @inferred apply_term(inferred_map, object;
+        context=FormationContext(membership_formula(object, set)))
+    @test (@inferred formal_kind(inferred_application)) === ObjectKind
+    @test (@inferred portability(inferred_application)) === Portable
+    @test (@inferred is_portable(inferred_application))
+    @test (@inferred canonicalize(membership_formula(object, set);
+        context=FormationContext(membership_formula(object, set)))) isa MembershipFormula
+    @test formal_kind(inferred_total_map) === MapKind
+    @test formal_kind(inferred_relation) === RelationKind
     @test portability(RuntimeConstantTerm(() -> true)) === SessionLocal
     @test !is_portable(RuntimeConstantTerm(17))
     runtime_a = RuntimeConstantTerm(17)
@@ -37,7 +55,7 @@ end
 
 @testset "formal formulas have sealed formation and canonical binders" begin
     carrier = DeclaredConstantTerm("carrier", SetKind)
-    relation = DeclaredConstantTerm("relation", RelationKind)
+    relation = formal_relation("relation", carrier, carrier)
 
     by_x_y = forall_in(carrier; name=:x) do x
         forall_in(carrier; name=:y) do y
@@ -83,7 +101,7 @@ end
 
 @testset "formal substitutions are capture-safe and kind-checked" begin
     carrier = DeclaredConstantTerm("substitution_carrier", SetKind)
-    relation = DeclaredConstantTerm("substitution_relation", RelationKind)
+    relation = formal_relation("substitution_relation", carrier, carrier)
     point = DeclaredConstantTerm("point", ObjectKind)
     q = forall_in(carrier) do x
         membership_formula(x, carrier)
@@ -102,8 +120,12 @@ end
     end
     reduced = substitute_bound(nested.body, point)
     @test reduced isa ForAllInFormula
+    reduced_expected_context = FormationContext(
+        membership_formula(point, carrier),
+        membership_formula(BoundVariableTerm(0, ObjectKind), carrier))
     @test reduced.body == relation_formula(relation, point,
-        BoundVariableTerm(0, ObjectKind))
+        BoundVariableTerm(0, ObjectKind);
+        formation_context=reduced_expected_context)
 
     parameter = ParameterTerm("formal_point", ObjectKind)
     under_binder = forall_in(carrier; kind=ObjectKind) do _

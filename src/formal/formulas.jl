@@ -26,32 +26,66 @@ struct SubsetFormula <: FormalFormula
 end
 
 """Contextual element-equivalence proposition `left =_context right`."""
+struct _QualifiedAtomSeal end
+const _QUALIFIED_ATOM_SEAL = _QualifiedAtomSeal()
+
 struct ElementEqualityFormula <: FormalFormula
     context::FormalTerm
     left::FormalTerm
     right::FormalTerm
+    left_qualification::MembershipFormula
+    right_qualification::MembershipFormula
 
-    function ElementEqualityFormula(context::FormalTerm, left::FormalTerm, right::FormalTerm)
+    function ElementEqualityFormula(context::FormalTerm, left::FormalTerm, right::FormalTerm,
+            left_qualification::MembershipFormula,
+            right_qualification::MembershipFormula, ::_QualifiedAtomSeal)
         _require_kind(context, SetKind, "equality context")
         _require_object_term(left, "left equality term")
         _require_object_term(right, "right equality term")
-        return new(context, left, right)
+        formal_kind(left) === formal_kind(right) || throw(ArgumentError(
+            "contextual equality endpoints must have the same formal kind"))
+        _same_membership(left_qualification, left, context) || throw(ArgumentError(
+            "left equality qualification must establish membership in the equality context"))
+        _same_membership(right_qualification, right, context) || throw(ArgumentError(
+            "right equality qualification must establish membership in the equality context"))
+        return new(context, left, right, left_qualification, right_qualification)
     end
 end
 
-"""Atomic application of a binary relation to two object terms."""
+"""Atomic application of a signature-known binary relation to two terms."""
 struct RelationFormula <: FormalFormula
-    relation::FormalTerm
+    relation::FormalRelationSymbol
     left::FormalTerm
     right::FormalTerm
+    left_qualification::MembershipFormula
+    right_qualification::MembershipFormula
 
-    function RelationFormula(relation::FormalTerm, left::FormalTerm, right::FormalTerm)
-        _require_kind(relation, RelationKind, "relation")
+    function RelationFormula(relation::FormalRelationSymbol, left::FormalTerm,
+            right::FormalTerm, left_qualification::MembershipFormula,
+            right_qualification::MembershipFormula, ::_QualifiedAtomSeal)
         _require_object_term(left, "left relation term")
         _require_object_term(right, "right relation term")
-        return new(relation, left, right)
+        formal_kind(left) === relation.left_kind || throw(ArgumentError(
+            "left relation term has the wrong formal kind"))
+        formal_kind(right) === relation.right_kind || throw(ArgumentError(
+            "right relation term has the wrong formal kind"))
+        _same_membership(left_qualification, left, relation.left_set) || throw(ArgumentError(
+            "left relation qualification must use the relation's left endpoint"))
+        _same_membership(right_qualification, right, relation.right_set) || throw(ArgumentError(
+            "right relation qualification must use the relation's right endpoint"))
+        return new(relation, left, right, left_qualification, right_qualification)
     end
 end
+
+_same_membership(fact::MembershipFormula, element::FormalTerm, set::FormalTerm) =
+    _ir_equal(fact.element, element) && _ir_equal(fact.set, set)
+
+_make_element_equality(context, left, right, left_qualification, right_qualification) =
+    ElementEqualityFormula(context, left, right, left_qualification,
+        right_qualification, _QUALIFIED_ATOM_SEAL)
+_make_relation_formula(relation, left, right, left_qualification, right_qualification) =
+    RelationFormula(relation, left, right, left_qualification,
+        right_qualification, _QUALIFIED_ATOM_SEAL)
 
 struct AndFormula <: FormalFormula
     left::FormalFormula
@@ -81,12 +115,17 @@ subset_formula(subset::FormalTerm, ambient::FormalTerm) =
     SubsetFormula(subset, ambient)
 
 """Construct contextual element equality; this is not kernel substitution equality."""
-element_equality_formula(context::FormalTerm, left::FormalTerm, right::FormalTerm) =
-    ElementEqualityFormula(context, left, right)
+element_equality_formula(context::FormalTerm, left::FormalTerm, right::FormalTerm;
+    formation_context=nothing) =
+    _form_element_equality(context, left, right, formation_context)
 
 """Construct a formal relation atom."""
-relation_formula(relation::FormalTerm, left::FormalTerm, right::FormalTerm) =
-    RelationFormula(relation, left, right)
+relation_formula(relation::FormalRelationSymbol, left::FormalTerm, right::FormalTerm;
+    formation_context=nothing) =
+    _form_relation_formula(relation, left, right, formation_context)
+
+relation_formula(::FormalTerm, ::FormalTerm, ::FormalTerm; kwargs...) =
+    throw(ArgumentError("relation application requires a signature-known FormalRelationSymbol"))
 
 and_formula(left::FormalFormula, right::FormalFormula) = AndFormula(left, right)
 or_formula(left::FormalFormula, right::FormalFormula) = OrFormula(left, right)
@@ -100,9 +139,11 @@ portability(formula::BottomFormula) = Portable
 portability(formula::MembershipFormula) = _combine_portability(formula.element, formula.set)
 portability(formula::SubsetFormula) = _combine_portability(formula.subset, formula.ambient)
 portability(formula::ElementEqualityFormula) =
-    _combine_portability(formula.context, formula.left, formula.right)
+    _combine_portability(formula.context, formula.left, formula.right,
+        formula.left_qualification, formula.right_qualification)
 portability(formula::RelationFormula) =
-    _combine_portability(formula.relation, formula.left, formula.right)
+    _combine_portability(formula.relation, formula.left, formula.right,
+        formula.left_qualification, formula.right_qualification)
 portability(formula::AndFormula) = _combine_portability(formula.left, formula.right)
 portability(formula::OrFormula) = _combine_portability(formula.left, formula.right)
 portability(formula::ImpliesFormula) =

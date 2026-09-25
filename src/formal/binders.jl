@@ -117,15 +117,26 @@ function _canonicalize_term(term::FormalTerm, binders)
             "surface variable $(term.name) is not enclosed by its binder"))
         return BoundVariableTerm(index - 1, term.kind)
     elseif term isa MapApplicationTerm
-        return MapApplicationTerm(_canonicalize_term(term.map, binders),
+        return _make_map_application(_canonicalize_term(term.map, binders),
             _canonicalize_term(term.argument, binders),
             _canonicalize_formula(term.qualification, binders))
     elseif term isa PairTerm
-        return PairTerm(_canonicalize_term(term.product, binders),
+        return _make_pair(_canonicalize_term(term.product, binders),
             _canonicalize_term(term.first, binders),
             _canonicalize_term(term.second, binders),
             _canonicalize_formula(term.first_qualification, binders),
             _canonicalize_formula(term.second_qualification, binders))
+    elseif term isa FormalMapSymbol
+        return FormalMapSymbol(term.semantic_id,
+            _canonicalize_term(term.source_set, binders),
+            _canonicalize_term(term.actual_domain, binders),
+            _canonicalize_term(term.target_set, binders),
+            term.argument_kind, term.result_kind)
+    elseif term isa FormalRelationSymbol
+        return FormalRelationSymbol(term.semantic_id,
+            _canonicalize_term(term.left_set, binders),
+            _canonicalize_term(term.right_set, binders),
+            term.left_kind, term.right_kind)
     elseif term isa ProductSetTerm
         return ProductSetTerm(_canonicalize_term(term.left_set, binders),
             _canonicalize_term(term.right_set, binders))
@@ -141,13 +152,17 @@ function _canonicalize_formula(formula::FormalFormula, binders)
         return SubsetFormula(_canonicalize_term(formula.subset, binders),
             _canonicalize_term(formula.ambient, binders))
     elseif formula isa ElementEqualityFormula
-        return ElementEqualityFormula(_canonicalize_term(formula.context, binders),
+        return _make_element_equality(_canonicalize_term(formula.context, binders),
             _canonicalize_term(formula.left, binders),
-            _canonicalize_term(formula.right, binders))
+            _canonicalize_term(formula.right, binders),
+            _canonicalize_formula(formula.left_qualification, binders),
+            _canonicalize_formula(formula.right_qualification, binders))
     elseif formula isa RelationFormula
-        return RelationFormula(_canonicalize_term(formula.relation, binders),
+        return _make_relation_formula(_canonicalize_term(formula.relation, binders),
             _canonicalize_term(formula.left, binders),
-            _canonicalize_term(formula.right, binders))
+            _canonicalize_term(formula.right, binders),
+            _canonicalize_formula(formula.left_qualification, binders),
+            _canonicalize_formula(formula.right_qualification, binders))
     elseif formula isa AndFormula
         return AndFormula(_canonicalize_formula(formula.left, binders),
             _canonicalize_formula(formula.right, binders))

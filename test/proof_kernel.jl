@@ -44,7 +44,7 @@ end
     y = ParameterTerm("proof-y", ObjectKind)
     P = membership_formula(x, X)
     Q = subset_formula(X, Y)
-    R = element_equality_formula(X, x, x)
+    R = element_equality_formula(X, x, x; formation_context=FormationContext(P))
 
     hypothesis = ProofCertificate((HypothesisNode(1),), 1)
     @test proof_accepted(check_certificate(hypothesis; context=ProofContext((P,)), goal=P))
@@ -75,15 +75,30 @@ end
     or_left = ProofCertificate((HypothesisNode(1), OrIntroLeftNode(1, Q)), 2)
     @test proof_conclusion(check_certificate(or_left; context=ProofContext((P,)))) ==
         disjunction
-    or_elimination = ProofCertificate((HypothesisNode(2), HypothesisNode(1),
-        HypothesisNode(1), OrElimNode(1, 2, 3)), 4)
+    or_elimination = ProofCertificate((HypothesisNode(3), HypothesisNode(2),
+        HypothesisNode(2), OrElimNode(1, 2, 3)), 4)
     @test proof_conclusion(check_certificate(or_elimination;
-        context=ProofContext((R, disjunction)), goal=R)) == R
+        context=ProofContext((P, R, disjunction)), goal=R)) == R
 
-    contradiction = ProofCertificate((HypothesisNode(1), FalseElimNode(1, R)), 2)
+    contradiction = ProofCertificate((HypothesisNode(2), FalseElimNode(1, R)), 2)
     @test proof_conclusion(check_certificate(contradiction;
-        context=ProofContext((BottomFormula(),)))) == R
-    @test !proof_accepted(check_certificate(contradiction; context=ProofContext((P,))))
+        context=ProofContext((P, BottomFormula())))) == R
+    @test !proof_accepted(check_certificate(contradiction;
+        context=ProofContext((BottomFormula(),))))
+
+    a = ParameterTerm("proof-equality-a", ObjectKind)
+    b = ParameterTerm("proof-equality-b", ObjectKind)
+    predicate_set = DeclaredConstantTerm("proof-predicate-set", SetKind)
+    equality = element_equality_formula(X, a, b;
+        formation_context=FormationContext(membership_formula(a, X),
+            membership_formula(b, X)))
+    predicate_a = membership_formula(a, predicate_set)
+    predicate_b = membership_formula(b, predicate_set)
+    no_equality_substitution = ProofCertificate((HypothesisNode(4),), 1)
+    equality_context = ProofContext((membership_formula(a, X),
+        membership_formula(b, X), equality, predicate_a))
+    @test !proof_accepted(check_certificate(no_equality_substitution;
+        context=equality_context, goal=predicate_b))
 
     forall_membership = forall_in(X) do value
         membership_formula(value, X)
@@ -107,14 +122,14 @@ end
     @test proof_conclusion(check_certificate(exists_intro;
         context=ProofContext((membership_formula(y, X),)))) == exists_membership
 
-    exists_elimination = ProofCertificate((HypothesisNode(2), HypothesisNode(1),
+    exists_elimination = ProofCertificate((HypothesisNode(3), HypothesisNode(2),
         ExistsElimNode(1, y, 2)), 3)
     @test proof_conclusion(check_certificate(exists_elimination;
-        context=ProofContext((R, exists_membership)), goal=R)) == R
-    escaping_branch = ProofCertificate((HypothesisNode(1), HypothesisNode(2),
+        context=ProofContext((P, R, exists_membership)), goal=R)) == R
+    escaping_branch = ProofCertificate((HypothesisNode(2), HypothesisNode(4),
         ExistsElimNode(1, y, 2)), 3)
     @test !proof_accepted(check_certificate(escaping_branch;
-        context=ProofContext((exists_membership,))))
+        context=ProofContext((P, exists_membership))))
 
     special_point_generalization = ProofCertificate((HypothesisNode(1),
         ForAllIntroNode(forall_membership, y, 1)), 2)
@@ -125,6 +140,11 @@ end
     @test_throws ArgumentError ProofCertificate((AndElimLeftNode(2),), 1)
     @test !proof_accepted(check_certificate(hypothesis;
         context=ProofContext((_ForeignFormula(),))))
+    foreign_atom = membership_formula(_ForeignFormalTerm(ObjectKind), X)
+    @test portability(foreign_atom) === SessionLocal
+    @test !proof_accepted(check_certificate(
+        ProofCertificate((HypothesisNode(1),), 1);
+        context=ProofContext((foreign_atom,))))
 
     _PROOF_VALUE_TRAP_CALLS[] = 0
     opaque = RuntimeConstantTerm(_ProofValueTrap())

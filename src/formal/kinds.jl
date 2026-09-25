@@ -43,9 +43,52 @@ end
 end
 
 "Return whether a formal node is portable or confined to the current Julia session."
-portability(::FormalTerm) = Portable
-portability(::FormalFormula) = Portable
-is_portable(node::_FormalIRNode) = portability(node) === Portable
+# Portability is closed by default. Package-owned canonical nodes opt in below;
+# an external subtype cannot inherit portability merely by extending the IR.
+portability(::FormalTerm) = SessionLocal
+portability(::FormalFormula) = SessionLocal
+
+# Keep the semantic check closed even if downstream code adds methods to the
+# public `portability` function for its own IR types.
+function _known_portability(node::_FormalIRNode)
+    if node isa BoundVariableTerm || node isa ParameterTerm ||
+            node isa DeclaredConstantTerm || node isa BottomFormula
+        return Portable
+    elseif node isa RuntimeConstantTerm || node isa _SurfaceVariableTerm ||
+            node isa _SurfaceForAllInFormula || node isa _SurfaceExistsInFormula
+        return SessionLocal
+    elseif node isa FormalMapSymbol
+        return _combine_portability(node.source_set, node.actual_domain, node.target_set)
+    elseif node isa FormalRelationSymbol
+        return _combine_portability(node.left_set, node.right_set)
+    elseif node isa ProductSetTerm
+        return _combine_portability(node.left_set, node.right_set)
+    elseif node isa MapApplicationTerm
+        return _combine_portability(node.map, node.argument, node.qualification)
+    elseif node isa PairTerm
+        return _combine_portability(node.product, node.first, node.second,
+            node.first_qualification, node.second_qualification)
+    elseif node isa MembershipFormula
+        return _combine_portability(node.element, node.set)
+    elseif node isa SubsetFormula
+        return _combine_portability(node.subset, node.ambient)
+    elseif node isa ElementEqualityFormula
+        return _combine_portability(node.context, node.left, node.right,
+            node.left_qualification, node.right_qualification)
+    elseif node isa RelationFormula
+        return _combine_portability(node.relation, node.left, node.right,
+            node.left_qualification, node.right_qualification)
+    elseif node isa AndFormula || node isa OrFormula
+        return _combine_portability(node.left, node.right)
+    elseif node isa ImpliesFormula
+        return _combine_portability(node.antecedent, node.consequent)
+    elseif node isa ForAllInFormula || node isa ExistsInFormula
+        return _combine_portability(node.domain, node.body)
+    end
+    return SessionLocal
+end
+
+is_portable(node::_FormalIRNode) = _known_portability(node) === Portable
 
 function _ir_equal(a::_FormalIRNode, b::_FormalIRNode)
     typeof(a) === typeof(b) || return false

@@ -2,20 +2,21 @@ function _map_term(term::FormalTerm, mapper)
     replacement = mapper(term)
     replacement === nothing || return replacement
     if term isa MapApplicationTerm
-        return MapApplicationTerm(_map_term(term.map, mapper),
+        return _make_map_application(_map_term(term.map, mapper),
             _map_term(term.argument, mapper),
             _map_formula(term.qualification, mapper))
     elseif term isa PairTerm
-        return PairTerm(_map_term(term.product, mapper),
+        return _make_pair(_map_term(term.product, mapper),
             _map_term(term.first, mapper), _map_term(term.second, mapper),
             _map_formula(term.first_qualification, mapper),
             _map_formula(term.second_qualification, mapper))
     elseif term isa FormalMapSymbol
         return FormalMapSymbol(term.semantic_id, _map_term(term.source_set, mapper),
-            _map_term(term.actual_domain, mapper), _map_term(term.target_set, mapper))
+            _map_term(term.actual_domain, mapper), _map_term(term.target_set, mapper),
+            term.argument_kind, term.result_kind)
     elseif term isa FormalRelationSymbol
         return FormalRelationSymbol(term.semantic_id, _map_term(term.left_set, mapper),
-            _map_term(term.right_set, mapper))
+            _map_term(term.right_set, mapper), term.left_kind, term.right_kind)
     elseif term isa ProductSetTerm
         return ProductSetTerm(_map_term(term.left_set, mapper),
             _map_term(term.right_set, mapper))
@@ -36,13 +37,17 @@ function _map_formula(formula::FormalFormula, term_mapper,
         return SubsetFormula(_map_term(formula.subset, term_mapper),
             _map_term(formula.ambient, term_mapper))
     elseif formula isa ElementEqualityFormula
-        return ElementEqualityFormula(_map_term(formula.context, term_mapper),
+        return _make_element_equality(_map_term(formula.context, term_mapper),
             _map_term(formula.left, term_mapper),
-            _map_term(formula.right, term_mapper))
+            _map_term(formula.right, term_mapper),
+            _map_formula(formula.left_qualification, term_mapper),
+            _map_formula(formula.right_qualification, term_mapper))
     elseif formula isa RelationFormula
-        return RelationFormula(_map_term(formula.relation, term_mapper),
+        return _make_relation_formula(_map_term(formula.relation, term_mapper),
             _map_term(formula.left, term_mapper),
-            _map_term(formula.right, term_mapper))
+            _map_term(formula.right, term_mapper),
+            _map_formula(formula.left_qualification, term_mapper),
+            _map_formula(formula.right_qualification, term_mapper))
     elseif formula isa AndFormula
         return AndFormula(_map_formula(formula.left, term_mapper, formula_mapper),
             _map_formula(formula.right, term_mapper, formula_mapper))
@@ -101,8 +106,12 @@ function _check_bound_kinds(formula::FormalFormula, kinds)
         check(formula.subset); check(formula.ambient)
     elseif formula isa ElementEqualityFormula
         check(formula.context); check(formula.left); check(formula.right)
+        _check_bound_kinds(formula.left_qualification, kinds)
+        _check_bound_kinds(formula.right_qualification, kinds)
     elseif formula isa RelationFormula
         check(formula.relation); check(formula.left); check(formula.right)
+        _check_bound_kinds(formula.left_qualification, kinds)
+        _check_bound_kinds(formula.right_qualification, kinds)
     elseif formula isa AndFormula || formula isa OrFormula
         _check_bound_kinds(formula.left, kinds)
         _check_bound_kinds(formula.right, kinds)
@@ -128,11 +137,11 @@ function _shift_term(term::FormalTerm, amount::Int, cutoff::Int)
         end
         return term
     elseif term isa MapApplicationTerm
-        return MapApplicationTerm(_shift_term(term.map, amount, cutoff),
+        return _make_map_application(_shift_term(term.map, amount, cutoff),
             _shift_term(term.argument, amount, cutoff),
             _shift_formula(term.qualification, amount, cutoff))
     elseif term isa PairTerm
-        return PairTerm(_shift_term(term.product, amount, cutoff),
+        return _make_pair(_shift_term(term.product, amount, cutoff),
             _shift_term(term.first, amount, cutoff),
             _shift_term(term.second, amount, cutoff),
             _shift_formula(term.first_qualification, amount, cutoff),
@@ -141,11 +150,13 @@ function _shift_term(term::FormalTerm, amount::Int, cutoff::Int)
         return FormalMapSymbol(term.semantic_id,
             _shift_term(term.source_set, amount, cutoff),
             _shift_term(term.actual_domain, amount, cutoff),
-            _shift_term(term.target_set, amount, cutoff))
+            _shift_term(term.target_set, amount, cutoff),
+            term.argument_kind, term.result_kind)
     elseif term isa FormalRelationSymbol
         return FormalRelationSymbol(term.semantic_id,
             _shift_term(term.left_set, amount, cutoff),
-            _shift_term(term.right_set, amount, cutoff))
+            _shift_term(term.right_set, amount, cutoff),
+            term.left_kind, term.right_kind)
     elseif term isa ProductSetTerm
         return ProductSetTerm(_shift_term(term.left_set, amount, cutoff),
             _shift_term(term.right_set, amount, cutoff))
@@ -161,13 +172,17 @@ function _shift_formula(formula::FormalFormula, amount::Int, cutoff::Int)
         return SubsetFormula(_shift_term(formula.subset, amount, cutoff),
             _shift_term(formula.ambient, amount, cutoff))
     elseif formula isa ElementEqualityFormula
-        return ElementEqualityFormula(_shift_term(formula.context, amount, cutoff),
+        return _make_element_equality(_shift_term(formula.context, amount, cutoff),
             _shift_term(formula.left, amount, cutoff),
-            _shift_term(formula.right, amount, cutoff))
+            _shift_term(formula.right, amount, cutoff),
+            _shift_formula(formula.left_qualification, amount, cutoff),
+            _shift_formula(formula.right_qualification, amount, cutoff))
     elseif formula isa RelationFormula
-        return RelationFormula(_shift_term(formula.relation, amount, cutoff),
+        return _make_relation_formula(_shift_term(formula.relation, amount, cutoff),
             _shift_term(formula.left, amount, cutoff),
-            _shift_term(formula.right, amount, cutoff))
+            _shift_term(formula.right, amount, cutoff),
+            _shift_formula(formula.left_qualification, amount, cutoff),
+            _shift_formula(formula.right_qualification, amount, cutoff))
     elseif formula isa AndFormula
         return AndFormula(_shift_formula(formula.left, amount, cutoff),
             _shift_formula(formula.right, amount, cutoff))
@@ -208,11 +223,11 @@ function _substitute_bound_term(term::FormalTerm, replacement::FormalTerm,
         end
         return term
     elseif term isa MapApplicationTerm
-        return MapApplicationTerm(_substitute_bound_term(term.map, replacement, index, depth),
+        return _make_map_application(_substitute_bound_term(term.map, replacement, index, depth),
             _substitute_bound_term(term.argument, replacement, index, depth),
             _substitute_bound_formula(term.qualification, replacement, index, depth))
     elseif term isa PairTerm
-        return PairTerm(_substitute_bound_term(term.product, replacement, index, depth),
+        return _make_pair(_substitute_bound_term(term.product, replacement, index, depth),
             _substitute_bound_term(term.first, replacement, index, depth),
             _substitute_bound_term(term.second, replacement, index, depth),
             _substitute_bound_formula(term.first_qualification, replacement, index, depth),
@@ -221,11 +236,13 @@ function _substitute_bound_term(term::FormalTerm, replacement::FormalTerm,
         return FormalMapSymbol(term.semantic_id,
             _substitute_bound_term(term.source_set, replacement, index, depth),
             _substitute_bound_term(term.actual_domain, replacement, index, depth),
-            _substitute_bound_term(term.target_set, replacement, index, depth))
+            _substitute_bound_term(term.target_set, replacement, index, depth),
+            term.argument_kind, term.result_kind)
     elseif term isa FormalRelationSymbol
         return FormalRelationSymbol(term.semantic_id,
             _substitute_bound_term(term.left_set, replacement, index, depth),
-            _substitute_bound_term(term.right_set, replacement, index, depth))
+            _substitute_bound_term(term.right_set, replacement, index, depth),
+            term.left_kind, term.right_kind)
     elseif term isa ProductSetTerm
         return ProductSetTerm(
             _substitute_bound_term(term.left_set, replacement, index, depth),
@@ -242,11 +259,15 @@ function _substitute_bound_formula(formula::FormalFormula, replacement::FormalTe
     elseif formula isa SubsetFormula
         return SubsetFormula(substitute_term(formula.subset), substitute_term(formula.ambient))
     elseif formula isa ElementEqualityFormula
-        return ElementEqualityFormula(substitute_term(formula.context),
-            substitute_term(formula.left), substitute_term(formula.right))
+        return _make_element_equality(substitute_term(formula.context),
+            substitute_term(formula.left), substitute_term(formula.right),
+            _substitute_bound_formula(formula.left_qualification, replacement, index, depth),
+            _substitute_bound_formula(formula.right_qualification, replacement, index, depth))
     elseif formula isa RelationFormula
-        return RelationFormula(substitute_term(formula.relation),
-            substitute_term(formula.left), substitute_term(formula.right))
+        return _make_relation_formula(substitute_term(formula.relation),
+            substitute_term(formula.left), substitute_term(formula.right),
+            _substitute_bound_formula(formula.left_qualification, replacement, index, depth),
+            _substitute_bound_formula(formula.right_qualification, replacement, index, depth))
     elseif formula isa AndFormula
         return AndFormula(_substitute_bound_formula(formula.left, replacement, index, depth),
             _substitute_bound_formula(formula.right, replacement, index, depth))
@@ -294,19 +315,20 @@ function substitute_parameter(node::_FormalIRNode, semantic_id::AbstractString,
         replaced = term_mapper(term, depth)
         replaced === nothing || return replaced
         if term isa MapApplicationTerm
-            return MapApplicationTerm(walk_term(term.map, depth),
+            return _make_map_application(walk_term(term.map, depth),
                 walk_term(term.argument, depth), walk_formula(term.qualification, depth))
         elseif term isa PairTerm
-            return PairTerm(walk_term(term.product, depth), walk_term(term.first, depth),
+            return _make_pair(walk_term(term.product, depth), walk_term(term.first, depth),
                 walk_term(term.second, depth),
                 walk_formula(term.first_qualification, depth),
                 walk_formula(term.second_qualification, depth))
         elseif term isa FormalMapSymbol
             return FormalMapSymbol(term.semantic_id, walk_term(term.source_set, depth),
-                walk_term(term.actual_domain, depth), walk_term(term.target_set, depth))
+                walk_term(term.actual_domain, depth), walk_term(term.target_set, depth),
+                term.argument_kind, term.result_kind)
         elseif term isa FormalRelationSymbol
             return FormalRelationSymbol(term.semantic_id, walk_term(term.left_set, depth),
-                walk_term(term.right_set, depth))
+                walk_term(term.right_set, depth), term.left_kind, term.right_kind)
         elseif term isa ProductSetTerm
             return ProductSetTerm(walk_term(term.left_set, depth),
                 walk_term(term.right_set, depth))
@@ -319,11 +341,15 @@ function substitute_parameter(node::_FormalIRNode, semantic_id::AbstractString,
         elseif formula isa SubsetFormula
             return SubsetFormula(walk_term(formula.subset, depth), walk_term(formula.ambient, depth))
         elseif formula isa ElementEqualityFormula
-            return ElementEqualityFormula(walk_term(formula.context, depth),
-                walk_term(formula.left, depth), walk_term(formula.right, depth))
+            return _make_element_equality(walk_term(formula.context, depth),
+                walk_term(formula.left, depth), walk_term(formula.right, depth),
+                walk_formula(formula.left_qualification, depth),
+                walk_formula(formula.right_qualification, depth))
         elseif formula isa RelationFormula
-            return RelationFormula(walk_term(formula.relation, depth),
-                walk_term(formula.left, depth), walk_term(formula.right, depth))
+            return _make_relation_formula(walk_term(formula.relation, depth),
+                walk_term(formula.left, depth), walk_term(formula.right, depth),
+                walk_formula(formula.left_qualification, depth),
+                walk_formula(formula.right_qualification, depth))
         elseif formula isa AndFormula
             return AndFormula(walk_formula(formula.left, depth), walk_formula(formula.right, depth))
         elseif formula isa OrFormula
@@ -354,19 +380,20 @@ function substitute_term(node::_FormalIRNode, target::FormalTerm, replacement::F
         if term == target
             return shift_bound_variables(replacement, depth)
         elseif term isa MapApplicationTerm
-            return MapApplicationTerm(walk_term(term.map, depth),
+            return _make_map_application(walk_term(term.map, depth),
                 walk_term(term.argument, depth), walk_formula(term.qualification, depth))
         elseif term isa PairTerm
-            return PairTerm(walk_term(term.product, depth),
+            return _make_pair(walk_term(term.product, depth),
                 walk_term(term.first, depth), walk_term(term.second, depth),
                 walk_formula(term.first_qualification, depth),
                 walk_formula(term.second_qualification, depth))
         elseif term isa FormalMapSymbol
             return FormalMapSymbol(term.semantic_id, walk_term(term.source_set, depth),
-                walk_term(term.actual_domain, depth), walk_term(term.target_set, depth))
+                walk_term(term.actual_domain, depth), walk_term(term.target_set, depth),
+                term.argument_kind, term.result_kind)
         elseif term isa FormalRelationSymbol
             return FormalRelationSymbol(term.semantic_id, walk_term(term.left_set, depth),
-                walk_term(term.right_set, depth))
+                walk_term(term.right_set, depth), term.left_kind, term.right_kind)
         elseif term isa ProductSetTerm
             return ProductSetTerm(walk_term(term.left_set, depth),
                 walk_term(term.right_set, depth))
@@ -381,11 +408,15 @@ function substitute_term(node::_FormalIRNode, target::FormalTerm, replacement::F
             return SubsetFormula(walk_term(formula.subset, depth),
                 walk_term(formula.ambient, depth))
         elseif formula isa ElementEqualityFormula
-            return ElementEqualityFormula(walk_term(formula.context, depth),
-                walk_term(formula.left, depth), walk_term(formula.right, depth))
+            return _make_element_equality(walk_term(formula.context, depth),
+                walk_term(formula.left, depth), walk_term(formula.right, depth),
+                walk_formula(formula.left_qualification, depth),
+                walk_formula(formula.right_qualification, depth))
         elseif formula isa RelationFormula
-            return RelationFormula(walk_term(formula.relation, depth),
-                walk_term(formula.left, depth), walk_term(formula.right, depth))
+            return _make_relation_formula(walk_term(formula.relation, depth),
+                walk_term(formula.left, depth), walk_term(formula.right, depth),
+                walk_formula(formula.left_qualification, depth),
+                walk_formula(formula.right_qualification, depth))
         elseif formula isa AndFormula
             return AndFormula(walk_formula(formula.left, depth),
                 walk_formula(formula.right, depth))
@@ -459,8 +490,12 @@ function _collect_free_formula!(result, formula::FormalFormula, depth::Int, bind
         add(formula.subset); add(formula.ambient)
     elseif formula isa ElementEqualityFormula
         add(formula.context); add(formula.left); add(formula.right)
+        _collect_free_formula!(result, formula.left_qualification, depth, binders)
+        _collect_free_formula!(result, formula.right_qualification, depth, binders)
     elseif formula isa RelationFormula
         add(formula.relation); add(formula.left); add(formula.right)
+        _collect_free_formula!(result, formula.left_qualification, depth, binders)
+        _collect_free_formula!(result, formula.right_qualification, depth, binders)
     elseif formula isa AndFormula || formula isa OrFormula
         _collect_free_formula!(result, formula.left, depth, binders)
         _collect_free_formula!(result, formula.right, depth, binders)

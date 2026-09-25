@@ -79,23 +79,30 @@ portability(::DeclaredConstantTerm) = Portable
 portability(::_SurfaceVariableTerm) = SessionLocal
 
 _combine_portability(nodes::_FormalIRNode...) =
-    any(node -> portability(node) === SessionLocal, nodes) ? SessionLocal : Portable
+    any(node -> _known_portability(node) === SessionLocal, nodes) ?
+        SessionLocal : Portable
 
-"""A portable formal map symbol with explicit source, actual domain, and target."""
+"""A portable formal map symbol with explicit set endpoints and term kinds."""
 struct FormalMapSymbol <: FormalTerm
     semantic_id::String
     source_set::FormalTerm
     actual_domain::FormalTerm
     target_set::FormalTerm
+    argument_kind::FormalKind
+    result_kind::FormalKind
     kind::FormalKind
 
     function FormalMapSymbol(semantic_id::AbstractString, source_set::FormalTerm,
-            actual_domain::FormalTerm, target_set::FormalTerm)
+            actual_domain::FormalTerm, target_set::FormalTerm,
+            argument_kind::FormalKind=ObjectKind, result_kind::FormalKind=ObjectKind)
         isempty(semantic_id) && throw(ArgumentError("a formal map needs a semantic id"))
         _require_kind(source_set, SetKind, "map source")
         _require_kind(actual_domain, SetKind, "map actual domain")
         _require_kind(target_set, SetKind, "map target")
-        return new(String(semantic_id), source_set, actual_domain, target_set, MapKind)
+        _require_term_kind(argument_kind)
+        _require_term_kind(result_kind)
+        return new(String(semantic_id), source_set, actual_domain, target_set,
+            argument_kind, result_kind, MapKind)
     end
 end
 
@@ -104,14 +111,20 @@ struct FormalRelationSymbol <: FormalTerm
     semantic_id::String
     left_set::FormalTerm
     right_set::FormalTerm
+    left_kind::FormalKind
+    right_kind::FormalKind
     kind::FormalKind
 
     function FormalRelationSymbol(semantic_id::AbstractString, left_set::FormalTerm,
-            right_set::FormalTerm)
+            right_set::FormalTerm, left_kind::FormalKind=ObjectKind,
+            right_kind::FormalKind=ObjectKind)
         isempty(semantic_id) && throw(ArgumentError("a formal relation needs a semantic id"))
         _require_kind(left_set, SetKind, "relation left endpoint")
         _require_kind(right_set, SetKind, "relation right endpoint")
-        return new(String(semantic_id), left_set, right_set, RelationKind)
+        _require_term_kind(left_kind)
+        _require_term_kind(right_kind)
+        return new(String(semantic_id), left_set, right_set,
+            left_kind, right_kind, RelationKind)
     end
 end
 
@@ -129,14 +142,20 @@ struct ProductSetTerm <: FormalTerm
 end
 
 formal_map(semantic_id::AbstractString, source_set::FormalTerm,
-    actual_domain::FormalTerm, target_set::FormalTerm) =
-    FormalMapSymbol(semantic_id, source_set, actual_domain, target_set)
+    actual_domain::FormalTerm, target_set::FormalTerm;
+    argument_kind::FormalKind=ObjectKind, result_kind::FormalKind=ObjectKind) =
+    FormalMapSymbol(semantic_id, source_set, actual_domain, target_set,
+        argument_kind, result_kind)
 
 formal_total_map(semantic_id::AbstractString, source_set::FormalTerm,
-    target_set::FormalTerm) = FormalMapSymbol(semantic_id, source_set, source_set, target_set)
+    target_set::FormalTerm; argument_kind::FormalKind=ObjectKind,
+    result_kind::FormalKind=ObjectKind) = FormalMapSymbol(semantic_id, source_set,
+        source_set, target_set, argument_kind, result_kind)
 
 formal_relation(semantic_id::AbstractString, left_set::FormalTerm,
-    right_set::FormalTerm) = FormalRelationSymbol(semantic_id, left_set, right_set)
+    right_set::FormalTerm; left_kind::FormalKind=ObjectKind,
+    right_kind::FormalKind=ObjectKind) = FormalRelationSymbol(semantic_id,
+        left_set, right_set, left_kind, right_kind)
 
 product_set(left_set::FormalTerm, right_set::FormalTerm) =
     ProductSetTerm(left_set, right_set)

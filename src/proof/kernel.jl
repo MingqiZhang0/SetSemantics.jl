@@ -47,7 +47,8 @@ function _kernel_same_term(left::FormalTerm, right::FormalTerm, depth::Int=0,
         return _kernel_same_term(getfield(left, :map), getfield(right, :map), depth + 1, budget) &&
             _kernel_same_term(getfield(left, :argument), getfield(right, :argument), depth + 1, budget) &&
             _kernel_same_formula(getfield(left, :qualification),
-                getfield(right, :qualification), depth + 1, budget)
+                getfield(right, :qualification), depth + 1, budget) &&
+            _kernel_kind(left) === _kernel_kind(right)
     elseif left isa PairTerm
         return _kernel_same_term(getfield(left, :product), getfield(right, :product), depth + 1, budget) &&
             _kernel_same_term(getfield(left, :first), getfield(right, :first), depth + 1, budget) &&
@@ -55,16 +56,21 @@ function _kernel_same_term(left::FormalTerm, right::FormalTerm, depth::Int=0,
             _kernel_same_formula(getfield(left, :first_qualification),
                 getfield(right, :first_qualification), depth + 1, budget) &&
             _kernel_same_formula(getfield(left, :second_qualification),
-                getfield(right, :second_qualification), depth + 1, budget)
+                getfield(right, :second_qualification), depth + 1, budget) &&
+            _kernel_kind(left) === _kernel_kind(right)
     elseif left isa FormalMapSymbol
         return _kernel_same_string(getfield(left, :semantic_id), getfield(right, :semantic_id), budget) &&
             _kernel_same_term(getfield(left, :source_set), getfield(right, :source_set), depth + 1, budget) &&
             _kernel_same_term(getfield(left, :actual_domain), getfield(right, :actual_domain), depth + 1, budget) &&
-            _kernel_same_term(getfield(left, :target_set), getfield(right, :target_set), depth + 1, budget)
+            _kernel_same_term(getfield(left, :target_set), getfield(right, :target_set), depth + 1, budget) &&
+            getfield(left, :argument_kind) === getfield(right, :argument_kind) &&
+            getfield(left, :result_kind) === getfield(right, :result_kind)
     elseif left isa FormalRelationSymbol
         return _kernel_same_string(getfield(left, :semantic_id), getfield(right, :semantic_id), budget) &&
             _kernel_same_term(getfield(left, :left_set), getfield(right, :left_set), depth + 1, budget) &&
-            _kernel_same_term(getfield(left, :right_set), getfield(right, :right_set), depth + 1, budget)
+            _kernel_same_term(getfield(left, :right_set), getfield(right, :right_set), depth + 1, budget) &&
+            getfield(left, :left_kind) === getfield(right, :left_kind) &&
+            getfield(left, :right_kind) === getfield(right, :right_kind)
     elseif left isa ProductSetTerm
         return _kernel_same_term(getfield(left, :left_set), getfield(right, :left_set), depth + 1, budget) &&
             _kernel_same_term(getfield(left, :right_set), getfield(right, :right_set), depth + 1, budget)
@@ -88,11 +94,19 @@ function _kernel_same_formula(left::FormalFormula, right::FormalFormula, depth::
     elseif left isa ElementEqualityFormula
         return _kernel_same_term(getfield(left, :context), getfield(right, :context), depth + 1, budget) &&
             _kernel_same_term(getfield(left, :left), getfield(right, :left), depth + 1, budget) &&
-            _kernel_same_term(getfield(left, :right), getfield(right, :right), depth + 1, budget)
+            _kernel_same_term(getfield(left, :right), getfield(right, :right), depth + 1, budget) &&
+            _kernel_same_formula(getfield(left, :left_qualification),
+                getfield(right, :left_qualification), depth + 1, budget) &&
+            _kernel_same_formula(getfield(left, :right_qualification),
+                getfield(right, :right_qualification), depth + 1, budget)
     elseif left isa RelationFormula
         return _kernel_same_term(getfield(left, :relation), getfield(right, :relation), depth + 1, budget) &&
             _kernel_same_term(getfield(left, :left), getfield(right, :left), depth + 1, budget) &&
-            _kernel_same_term(getfield(left, :right), getfield(right, :right), depth + 1, budget)
+            _kernel_same_term(getfield(left, :right), getfield(right, :right), depth + 1, budget) &&
+            _kernel_same_formula(getfield(left, :left_qualification),
+                getfield(right, :left_qualification), depth + 1, budget) &&
+            _kernel_same_formula(getfield(left, :right_qualification),
+                getfield(right, :right_qualification), depth + 1, budget)
     elseif left isa AndFormula || left isa OrFormula
         return _kernel_same_formula(getfield(left, :left), getfield(right, :left), depth + 1, budget) &&
             _kernel_same_formula(getfield(left, :right), getfield(right, :right), depth + 1, budget)
@@ -116,21 +130,25 @@ function _kernel_validate_term!(term::FormalTerm, facts, kinds, depth::Int,
     if term isa BoundVariableTerm
         index = getfield(term, :index)
         index < length(kinds) || throw(_KernelReject())
+        _kernel_kind(term) !== FormulaKind || throw(_KernelReject())
         kinds[index + 1] === _kernel_kind(term) || throw(_KernelReject())
     elseif term isa ParameterTerm || term isa DeclaredConstantTerm ||
             term isa RuntimeConstantTerm
         # Runtime constants are opaque: their wrapped Julia value is never inspected.
+        _kernel_kind(term) !== FormulaKind || throw(_KernelReject())
         nothing
     elseif term isa MapApplicationTerm
         map = getfield(term, :map)
         argument = getfield(term, :argument)
         qualification = getfield(term, :qualification)
+        _kernel_kind(argument) === getfield(map, :argument_kind) || throw(_KernelReject())
+        _kernel_kind(term) === getfield(map, :result_kind) || throw(_KernelReject())
         qualification isa MembershipFormula || throw(_KernelReject())
         _kernel_same_term(getfield(qualification, :element), argument, 0, budget) ||
             throw(_KernelReject())
         _kernel_same_term(getfield(qualification, :set), getfield(map, :actual_domain), 0, budget) ||
             throw(_KernelReject())
-        _kernel_has_fact(facts, qualification, budget) || throw(_KernelReject())
+        _kernel_has_formation_fact(facts, qualification, budget) || throw(_KernelReject())
         _kernel_validate_term!(map, facts, kinds, depth + 1, budget)
         _kernel_validate_term!(argument, facts, kinds, depth + 1, budget)
         _kernel_validate_formula!(qualification, facts, kinds, depth + 1, budget)
@@ -146,21 +164,37 @@ function _kernel_validate_term!(term::FormalTerm, facts, kinds, depth::Int,
             throw(_KernelReject())
         _kernel_same_term(getfield(second_fact, :set), getfield(product, :right_set), 0, budget) ||
             throw(_KernelReject())
-        _kernel_has_fact(facts, first_fact, budget) || throw(_KernelReject())
-        _kernel_has_fact(facts, second_fact, budget) || throw(_KernelReject())
+        _kernel_has_formation_fact(facts, first_fact, budget) || throw(_KernelReject())
+        _kernel_has_formation_fact(facts, second_fact, budget) || throw(_KernelReject())
+        _kernel_kind(product) === SetKind || throw(_KernelReject())
+        _kernel_kind(term) === ObjectKind || throw(_KernelReject())
         _kernel_validate_term!(product, facts, kinds, depth + 1, budget)
         _kernel_validate_term!(first, facts, kinds, depth + 1, budget)
         _kernel_validate_term!(second, facts, kinds, depth + 1, budget)
         _kernel_validate_formula!(first_fact, facts, kinds, depth + 1, budget)
         _kernel_validate_formula!(second_fact, facts, kinds, depth + 1, budget)
     elseif term isa FormalMapSymbol
+        _kernel_kind(term) === MapKind || throw(_KernelReject())
+        getfield(term, :argument_kind) !== FormulaKind || throw(_KernelReject())
+        getfield(term, :result_kind) !== FormulaKind || throw(_KernelReject())
+        _kernel_kind(getfield(term, :source_set)) === SetKind || throw(_KernelReject())
+        _kernel_kind(getfield(term, :actual_domain)) === SetKind || throw(_KernelReject())
+        _kernel_kind(getfield(term, :target_set)) === SetKind || throw(_KernelReject())
         _kernel_validate_term!(getfield(term, :source_set), facts, kinds, depth + 1, budget)
         _kernel_validate_term!(getfield(term, :actual_domain), facts, kinds, depth + 1, budget)
         _kernel_validate_term!(getfield(term, :target_set), facts, kinds, depth + 1, budget)
     elseif term isa FormalRelationSymbol
+        _kernel_kind(term) === RelationKind || throw(_KernelReject())
+        getfield(term, :left_kind) !== FormulaKind || throw(_KernelReject())
+        getfield(term, :right_kind) !== FormulaKind || throw(_KernelReject())
+        _kernel_kind(getfield(term, :left_set)) === SetKind || throw(_KernelReject())
+        _kernel_kind(getfield(term, :right_set)) === SetKind || throw(_KernelReject())
         _kernel_validate_term!(getfield(term, :left_set), facts, kinds, depth + 1, budget)
         _kernel_validate_term!(getfield(term, :right_set), facts, kinds, depth + 1, budget)
     elseif term isa ProductSetTerm
+        _kernel_kind(term) === SetKind || throw(_KernelReject())
+        _kernel_kind(getfield(term, :left_set)) === SetKind || throw(_KernelReject())
+        _kernel_kind(getfield(term, :right_set)) === SetKind || throw(_KernelReject())
         _kernel_validate_term!(getfield(term, :left_set), facts, kinds, depth + 1, budget)
         _kernel_validate_term!(getfield(term, :right_set), facts, kinds, depth + 1, budget)
     else
@@ -208,10 +242,14 @@ function _kernel_charge_ir!(formula::FormalFormula, budget::_KernelWorkBudget)
         _kernel_charge_ir!(getfield(formula, :context), budget)
         _kernel_charge_ir!(getfield(formula, :left), budget)
         _kernel_charge_ir!(getfield(formula, :right), budget)
+        _kernel_charge_ir!(getfield(formula, :left_qualification), budget)
+        _kernel_charge_ir!(getfield(formula, :right_qualification), budget)
     elseif formula isa RelationFormula
         _kernel_charge_ir!(getfield(formula, :relation), budget)
         _kernel_charge_ir!(getfield(formula, :left), budget)
         _kernel_charge_ir!(getfield(formula, :right), budget)
+        _kernel_charge_ir!(getfield(formula, :left_qualification), budget)
+        _kernel_charge_ir!(getfield(formula, :right_qualification), budget)
     elseif formula isa AndFormula || formula isa OrFormula
         _kernel_charge_ir!(getfield(formula, :left), budget)
         _kernel_charge_ir!(getfield(formula, :right), budget)
@@ -233,15 +271,60 @@ function _kernel_validate_formula!(formula::FormalFormula, facts, kinds, depth::
     if formula isa BottomFormula
         nothing
     elseif formula isa MembershipFormula
+        _kernel_kind(getfield(formula, :element)) !== FormulaKind || throw(_KernelReject())
+        _kernel_kind(getfield(formula, :set)) === SetKind || throw(_KernelReject())
         term(getfield(formula, :element)); term(getfield(formula, :set))
     elseif formula isa SubsetFormula
+        _kernel_kind(getfield(formula, :subset)) === SetKind || throw(_KernelReject())
+        _kernel_kind(getfield(formula, :ambient)) === SetKind || throw(_KernelReject())
         term(getfield(formula, :subset)); term(getfield(formula, :ambient))
     elseif formula isa ElementEqualityFormula
+        left_fact = getfield(formula, :left_qualification)
+        right_fact = getfield(formula, :right_qualification)
+        left_fact isa MembershipFormula || throw(_KernelReject())
+        right_fact isa MembershipFormula || throw(_KernelReject())
+        _kernel_same_term(getfield(left_fact, :element), getfield(formula, :left), 0, budget) ||
+            throw(_KernelReject())
+        _kernel_same_term(getfield(right_fact, :element), getfield(formula, :right), 0, budget) ||
+            throw(_KernelReject())
+        _kernel_same_term(getfield(left_fact, :set), getfield(formula, :context), 0, budget) ||
+            throw(_KernelReject())
+        _kernel_same_term(getfield(right_fact, :set), getfield(formula, :context), 0, budget) ||
+            throw(_KernelReject())
+        _kernel_kind(getfield(formula, :left)) ===
+            _kernel_kind(getfield(formula, :right)) || throw(_KernelReject())
+        _kernel_kind(getfield(formula, :context)) === SetKind || throw(_KernelReject())
+        _kernel_has_formation_fact(facts, left_fact, budget) || throw(_KernelReject())
+        _kernel_has_formation_fact(facts, right_fact, budget) || throw(_KernelReject())
         term(getfield(formula, :context)); term(getfield(formula, :left));
         term(getfield(formula, :right))
+        _kernel_validate_formula!(left_fact, facts, kinds, depth + 1, budget)
+        _kernel_validate_formula!(right_fact, facts, kinds, depth + 1, budget)
     elseif formula isa RelationFormula
+        relation = getfield(formula, :relation)
+        left_fact = getfield(formula, :left_qualification)
+        right_fact = getfield(formula, :right_qualification)
+        left_fact isa MembershipFormula || throw(_KernelReject())
+        right_fact isa MembershipFormula || throw(_KernelReject())
+        _kernel_kind(getfield(formula, :left)) === getfield(relation, :left_kind) ||
+            throw(_KernelReject())
+        _kernel_kind(getfield(formula, :right)) === getfield(relation, :right_kind) ||
+            throw(_KernelReject())
+        _kernel_kind(relation) === RelationKind || throw(_KernelReject())
+        _kernel_same_term(getfield(left_fact, :element), getfield(formula, :left), 0, budget) ||
+            throw(_KernelReject())
+        _kernel_same_term(getfield(right_fact, :element), getfield(formula, :right), 0, budget) ||
+            throw(_KernelReject())
+        _kernel_same_term(getfield(left_fact, :set), getfield(relation, :left_set), 0, budget) ||
+            throw(_KernelReject())
+        _kernel_same_term(getfield(right_fact, :set), getfield(relation, :right_set), 0, budget) ||
+            throw(_KernelReject())
+        _kernel_has_formation_fact(facts, left_fact, budget) || throw(_KernelReject())
+        _kernel_has_formation_fact(facts, right_fact, budget) || throw(_KernelReject())
         term(getfield(formula, :relation)); term(getfield(formula, :left));
         term(getfield(formula, :right))
+        _kernel_validate_formula!(left_fact, facts, kinds, depth + 1, budget)
+        _kernel_validate_formula!(right_fact, facts, kinds, depth + 1, budget)
     elseif formula isa AndFormula || formula isa OrFormula
         _kernel_validate_formula!(getfield(formula, :left), facts, kinds, depth + 1, budget)
         _kernel_validate_formula!(getfield(formula, :right), facts, kinds, depth + 1, budget)
@@ -254,6 +337,8 @@ function _kernel_validate_formula!(formula::FormalFormula, facts, kinds, depth::
         domain = getfield(formula, :domain)
         binder_kind = getfield(formula, :binder_kind)
         term(domain)
+        _kernel_kind(domain) === SetKind || throw(_KernelReject())
+        binder_kind !== FormulaKind || throw(_KernelReject())
         shifted_facts = MembershipFormula[]
         for fact in facts
             _kernel_charge_ir!(fact, budget)
@@ -273,6 +358,22 @@ function _kernel_has_fact(facts, expected::MembershipFormula, budget::_KernelWor
     for fact in facts
         _kernel_tick!(budget)
         _kernel_same_formula(fact, expected, 0, budget) && return true
+    end
+    return false
+end
+
+function _kernel_has_formation_fact(facts, expected::MembershipFormula,
+        budget::_KernelWorkBudget)
+    _kernel_has_fact(facts, expected, budget) && return true
+    element = getfield(expected, :element)
+    set = getfield(expected, :set)
+    if element isa MapApplicationTerm
+        _kernel_tick!(budget)
+        return _kernel_same_term(set, getfield(getfield(element, :map), :target_set),
+            0, budget)
+    elseif element isa PairTerm
+        _kernel_tick!(budget)
+        return _kernel_same_term(set, getfield(element, :product), 0, budget)
     end
     return false
 end
@@ -350,11 +451,15 @@ function _kernel_contains_parameter(formula::FormalFormula, parameter::Parameter
     elseif formula isa ElementEqualityFormula
         return _kernel_contains_parameter(getfield(formula, :context), parameter, budget) ||
             _kernel_contains_parameter(getfield(formula, :left), parameter, budget) ||
-            _kernel_contains_parameter(getfield(formula, :right), parameter, budget)
+            _kernel_contains_parameter(getfield(formula, :right), parameter, budget) ||
+            _kernel_contains_parameter(getfield(formula, :left_qualification), parameter, budget) ||
+            _kernel_contains_parameter(getfield(formula, :right_qualification), parameter, budget)
     elseif formula isa RelationFormula
         return _kernel_contains_parameter(getfield(formula, :relation), parameter, budget) ||
             _kernel_contains_parameter(getfield(formula, :left), parameter, budget) ||
-            _kernel_contains_parameter(getfield(formula, :right), parameter, budget)
+            _kernel_contains_parameter(getfield(formula, :right), parameter, budget) ||
+            _kernel_contains_parameter(getfield(formula, :left_qualification), parameter, budget) ||
+            _kernel_contains_parameter(getfield(formula, :right_qualification), parameter, budget)
     elseif formula isa AndFormula || formula isa OrFormula
         return _kernel_contains_parameter(getfield(formula, :left), parameter, budget) ||
             _kernel_contains_parameter(getfield(formula, :right), parameter, budget)
