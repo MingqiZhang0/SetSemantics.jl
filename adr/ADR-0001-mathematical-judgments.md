@@ -24,15 +24,22 @@ explicit assumption paths. Equivalence laws remain explicit evidence; the
 `EquivalenceRelation` type name does not establish them. There is no conversion
 from `Judgment` to `Bool`.
 
+Evidence is proposition-scoped. Structural assumptions are propagated only to
+conclusions that logically depend on them. For example, assuming that `R` is
+reflexive, symmetric, and transitive does not alter an independently evaluated
+raw proposition `R(x,y)`. A quotient proposition such as `[x] = [y]` in `X/R`
+does depend on quotient validity, so it combines the raw relation result with
+the validity evidence while preserving the result's polarity.
+
 Missing `membership` methods are software capability failures (`MethodError`),
 not mathematical `NotApplicable` results. A provider may still explicitly
 return NotApplicable when a proposition does not apply.
 
 ## Consequences
 
-Callers inspect both polarity and evidence basis. Derived results can preserve
-negative conclusions while marking their dependency on accepted assumptions.
-Predicate-defined sets need not provide collection operations.
+Callers inspect both polarity and evidence basis. Derived results preserve
+negative conclusions while marking only their actual dependencies on accepted
+assumptions. Predicate-defined sets need not provide collection operations.
 
 ## Rejected alternatives
 

@@ -12,6 +12,9 @@ conservative software equality based on the same nominal quotient context and
 `isequal` representatives, with a matching hash implementation. Quotient
 contexts carry a nominal identity token so separately constructed but
 structurally similar quotients are not conflated by immutable-value identity.
+The token is private implementation state. It supports context-scoped software
+equality and matching hashing; it is not extensional equality and is not
+exposed as a mathematical proposition.
 
 ## Consequences
 
