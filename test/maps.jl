@@ -77,50 +77,60 @@ end
     evens = PredicateSet(:even_integers,
         x -> x === 2 ? Judgment(Unknown) : (x isa Int && iseven(x)))
     halve = SS.PartialMap(integers, integers, evens, x -> div(x, 2);
-        subset_evidence=Judgment(Affirmed; provenance="even integers are integers"))
+        domain_inclusion=SS.SubsetInclusion(evens, integers,
+            Judgment(Affirmed; provenance="even integers are integers")))
 
     @test domain(halve) === evens
-    @test is_established(SS.domain_subset_evidence(halve))
+    @test is_established(inclusion_evidence(domain_inclusion(halve)))
     @test is_affirmed(membership(4, domain(halve)))
     @test is_denied(membership(3, domain(halve)))
     @test is_affirmed(membership(3, source(halve)))
     @test apply(halve, 8) == 4
     @test_throws OutsideDomainError apply(halve, 3)
     @test_throws DomainMembershipUnknownError apply(halve, 2)
-    @test_throws ArgumentError SS.PartialMap(integers, integers, evens, identity;
-        subset_evidence=Judgment(Unknown))
+    @test_throws InvalidSubsetInclusionError SS.SubsetInclusion(
+        evens, integers, Judgment(Unknown))
 
     uncertain_source = PredicateSet(:uncertain_ambient_source,
         x -> x === :in_domain ? Judgment(Unknown) : x isa Int)
     actual_domain = PredicateSet(:actual_domain,
         x -> x === :in_domain || (x isa Int && iseven(x)))
     partial_with_uncertain_source = SS.PartialMap(uncertain_source, all_values,
-        actual_domain, identity; subset_evidence=Judgment(Affirmed))
+        actual_domain, identity; domain_inclusion=SS.SubsetInclusion(
+            actual_domain, uncertain_source, Judgment(Affirmed)))
     @test apply(partial_with_uncertain_source, :in_domain) === :in_domain
 
-    no_source_capability = SS.PartialMap(_OpaqueCarrier(), all_values,
-        actual_domain, identity; subset_evidence=Judgment(Affirmed))
+    opaque_source = _OpaqueCarrier()
+    no_source_capability = SS.PartialMap(opaque_source, all_values,
+        actual_domain, identity; domain_inclusion=SS.SubsetInclusion(
+            actual_domain, opaque_source, Judgment(Affirmed)))
     @test apply(no_source_capability, :in_domain) === :in_domain
 
-    throwing_source = SS.PartialMap(_ThrowingMembershipContext(), all_values,
-        actual_domain, identity; subset_evidence=Judgment(Affirmed))
+    throwing_endpoint = _ThrowingMembershipContext()
+    throwing_source = SS.PartialMap(throwing_endpoint, all_values,
+        actual_domain, identity; domain_inclusion=SS.SubsetInclusion(
+            actual_domain, throwing_endpoint, Judgment(Affirmed)))
     @test_throws MethodError apply(throwing_source, :in_domain)
 
     contradictory_source = PredicateSet(:contradictory_source, x -> x isa Int)
     contradictory_domain = PredicateSet(:contradictory_domain,
         x -> x === :outside_source || (x isa Int && iseven(x)))
     contradictory = SS.PartialMap(contradictory_source, all_values,
-        contradictory_domain, identity; subset_evidence=Judgment(Affirmed))
+        contradictory_domain, identity; domain_inclusion=SS.SubsetInclusion(
+            contradictory_domain, contradictory_source, Judgment(Affirmed)))
     @test_throws InconsistentEvidenceError apply(contradictory, :outside_source)
 
-    not_applicable_source = SS.PartialMap(_ExplicitNotApplicableSet(), all_values,
-        actual_domain, identity; subset_evidence=Judgment(Affirmed))
+    not_applicable_endpoint = _ExplicitNotApplicableSet()
+    not_applicable_source = SS.PartialMap(not_applicable_endpoint, all_values,
+        actual_domain, identity; domain_inclusion=SS.SubsetInclusion(
+            actual_domain, not_applicable_endpoint, Judgment(Affirmed)))
     @test_throws InconsistentEvidenceError apply(not_applicable_source, 4)
 
     identity_map = SS.Map(integers, integers, identity)
     assumed_domain = SS.PartialMap(integers, integers, evens, identity;
-        subset_evidence=assume(Affirmed; provenance="subset inclusion assumed"))
-    @test is_assumption_dependent(SS.domain_subset_evidence(assumed_domain))
+        domain_inclusion=SS.assume_subset(evens, integers;
+            provenance="subset inclusion assumed"))
+    @test is_assumption_dependent(inclusion_evidence(domain_inclusion(assumed_domain)))
     assumed_composite = compose(assumed_domain, identity_map)
     @test is_affirmed(SS.composition_context_evidence(assumed_composite))
     @test is_established(SS.composition_context_evidence(assumed_composite))
@@ -152,8 +162,10 @@ end
     out_of_domain = SS.Map(d2, integers, identity)
     @test apply(compose(out_of_domain, into_domain), 4) == 4
 
-    partial_without_source_method = SS.PartialMap(_OpaqueCarrier(), integers,
-        integers, identity; subset_evidence=Judgment(Affirmed))
+    opaque_source = _OpaqueCarrier()
+    partial_without_source_method = SS.PartialMap(opaque_source, integers,
+        integers, identity; domain_inclusion=SS.SubsetInclusion(
+            integers, opaque_source, Judgment(Affirmed)))
     inner_composite = compose(SS.Map(integers, integers, identity),
         partial_without_source_method)
     nested_composite = compose(SS.Map(integers, integers, identity), inner_composite)
@@ -170,6 +182,12 @@ end
 @testset "invariant-bearing map constructors reject low-level bypasses" begin
     integers = PredicateSet(:constructor_integers, x -> x isa Int)
     evens = PredicateSet(:constructor_evens, x -> x isa Int && iseven(x))
-    @test_throws ArgumentError SS.PartialMap{typeof(integers),typeof(integers),typeof(evens),typeof(identity)}(
-        integers, integers, evens, identity, Judgment(Unknown))
+    inclusion = SS.SubsetInclusion(evens, integers, Judgment(Affirmed))
+    @test_throws SubsetEndpointIdentityUnknownError SS.PartialMap(
+        integers, integers, PredicateSet(:different_even_context, x -> x isa Int && iseven(x)),
+        identity; domain_inclusion=inclusion)
+    @test_throws SubsetEndpointIdentityUnknownError SS.PartialMap{
+        typeof(integers),typeof(integers),typeof(PredicateSet(:another_evens, identity)),
+        typeof(identity),typeof(inclusion)}(
+            integers, integers, PredicateSet(:another_evens, identity), identity, inclusion)
 end

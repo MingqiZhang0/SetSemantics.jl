@@ -53,7 +53,7 @@ struct InconsistentEvidenceError <: Exception
     domain_set
     source_judgment::Judgment
     domain_judgment::Judgment
-    subset_evidence::Judgment
+    domain_inclusion_evidence::Judgment
 end
 
 struct InvalidEquivalenceError <: Exception
