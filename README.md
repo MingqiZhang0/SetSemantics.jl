@@ -2,11 +2,11 @@
 
 SetSemantics.jl provides small Julia protocols for mathematical sets,
 relations, maps, quotients, and evidence. It does not treat mathematical sets
-as Julia collections or attempt to prove arbitrary theorems. The foundation
-milestone includes predicate-defined sets, endpoint-aware relations and maps,
-partial domains, quotient classes, and a private operation-descent experiment.
-It has no non-stdlib runtime dependencies. Indexed families and higher
-mathematics remain outside this milestone.
+as Julia collections or attempt to prove arbitrary theorems. The package
+includes predicate-defined sets, proposition-bound subset inclusions, map
+restriction, lazy image/preimage descriptors, indexed families, quotient
+classes, and a private operation-descent experiment. It has no non-stdlib
+runtime dependencies.
 
 ## Semantic contracts
 
@@ -27,8 +27,17 @@ mathematics remain outside this milestone.
 - `membership` is a provider protocol. Missing capability raises `MethodError`
   and is distinct from mathematical `Unknown` or `NotApplicable`. Providers
   may explicitly return `NotApplicable` when membership does not apply.
+- `subseteq(A, B)` returns a mathematical `Judgment`. Its generic rule knows
+  only reflexivity from affirmative direct context identity; unrelated or
+  merely similar contexts remain `Unknown`. `SubsetInclusion` binds accepted
+  evidence to its two endpoints. `assume_subset` records an explicit
+  assumption, while `subset_inclusion` asks the provider for accepted evidence.
 - Third-party set, relation, and map types participate by implementing the
   relevant `SetSemantics` methods; no SetSemantics superclass is required.
+- `domain_inclusion(f)` provides proposition-bound evidence for
+  `domain(f) ⊆ source(f)`. `restrict(f, D, inclusion)` requires evidence for
+  `D ⊆ domain(f)` and returns a partial map with actual domain `D`, while
+  preserving the original ambient source and target.
 - A partial map `f : D ⊆ X → Y` applies when membership in its actual domain
   `D` is accepted. Ambient membership in `X` is an optional consistency check:
   an unavailable method or an `Unknown` result does not block application,
@@ -48,6 +57,14 @@ mathematics remain outside this milestone.
   assumptions affecting the composite map or its domain.
 - Quotient creation does not copy carrier operations. Private descent samples
   check supplied implications only; they do not prove a universal law.
+- `ImageSet` and `PreimageSet` are lazy mathematical set descriptors, not
+  enumerable collections. Generic image membership is `Unknown` because it
+  requires an existential solver; target membership alone does not establish
+  image membership or image containment in the declared target. Preimage
+  membership checks actual-domain membership and then applies the map.
+- `IndexedFamily` stores an index context and a rule. It does not imply integer
+  indices, finite storage, iteration, an array representation, or a common
+  Julia concrete type for all family values.
 
 Reference constructors `SetSemantics.Relation`, `SetSemantics.Map`, and
 `SetSemantics.PartialMap` are qualified to avoid collision-prone names in

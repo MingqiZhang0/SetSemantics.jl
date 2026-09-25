@@ -7,13 +7,35 @@ struct _TestEndpoint
     name::Symbol
 end
 
-struct _OpaqueCarrier end
-struct _ExplicitNotApplicableSet end
+struct _OpaqueCarrier
+    identity_token::Base.RefValue{Nothing}
+end
+_OpaqueCarrier() = _OpaqueCarrier(Ref(nothing))
+struct _ExplicitNotApplicableSet
+    identity_token::Base.RefValue{Nothing}
+end
+_ExplicitNotApplicableSet() = _ExplicitNotApplicableSet(Ref(nothing))
 struct _ValueContext
     label::Symbol
 end
 mutable struct _ReferenceContext end
-struct _ThrowingMembershipContext end
+struct _ThrowingMembershipContext
+    identity_token::Base.RefValue{Nothing}
+end
+_ThrowingMembershipContext() = _ThrowingMembershipContext(Ref(nothing))
+
+struct _UnprovidedIdentityContext end
+struct _AssumedSelfIdentityContext end
+
+struct _AliasContextA
+    context_token::Base.RefValue{Nothing}
+    identity_basis::EvidenceBasis
+end
+struct _AliasContextB
+    context_token::Base.RefValue{Nothing}
+    identity_basis::EvidenceBasis
+end
+const _AliasContext = Union{_AliasContextA,_AliasContextB}
 
 struct FakeQuotient{C}
     carrier_set::C
@@ -49,6 +71,34 @@ SS.same_context(a::ForeignSet, b::ForeignSet) =
     a.identity_token === b.identity_token ?
         Judgment(Affirmed; provenance="same foreign set context") :
         Judgment(Unknown; provenance="separate foreign set contexts")
+SS.same_context(a::_OpaqueCarrier, b::_OpaqueCarrier) =
+    a.identity_token === b.identity_token ?
+    Judgment(Affirmed; provenance="same opaque test context") :
+    Judgment(Unknown; provenance="separate opaque test contexts")
+SS.same_context(a::_ExplicitNotApplicableSet, b::_ExplicitNotApplicableSet) =
+    a.identity_token === b.identity_token ?
+    Judgment(Affirmed; provenance="same not-applicable test context") :
+    Judgment(Unknown; provenance="separate not-applicable test contexts")
+SS.same_context(a::_ThrowingMembershipContext, b::_ThrowingMembershipContext) =
+    a.identity_token === b.identity_token ?
+    Judgment(Affirmed; provenance="same throwing test context") :
+    Judgment(Unknown; provenance="separate throwing test contexts")
+SS.same_context(a::_AssumedSelfIdentityContext, b::_AssumedSelfIdentityContext) =
+    a === b ? assume(Affirmed; provenance="assumed self-context identity") :
+        Judgment(Unknown; provenance="separate assumed-identity contexts")
+function SS.same_context(a::_AliasContext, b::_AliasContext)
+    a.context_token === b.context_token || return Judgment(Unknown;
+        provenance="distinct alias context tokens")
+    basis = a.identity_basis === AssumptionDependent ||
+        b.identity_basis === AssumptionDependent ? AssumptionDependent : Established
+    return Judgment(Affirmed; basis,
+        provenance="shared test alias context token")
+end
+SS.membership(::Int, ::_AliasContext) =
+    Judgment(Affirmed; provenance="test alias context membership")
+SS.subseteq(a::ForeignSet, b::ForeignSet) = a === b ?
+    Judgment(Affirmed; provenance="foreign set reflexivity") :
+    Judgment(Denied; provenance="foreign test subset counterexample")
 SS.left_endpoint(R::ForeignRelation) = R.left
 SS.right_endpoint(R::ForeignRelation) = R.right
 SS.relates(::ForeignRelation, x, y) =
@@ -57,6 +107,7 @@ SS.source(f::ForeignMap) = f.source_set
 SS.target(f::ForeignMap) = f.target_set
 SS.domain(f::ForeignMap) = f.actual_domain
 SS.apply(f::ForeignMap, x) = f.rule(x)
+SS.domain_inclusion(f::ForeignMap) = SS.subset_inclusion(domain(f), source(f))
 
 SS.membership(::Int, ::_ExplicitNotApplicableSet) =
     Judgment(NotApplicable; provenance="provider says this membership question does not apply")
@@ -64,7 +115,10 @@ SS.membership(x, ::_ThrowingMembershipContext) = SS.membership(:internal, :no_pr
 
 include("evidence_sets.jl")
 include("relations.jl")
+include("subsets.jl")
 include("maps.jl")
+include("derived_sets.jl")
+include("families.jl")
 include("quotients.jl")
 include("julia_semantics.jl")
 
@@ -77,12 +131,38 @@ include("julia_semantics.jl")
     @test (@inferred membership(1, ints)) isa Judgment
     @test (@inferred same_context(ints, ints)) isa Judgment
     @test (@inferred apply(f, 4)) == 5
+    @test (@inferred subseteq(ints, ints)) isa Judgment
+    total_inclusion = @inferred domain_inclusion(f)
+    @test total_inclusion isa SubsetInclusion
+    reflexive_inclusion = @inferred subset_inclusion(ints, ints)
+    restricted = @inferred restrict(f, ints, reflexive_inclusion)
+    @test (@inferred apply(restricted, 4)) == 5
+    image_set = @inferred image(f, ints, reflexive_inclusion)
+    @test (@inferred membership(5, image_set)) isa Judgment
+    preimage_set = @inferred preimage(f, ints, reflexive_inclusion)
+    @test (@inferred membership(4, preimage_set)) isa Judgment
+    family = IndexedFamily(ints, x -> x + 1)
+    @test (@inferred family_value(family, 4)) == 5
 
     relation = SS.Relation(ints, ints, (x, y) -> iseven(x - y))
     @test (@inferred relates(relation, 1, 3)) isa Judgment
     partial = SS.PartialMap(ints, ints, ints, identity;
-        subset_evidence=Judgment(Affirmed))
+        domain_inclusion=SS.subset_inclusion(ints, ints))
     @test (@inferred apply(partial, 4)) == 4
+    included_token = Ref(nothing)
+    ambient_token = Ref(nothing)
+    included_alias = _AliasContextA(included_token, Established)
+    ambient_alias = _AliasContextA(ambient_token, Established)
+    included_context = _AliasContextB(included_token, Established)
+    ambient_context = _AliasContextB(ambient_token, Established)
+    alias_inclusion = SubsetInclusion(included_alias, ambient_alias, Judgment(Affirmed))
+    canonical_partial = @inferred SS.PartialMap(ambient_context, ints,
+        included_context, identity; domain_inclusion=alias_inclusion)
+    canonical_partial_inclusion = @inferred domain_inclusion(canonical_partial)
+    @test included_set(canonical_partial_inclusion) === included_context
+    @test ambient_set(canonical_partial_inclusion) === ambient_context
+    @test fieldtype(typeof(canonical_partial), 5) ===
+        typeof(canonical_partial_inclusion)
     equivalence = EquivalenceRelation(relation;
         reflexive=Judgment(Affirmed), symmetric=Judgment(Affirmed),
         transitive=Judgment(Affirmed))

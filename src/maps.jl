@@ -5,29 +5,28 @@ struct Map{S,T,F}
     rule::F
 end
 
-"""A partial map with an actual domain and explicit subset evidence."""
-struct PartialMap{S,T,D,F}
+"""A partial map with an actual domain and proposition-bound inclusion evidence."""
+struct PartialMap{S,T,D,F,I}
     source_set::S
     target_set::T
     actual_domain::D
     rule::F
-    subset_evidence::Judgment
+    domain_witness::I
 
-    function PartialMap{S,T,D,F}(source_set::S, target_set::T, actual_domain::D,
-            rule::F, subset_evidence::Judgment) where {S,T,D,F}
-        if !_acceptable_evidence(subset_evidence)
-            throw(ArgumentError("actual-domain inclusion in the source needs affirmed Established or AssumptionDependent evidence"))
-        end
-        return new{S,T,D,F}(source_set, target_set, actual_domain, rule, subset_evidence)
+    function PartialMap{S,T,D,F,I}(source_set::S, target_set::T, actual_domain::D,
+            rule::F, inclusion::J) where {S,T,D,F,I<:SubsetInclusion,J<:SubsetInclusion}
+        checked = _validated_inclusion(inclusion, actual_domain, source_set)
+        return new{S,T,D,F,typeof(checked)}(
+            source_set, target_set, actual_domain, rule, checked)
     end
 end
 
-function PartialMap(source_set, target_set, actual_domain, rule; subset_evidence::Judgment)
-    if !_acceptable_evidence(subset_evidence)
-        throw(ArgumentError("actual-domain inclusion in the source needs affirmed Established or AssumptionDependent evidence"))
-    end
-    return PartialMap{typeof(source_set),typeof(target_set),typeof(actual_domain),typeof(rule)}(
-        source_set, target_set, actual_domain, rule, subset_evidence)
+function PartialMap(source_set, target_set, actual_domain, rule;
+        domain_inclusion::SubsetInclusion)
+    S, T, D, F, I = typeof(source_set), typeof(target_set),
+        typeof(actual_domain), typeof(rule), typeof(domain_inclusion)
+    return PartialMap{S,T,D,F,I}(source_set, target_set, actual_domain, rule,
+        domain_inclusion)
 end
 
 struct _CompositeMap{G,F}
@@ -61,10 +60,16 @@ end
 source(f::Map) = f.source_set
 target(f::Map) = f.target_set
 domain(f::Map) = source(f)
+function domain_inclusion(f::Map)
+    D = domain(f)
+    X = source(f)
+    return SubsetInclusion(D, X, Judgment(Affirmed; basis=Established,
+        provenance="total map domain equals source by construction"))
+end
 source(f::PartialMap) = f.source_set
 target(f::PartialMap) = f.target_set
 domain(f::PartialMap) = f.actual_domain
-domain_subset_evidence(f::PartialMap) = f.subset_evidence
+domain_inclusion(f::PartialMap) = f.domain_witness
 
 source(f::_CompositeMap) = source(f.before)
 target(f::_CompositeMap) = target(f.after)
@@ -75,6 +80,14 @@ This evidence does not summarize every assumption on which the composite map
 or its domain depends.
 """
 composition_context_evidence(f::_CompositeMap) = f.context_evidence
+
+function domain_inclusion(f::_CompositeMap)
+    composite_domain_subset_first_domain = SubsetInclusion(
+        domain(f), domain(f.before),
+        Judgment(Affirmed; provenance="composition domain requires first map applicability"))
+    return _compose_inclusions(composite_domain_subset_first_domain,
+        domain_inclusion(f.before))
+end
 
 same_context(a::_CompositionDomain, b::_CompositionDomain) =
     a.context_token === b.context_token ?
@@ -129,7 +142,7 @@ function apply(f::PartialMap, x)
         source_membership = membership(x, source(f))
         if is_denied(source_membership) || is_not_applicable(source_membership)
             throw(InconsistentEvidenceError(x, source(f), domain(f), source_membership,
-                domain_membership, f.subset_evidence))
+                domain_membership, inclusion_evidence(domain_inclusion(f))))
         end
     end
     # An Unknown ambient-source query cannot overrule accepted domain-membership
@@ -148,7 +161,7 @@ end
 
 _map_assumptions(::Any) = ()
 _map_assumptions(::Map) = ()
-_map_assumptions(f::PartialMap) = (f.subset_evidence,)
+_map_assumptions(f::PartialMap) = (inclusion_evidence(domain_inclusion(f)),)
 _map_assumptions(f::_CompositeMap) =
     (f.context_evidence, _map_assumptions(f.after)..., _map_assumptions(f.before)...)
 
@@ -163,7 +176,7 @@ function _application_evidence(f::PartialMap, x)
         ambient_source = membership(x, source(f))
         if is_denied(ambient_source) || is_not_applicable(ambient_source)
             throw(InconsistentEvidenceError(x, source(f), domain(f), ambient_source,
-                actual_domain, f.subset_evidence))
+                actual_domain, inclusion_evidence(domain_inclusion(f))))
         end
     end
     return actual_domain
