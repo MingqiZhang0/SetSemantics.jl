@@ -39,3 +39,8 @@ implementing `domain_inclusion`.
 Reusing unbound judgments across unrelated endpoint pairs; inferring subsethood
 from Julia type, descriptor, or equality; treating unknown subsethood as an
 assumption; or changing a restricted map's ambient source to `D`.
+
+When a consumer accepts an inclusion over same-context aliases of its actual
+endpoints, it rebinds the stored witness to the consumer endpoints. Any
+assumption needed to identify the supplied endpoints propagates to the rebound
+inclusion evidence.

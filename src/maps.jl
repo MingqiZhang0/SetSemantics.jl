@@ -14,9 +14,10 @@ struct PartialMap{S,T,D,F,I}
     domain_witness::I
 
     function PartialMap{S,T,D,F,I}(source_set::S, target_set::T, actual_domain::D,
-            rule::F, inclusion::I) where {S,T,D,F,I<:SubsetInclusion}
+            rule::F, inclusion::J) where {S,T,D,F,I<:SubsetInclusion,J<:SubsetInclusion}
         checked = _validated_inclusion(inclusion, actual_domain, source_set)
-        return new{S,T,D,F,I}(source_set, target_set, actual_domain, rule, checked)
+        return new{S,T,D,F,typeof(checked)}(
+            source_set, target_set, actual_domain, rule, checked)
     end
 end
 
@@ -59,7 +60,12 @@ end
 source(f::Map) = f.source_set
 target(f::Map) = f.target_set
 domain(f::Map) = source(f)
-domain_inclusion(f::Map) = subset_inclusion(source(f), source(f))
+function domain_inclusion(f::Map)
+    D = domain(f)
+    X = source(f)
+    return SubsetInclusion(D, X, Judgment(Affirmed; basis=Established,
+        provenance="total map domain equals source by construction"))
+end
 source(f::PartialMap) = f.source_set
 target(f::PartialMap) = f.target_set
 domain(f::PartialMap) = f.actual_domain

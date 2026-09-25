@@ -64,7 +64,7 @@ function _validated_inclusion(inclusion::SubsetInclusion, included, ambient)
     ambient_identity = _validate_inclusion_endpoint(ambient_set(inclusion), ambient)
     evidence = _under_assumptions(inclusion_evidence(inclusion),
         included_identity, ambient_identity)
-    return SubsetInclusion(included_set(inclusion), ambient_set(inclusion), evidence)
+    return SubsetInclusion(included, ambient, evidence)
 end
 
 """Compose accepted inclusions `A ⊆ B` and `B' ⊆ C` when `B = B'` is known."""

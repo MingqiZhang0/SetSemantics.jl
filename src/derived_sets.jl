@@ -6,9 +6,9 @@ struct ImageSet{F,A,I}
     context_token::_ContextToken
 
     function ImageSet{F,A,I}(map::F, source_set::A,
-            inclusion::I) where {F,A,I<:SubsetInclusion}
+            inclusion::J) where {F,A,I<:SubsetInclusion,J<:SubsetInclusion}
         checked = _validated_inclusion(inclusion, source_set, domain(map))
-        return new{F,A,I}(map, source_set, checked, _ContextToken())
+        return new{F,A,typeof(checked)}(map, source_set, checked, _ContextToken())
     end
 end
 
@@ -37,9 +37,9 @@ struct PreimageSet{F,B,I}
     context_token::_ContextToken
 
     function PreimageSet{F,B,I}(map::F, target_set::B,
-            inclusion::I) where {F,B,I<:SubsetInclusion}
+            inclusion::J) where {F,B,I<:SubsetInclusion,J<:SubsetInclusion}
         checked = _validated_inclusion(inclusion, target_set, target(map))
-        return new{F,B,I}(map, target_set, checked, _ContextToken())
+        return new{F,B,typeof(checked)}(map, target_set, checked, _ContextToken())
     end
 end
 

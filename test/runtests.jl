@@ -24,6 +24,19 @@ struct _ThrowingMembershipContext
 end
 _ThrowingMembershipContext() = _ThrowingMembershipContext(Ref(nothing))
 
+struct _UnprovidedIdentityContext end
+struct _AssumedSelfIdentityContext end
+
+struct _AliasContextA
+    context_token::Base.RefValue{Nothing}
+    identity_basis::EvidenceBasis
+end
+struct _AliasContextB
+    context_token::Base.RefValue{Nothing}
+    identity_basis::EvidenceBasis
+end
+const _AliasContext = Union{_AliasContextA,_AliasContextB}
+
 struct FakeQuotient{C}
     carrier_set::C
 end
@@ -70,6 +83,19 @@ SS.same_context(a::_ThrowingMembershipContext, b::_ThrowingMembershipContext) =
     a.identity_token === b.identity_token ?
     Judgment(Affirmed; provenance="same throwing test context") :
     Judgment(Unknown; provenance="separate throwing test contexts")
+SS.same_context(a::_AssumedSelfIdentityContext, b::_AssumedSelfIdentityContext) =
+    a === b ? assume(Affirmed; provenance="assumed self-context identity") :
+        Judgment(Unknown; provenance="separate assumed-identity contexts")
+function SS.same_context(a::_AliasContext, b::_AliasContext)
+    a.context_token === b.context_token || return Judgment(Unknown;
+        provenance="distinct alias context tokens")
+    basis = a.identity_basis === AssumptionDependent ||
+        b.identity_basis === AssumptionDependent ? AssumptionDependent : Established
+    return Judgment(Affirmed; basis,
+        provenance="shared test alias context token")
+end
+SS.membership(::Int, ::_AliasContext) =
+    Judgment(Affirmed; provenance="test alias context membership")
 SS.subseteq(a::ForeignSet, b::ForeignSet) = a === b ?
     Judgment(Affirmed; provenance="foreign set reflexivity") :
     Judgment(Denied; provenance="foreign test subset counterexample")
@@ -123,6 +149,20 @@ include("julia_semantics.jl")
     partial = SS.PartialMap(ints, ints, ints, identity;
         domain_inclusion=SS.subset_inclusion(ints, ints))
     @test (@inferred apply(partial, 4)) == 4
+    included_token = Ref(nothing)
+    ambient_token = Ref(nothing)
+    included_alias = _AliasContextA(included_token, Established)
+    ambient_alias = _AliasContextA(ambient_token, Established)
+    included_context = _AliasContextB(included_token, Established)
+    ambient_context = _AliasContextB(ambient_token, Established)
+    alias_inclusion = SubsetInclusion(included_alias, ambient_alias, Judgment(Affirmed))
+    canonical_partial = @inferred SS.PartialMap(ambient_context, ints,
+        included_context, identity; domain_inclusion=alias_inclusion)
+    canonical_partial_inclusion = @inferred domain_inclusion(canonical_partial)
+    @test included_set(canonical_partial_inclusion) === included_context
+    @test ambient_set(canonical_partial_inclusion) === ambient_context
+    @test fieldtype(typeof(canonical_partial), 5) ===
+        typeof(canonical_partial_inclusion)
     equivalence = EquivalenceRelation(relation;
         reflexive=Judgment(Affirmed), symmetric=Judgment(Affirmed),
         transitive=Judgment(Affirmed))

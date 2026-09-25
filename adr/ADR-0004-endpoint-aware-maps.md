@@ -53,3 +53,8 @@ ADR-0005 and preserves the ambient source while narrowing actual applicability.
 Using Julia equality, descriptor-label equality, inferred structural similarity,
 or implicit conversion as endpoint identity; treating a closure as a complete
 map; or changing a partial map's domain without subset evidence.
+
+For the package-owned total `Map`, `domain(f) = source(f)` is part of the map
+representation contract. Its `domain_inclusion(f)` is therefore Established by
+construction and does not depend on a separate `same_context(source(f),
+source(f))` query.
