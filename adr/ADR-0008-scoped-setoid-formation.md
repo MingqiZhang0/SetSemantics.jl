@@ -19,9 +19,22 @@ type. Explicit contexts can carry more than one membership fact for a term.
 Formal map symbols record `source`, actual `domain`, and `target` separately.
 `apply_term` requires an explicit or binder-scoped fact that the argument lies
 in the actual domain. The resulting application retains that exact proposition
-as a qualification. A source-membership fact alone is insufficient for a
-partial map. Pair formation similarly names one `ProductSetTerm` and requires
-membership in each of that product's declared factors.
+as a qualification, checks the signature's argument kind, and has the declared
+result kind. A valid map application structurally inhabits its target set. A
+source-membership fact alone is insufficient for a partial map. Pair formation
+similarly names one `ProductSetTerm`, requires membership in each declared
+factor, and structurally inhabits that product.
+
+Formal contextual equality atoms carry separate left and right membership
+qualifications in their equality context. Formal relation applications are
+limited to signature-known formal relations and carry membership
+qualifications in their declared left and right endpoints; both endpoint
+syntactic kinds are checked. These qualifications are formation metadata, not
+logical conjuncts or proof assumptions. The proposition remains the equality
+atom or relation atom itself. Public builders require scoped or structural
+membership evidence, while canonicalization and kernel replay revalidate the
+qualifications under binders. Free declared constants still need explicit
+membership facts, and no term is assigned a unique parent set.
 
 `equal_in(a,b,X)` is an open runtime protocol with a conservative `Unknown`
 fallback. It never consults `==`, `isequal`, `===`, or `hash`. The formal

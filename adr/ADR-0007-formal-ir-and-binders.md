@@ -22,6 +22,17 @@ Contextual equality is represented as a proposition and does not provide a
 kernel substitution rule. Internal IR structural equality and hashing compare
 syntax; they do not compare mathematical elements or sets.
 
+Formal map signatures record both their argument and result syntactic kinds;
+applications preserve the result kind. Formal relation signatures record a
+kind for each endpoint. The defaults remain object-valued, while set-valued
+families and relations over sets use the same many-sorted IR. Canonicalization
+recurses through dependent map and relation endpoint terms, preserving their
+signature kinds while replacing bound surface variables with de Bruijn terms.
+
+Portability is fail-closed: only package-known canonical nodes are portable by
+default, and portability propagates through every semantic child. Unknown
+external formal nodes are session-local and remain outside the closed kernel.
+
 Surface binders execute their builder immediately and give each variable a
 fresh nominal token. The surface name is metadata. Nested builders that still
 refer to an outer token remain transient surface IR until the enclosing binder
