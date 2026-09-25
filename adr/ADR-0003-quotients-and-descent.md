@@ -9,11 +9,14 @@ of representative choices.
 ## Decision
 
 `EquivalenceClass` stores a representative but compares mathematical classes
-through `same_class`. Quotient construction consumes the endpoint and relation
-protocols, so the carrier and relation provider need not be SetSemantics
-reference types. Quotient creation copies no carrier operations. A private
-descent gate requires explicit affirmed Established or AssumptionDependent
-evidence; successful samples do not prove the universal property.
+through `same_class`. Its inner constructor requires `Q <: QuotientSet` and
+accepts a representative only when carrier membership is affirmed Established
+or AssumptionDependent, so the parameterized constructor cannot bypass either
+invariant. Quotient construction consumes the endpoint and relation protocols,
+so the carrier and relation provider need not be SetSemantics reference types.
+Quotient creation copies no carrier operations. A private descent gate requires
+explicit affirmed Established or AssumptionDependent evidence; successful
+samples do not prove the universal property.
 
 Raw relation propositions and quotient-semantic propositions have different
 dependencies. `relates(eq, x, y)` delegates to the underlying relation and does

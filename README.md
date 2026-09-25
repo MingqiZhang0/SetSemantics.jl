@@ -40,8 +40,12 @@ mathematics remain outside this milestone.
   `TargetViolationError`; and `NotApplicable` raises
   `MapMembershipNotApplicableError`.
 - A quotient class stores a representative but is not that representative.
-  `same_class` is mathematical comparison; Julia `==`, `isequal`, `hash`,
-  `Dict`, and `Set` retain conservative software identity semantics.
+  Construction requires a valid `QuotientSet` and accepted representative
+  membership. `same_class` is mathematical comparison; Julia `==`, `isequal`,
+  `hash`, `Dict`, and `Set` retain conservative software identity semantics.
+- `composition_context_evidence(f)` reports the direct same-context evidence
+  for the intermediate endpoint of a composite; it does not summarize all
+  assumptions affecting the composite map or its domain.
 - Quotient creation does not copy carrier operations. Private descent samples
   check supplied implications only; they do not prove a universal law.
 

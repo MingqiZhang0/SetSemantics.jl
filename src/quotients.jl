@@ -27,12 +27,12 @@ same_context(a::QuotientSet, b::QuotientSet) =
 quotient_validity(Q::QuotientSet) = equivalence_validity(equivalence_relation(Q))
 
 """A quotient element stores a computational representative, not the class identity."""
-struct EquivalenceClass{Q,X}
+struct EquivalenceClass{Q<:QuotientSet,X}
     quotient::Q
     chosen_representative::X
     representative_evidence::Judgment
 
-    function EquivalenceClass{Q,X}(quotient::Q, chosen_representative::X) where {Q,X}
+    function EquivalenceClass{Q,X}(quotient::Q, chosen_representative::X) where {Q<:QuotientSet,X}
         j = membership(chosen_representative, carrier(quotient))
         if !_acceptable_evidence(j)
             throw(InvalidQuotientError("representative membership in the carrier is not affirmed Established or AssumptionDependent: $j"))

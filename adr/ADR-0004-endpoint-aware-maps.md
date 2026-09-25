@@ -33,6 +33,12 @@ validation: an unavailable method and Unknown succeed, Denied raises
 `TargetViolationError`, and NotApplicable raises
 `MapMembershipNotApplicableError`.
 
+For a composite map, `composition_context_evidence(f)` reports only the
+evidence for direct same-context identification of its intermediate endpoint.
+It does not summarize assumptions that affect the composite's action or domain;
+for example, actual-domain membership may inherit a partial map's subset
+assumption independently.
+
 ## Consequences
 
 Composition succeeds only on affirmed `same_context` evidence; denied context

@@ -15,6 +15,10 @@ end
 mutable struct _ReferenceContext end
 struct _ThrowingMembershipContext end
 
+struct FakeQuotient{C}
+    carrier_set::C
+end
+
 struct ForeignSet
     identity_token::Base.RefValue{Nothing}
 end
@@ -40,6 +44,7 @@ SS.same_context(a::_TestEndpoint, b::_TestEndpoint) =
         Judgment(Denied; provenance="test endpoint names")
 
 SS.membership(::Int, ::ForeignSet) = Judgment(Affirmed; provenance="foreign set provider")
+SS.carrier(q::FakeQuotient) = q.carrier_set
 SS.same_context(a::ForeignSet, b::ForeignSet) =
     a.identity_token === b.identity_token ?
         Judgment(Affirmed; provenance="same foreign set context") :

@@ -12,8 +12,12 @@ end
     q = _parity_quotient()
     c1 = EquivalenceClass(q, 1)
     c3 = EquivalenceClass(q, 3)
+    typed_c1 = EquivalenceClass{typeof(q),Int}(q, 1)
     @test representative(c1) == 1
     @test representative(c3) == 3
+    @test typed_c1 == c1
+    @test is_affirmed(same_class(typed_c1, c1))
+    @test fieldtype(typeof(typed_c1), :quotient) == typeof(q)
     @test is_affirmed(same_class(c1, c3))
     @test is_established(same_class(c1, c3))
     @test is_denied(same_class(c1, EquivalenceClass(q, 2)))
@@ -22,6 +26,34 @@ end
     @test_throws InvalidQuotientError EquivalenceClass{typeof(q),String}(q, "outside")
     @test_throws MethodError EquivalenceClass{typeof(q),Int}(
         q, 1, Judgment(Affirmed))
+end
+
+@testset "EquivalenceClass rejects fake quotients at typed construction" begin
+    fake_carrier = PredicateSet(:fake_carrier, _ -> true)
+    fake_q = FakeQuotient(fake_carrier)
+    @test is_affirmed(membership(1, carrier(fake_q)))
+
+    construction_result = try
+        EquivalenceClass{typeof(fake_q),Int}(fake_q, 1)
+    catch err
+        err
+    end
+    @test construction_result isa Union{TypeError,MethodError}
+    @test !(construction_result isa EquivalenceClass)
+end
+
+@testset "EquivalenceClass preserves representative evidence validation" begin
+    carrier_set = PredicateSet(:representative_evidence_carrier, x ->
+        x === :unknown ? Judgment(Unknown) :
+        x === :not_applicable ? Judgment(NotApplicable) : x isa Int)
+    relation = SS.Relation(carrier_set, carrier_set, (x, y) -> iseven(x - y))
+    proof = Judgment(Affirmed; provenance="representative validation fixture")
+    quotient = QuotientSet(EquivalenceRelation(relation;
+        reflexive=proof, symmetric=proof, transitive=proof))
+
+    @test_throws InvalidQuotientError EquivalenceClass{typeof(quotient),String}(quotient, "outside")
+    @test_throws InvalidQuotientError EquivalenceClass{typeof(quotient),Symbol}(quotient, :unknown)
+    @test_throws InvalidQuotientError EquivalenceClass{typeof(quotient),Symbol}(quotient, :not_applicable)
 end
 
 @testset "canonical quotient map and class context" begin

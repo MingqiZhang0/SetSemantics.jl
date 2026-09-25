@@ -39,8 +39,8 @@
     assumed_before = SS.Map(integers, assumed_endpoint, identity)
     assumed_after = SS.Map(assumed_endpoint, integers, identity)
     assumed_composition = compose(assumed_after, assumed_before)
-    @test is_affirmed(SS.composition_evidence(assumed_composition))
-    @test is_assumption_dependent(SS.composition_evidence(assumed_composition))
+    @test is_affirmed(SS.composition_context_evidence(assumed_composition))
+    @test is_assumption_dependent(SS.composition_context_evidence(assumed_composition))
     @test is_affirmed(membership(1, domain(assumed_composition)))
     @test is_assumption_dependent(membership(1, domain(assumed_composition)))
 
@@ -122,6 +122,8 @@ end
         subset_evidence=assume(Affirmed; provenance="subset inclusion assumed"))
     @test is_assumption_dependent(SS.domain_subset_evidence(assumed_domain))
     assumed_composite = compose(assumed_domain, identity_map)
+    @test is_affirmed(SS.composition_context_evidence(assumed_composite))
+    @test is_established(SS.composition_context_evidence(assumed_composite))
     @test is_affirmed(membership(4, domain(assumed_composite)))
     @test is_assumption_dependent(membership(4, domain(assumed_composite)))
 

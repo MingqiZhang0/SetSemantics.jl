@@ -14,7 +14,7 @@ export Judgment, JudgmentOutcome, EvidenceBasis, Affirmed, Denied, Unknown,
 export PredicateSet, membership, same_context
 export left_endpoint, right_endpoint, relates, EquivalenceRelation, equivalence_evidence
 export source, target, domain, apply, compose, domain_subset_evidence,
-       composition_evidence
+       composition_context_evidence
 export QuotientSet, EquivalenceClass, carrier, representative, same_class,
        quotient_map
 export IncompatibleEndpointsError, EndpointContextUnknownError,

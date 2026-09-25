@@ -69,7 +69,12 @@ domain_subset_evidence(f::PartialMap) = f.subset_evidence
 source(f::_CompositeMap) = source(f.before)
 target(f::_CompositeMap) = target(f.after)
 domain(f::_CompositeMap) = _CompositionDomain(f)
-composition_evidence(f::_CompositeMap) = f.context_evidence
+"""Return evidence for the direct same-context identification of a composite's intermediate endpoint.
+
+This evidence does not summarize every assumption on which the composite map
+or its domain depends.
+"""
+composition_context_evidence(f::_CompositeMap) = f.context_evidence
 
 same_context(a::_CompositionDomain, b::_CompositionDomain) =
     a.context_token === b.context_token ?
