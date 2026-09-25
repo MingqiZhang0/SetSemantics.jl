@@ -1,74 +1,93 @@
 """The quotient descriptor `carrier(equivalence) / equivalence`."""
 struct QuotientSet{E}
     equivalence::E
-    identity_token::Base.RefValue{Nothing}
+    context_token::_ContextToken
 
-    function QuotientSet{E}(equivalence::E, identity_token::Base.RefValue{Nothing}) where {E}
-        if !all(_acceptable_evidence, values(equivalence_evidence(equivalence)))
-            throw(InvalidQuotientError("equivalence properties are not all affirmed Established or AssumptionDependent"))
+    function QuotientSet{E}(equivalence::E) where {E}
+        validity = equivalence_validity(equivalence)
+        if !_acceptable_evidence(validity)
+            throw(InvalidQuotientError("equivalence validity is not affirmed Established or AssumptionDependent: $validity"))
         end
-        return new{E}(equivalence, identity_token)
+        return new{E}(equivalence, _ContextToken())
     end
 end
 
-QuotientSet(E::EquivalenceRelation) = QuotientSet{typeof(E)}(E, Ref(nothing))
+QuotientSet(E::EquivalenceRelation) = QuotientSet{typeof(E)}(E)
 
-carrier(Q::QuotientSet) = left_endpoint(Q.equivalence)
-object_compatibility(a::QuotientSet, b::QuotientSet) =
-    a.identity_token === b.identity_token ?
+equivalence_relation(Q::QuotientSet) = Q.equivalence
+carrier(Q::QuotientSet) = left_endpoint(equivalence_relation(Q))
+
+same_context(a::QuotientSet, b::QuotientSet) =
+    a.context_token === b.context_token ?
         Judgment(Affirmed; provenance="same quotient context") :
         Judgment(Unknown; provenance="separate quotient contexts are not identified")
+
+# The quotient carrier is defined as the left endpoint of its equivalence
+# relation. Endorelation identity is already included in equivalence_validity.
+quotient_validity(Q::QuotientSet) = equivalence_validity(equivalence_relation(Q))
 
 """A quotient element stores a computational representative, not the class identity."""
 struct EquivalenceClass{Q,X}
     quotient::Q
     chosen_representative::X
+    representative_evidence::Judgment
 
     function EquivalenceClass{Q,X}(quotient::Q, chosen_representative::X) where {Q,X}
         j = membership(chosen_representative, carrier(quotient))
         if !_acceptable_evidence(j)
             throw(InvalidQuotientError("representative membership in the carrier is not affirmed Established or AssumptionDependent: $j"))
         end
-        return new{Q,X}(quotient, chosen_representative)
+        return new{Q,X}(quotient, chosen_representative, j)
     end
 end
 
 EquivalenceClass(Q::QuotientSet, x) = EquivalenceClass{typeof(Q),typeof(x)}(Q, x)
 
+quotient(c::EquivalenceClass) = c.quotient
 representative(c::EquivalenceClass) = c.chosen_representative
 
 function membership(c::EquivalenceClass, Q::QuotientSet)
-    compatibility = object_compatibility(c.quotient, Q)
-    if _acceptable_evidence(compatibility)
-        return Judgment(Affirmed; basis=evidence_basis(compatibility),
-            provenance="class has this quotient context")
-    elseif is_denied(compatibility)
-        return Judgment(Denied; basis=evidence_basis(compatibility),
+    class_quotient = quotient(c)
+    context = same_context(class_quotient, Q)
+    if _acceptable_evidence(context)
+        validity = _conjoin_requirements(
+            _conjoin_requirements(c.representative_evidence, quotient_validity(class_quotient)),
+            quotient_validity(Q))
+        return _under_assumptions(
+            Judgment(Affirmed; provenance="class belongs to its quotient context"),
+            context, validity)
+    elseif is_denied(context)
+        return Judgment(Denied; basis=evidence_basis(context),
             provenance="class has a known different quotient context")
     end
-    return compatibility
+    return context
 end
 
 """Compare classes using their quotient relation; this is not Julia `==`."""
 function same_class(a::EquivalenceClass, b::EquivalenceClass)
-    compatibility = object_compatibility(a.quotient, b.quotient)
-    if is_denied(compatibility)
+    a_quotient = quotient(a)
+    b_quotient = quotient(b)
+    context = same_context(a_quotient, b_quotient)
+    if is_denied(context)
         return Judgment(NotApplicable; provenance="classes belong to incompatible quotients")
-    elseif !_acceptable_evidence(compatibility)
+    elseif !_acceptable_evidence(context)
         return Judgment(Unknown; provenance="quotient contexts are not known compatible")
     end
 
-    relation_judgment = relates(a.quotient.equivalence,
+    relation_judgment = relates(equivalence_relation(a_quotient),
         representative(a), representative(b))
-    return _under_assumptions(relation_judgment, compatibility)
+    validity = _conjoin_requirements(quotient_validity(a_quotient), quotient_validity(b_quotient))
+    return _under_assumptions(relation_judgment, context, validity)
 end
 
-# Software equality is representative-and-descriptor identity semantics. It is
-# independent of `same_class`, while retaining lawful hashing.
+# Software equality uses the nominal quotient token and representative value.
+# Mathematical class equivalence remains the separate `same_class` judgment.
 Base.isequal(a::EquivalenceClass, b::EquivalenceClass) =
-    a.quotient === b.quotient && isequal(a.chosen_representative, b.chosen_representative)
+    a.quotient.context_token === b.quotient.context_token &&
+        isequal(a.chosen_representative, b.chosen_representative)
 Base.:(==)(a::EquivalenceClass, b::EquivalenceClass) = isequal(a, b)
-Base.hash(c::EquivalenceClass, h::UInt) = hash((c.quotient, c.chosen_representative), h)
+Base.hash(c::EquivalenceClass, h::UInt) =
+    hash((c.quotient.context_token, c.chosen_representative), h)
 
 """Return the canonical projection from the carrier to its quotient."""
 function quotient_map(Q::QuotientSet)
@@ -78,8 +97,9 @@ end
 # A private sample checks an implication on supplied inputs. A false premise is
 # vacuous and cannot refute the universal descent property.
 function _descent_sample(Q::QuotientSet, operation, x, x′, y, y′)
-    left_equivalence = relates(Q.equivalence, x, x′)
-    right_equivalence = relates(Q.equivalence, y, y′)
+    relation = equivalence_relation(Q)
+    left_equivalence = relates(relation, x, x′)
+    right_equivalence = relates(relation, y, y′)
     premises = _conjoin_requirements(left_equivalence, right_equivalence)
     if is_denied(premises)
         return Judgment(NotApplicable; provenance="sample does not satisfy the descent premise")
@@ -97,6 +117,14 @@ struct _DescendedBinaryOperation{Q,F}
     quotient::Q
     operation::F
     evidence::Judgment
+
+    function _DescendedBinaryOperation(quotient::Q, operation::F,
+            evidence::Judgment) where {Q,F}
+        if !_acceptable_evidence(evidence)
+            throw(ArgumentError("a descended operation needs affirmed Established or AssumptionDependent evidence"))
+        end
+        return new{Q,F}(quotient, operation, evidence)
+    end
 end
 
 function _descend_binary(Q::QuotientSet, operation, evidence::Judgment)
@@ -111,7 +139,8 @@ function _descend_binary(Q::QuotientSet, operation, evidence::Judgment)
 end
 
 function _apply_descended(op::_DescendedBinaryOperation, a::EquivalenceClass, b::EquivalenceClass)
-    if a.quotient !== op.quotient || b.quotient !== op.quotient
+    if !_acceptable_evidence(same_context(quotient(a), op.quotient)) ||
+            !_acceptable_evidence(same_context(quotient(b), op.quotient))
         throw(InvalidQuotientError("descended operation arguments must belong to its quotient descriptor"))
     end
     result = op.operation(representative(a), representative(b))

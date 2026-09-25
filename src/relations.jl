@@ -33,19 +33,28 @@ Attach explicit evidence for all equivalence properties to any provider that
 implements `left_endpoint`, `right_endpoint`, and `relates`. The wrapper's type
 does not prove any of those laws.
 """
+const _EquivalenceProperties = NamedTuple{(:reflexive, :symmetric, :transitive),
+    Tuple{Judgment,Judgment,Judgment}}
+
 struct EquivalenceRelation{R}
     relation::R
-    properties::NamedTuple{(:reflexive, :symmetric, :transitive),Tuple{Judgment,Judgment,Judgment}}
+    properties::_EquivalenceProperties
     endpoint_evidence::Judgment
+
+    function EquivalenceRelation{R}(relation::R,
+            properties::_EquivalenceProperties) where {R}
+        endpoint_evidence = same_context(left_endpoint(relation), right_endpoint(relation))
+        evidence = (; properties..., endpoints=endpoint_evidence)
+        if !all(_acceptable_evidence, values(properties)) || !_acceptable_evidence(endpoint_evidence)
+            throw(InvalidEquivalenceError(evidence))
+        end
+        return new{R}(relation, properties, endpoint_evidence)
+    end
 end
 
 function EquivalenceRelation(R; reflexive::Judgment, symmetric::Judgment, transitive::Judgment)
     evidence = (; reflexive, symmetric, transitive)
-    endpoint_evidence = object_compatibility(left_endpoint(R), right_endpoint(R))
-    if !all(_acceptable_evidence, values(evidence)) || !_acceptable_evidence(endpoint_evidence)
-        throw(InvalidEquivalenceError((; evidence..., endpoints=endpoint_evidence)))
-    end
-    return EquivalenceRelation{typeof(R)}(R, evidence, endpoint_evidence)
+    return EquivalenceRelation{typeof(R)}(R, evidence)
 end
 
 underlying_relation(R::EquivalenceRelation) = R.relation
@@ -54,7 +63,15 @@ right_endpoint(R::EquivalenceRelation) = right_endpoint(underlying_relation(R))
 
 equivalence_evidence(R::EquivalenceRelation) = (; R.properties..., endpoints=R.endpoint_evidence)
 
-function relates(R::EquivalenceRelation, x, y)
-    result = relates(underlying_relation(R), x, y)
-    return _under_assumptions(result, values(equivalence_evidence(R))...)
+"""Evidence that the relation may be used as an equivalence relation."""
+function equivalence_validity(R::EquivalenceRelation)
+    evidence = equivalence_evidence(R)
+    return _conjoin_requirements(
+        _conjoin_requirements(
+            _conjoin_requirements(evidence.endpoints, evidence.reflexive), evidence.symmetric),
+        evidence.transitive)
 end
+
+# Equivalence-law evidence governs quotient use, not evaluation of the raw
+# relation proposition itself.
+relates(R::EquivalenceRelation, x, y) = relates(underlying_relation(R), x, y)

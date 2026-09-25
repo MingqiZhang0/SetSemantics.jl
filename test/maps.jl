@@ -9,7 +9,7 @@
     @test domain(f) === source(f)
     @test source(g) === naturals
     @test target(g) === naturals
-    @test is_unknown(SS.object_compatibility(source(f), source(g)))
+    @test is_unknown(same_context(source(f), source(g)))
     @test apply(f, -3) == 9
     @test_throws OutsideSourceError apply(g, -3)
 
@@ -28,7 +28,7 @@
     unknown_middle = PredicateSet(:separate_naturals_context, x -> x isa Int && x >= 0)
     f_unknown = SS.Map(integers, naturals, identity)
     g_unknown = SS.Map(unknown_middle, unknown_middle, identity)
-    @test_throws EndpointCompatibilityUnknownError compose(g_unknown, f_unknown)
+    @test_throws EndpointContextUnknownError compose(g_unknown, f_unknown)
 
     endpoint_a, endpoint_b = _TestEndpoint(:a), _TestEndpoint(:b)
     known_bad_f = SS.Map(integers, endpoint_a, identity)
@@ -53,6 +53,11 @@
     @test_throws TargetViolationError apply(bad_target, 2)
     unknown_target = PredicateSet(:unknown_target, _ -> Judgment(Unknown))
     @test apply(SS.Map(integers, unknown_target, identity), 9) == 9
+    @test apply(SS.Map(integers, _OpaqueCarrier(), identity), 9) == 9
+    @test_throws MapMembershipNotApplicableError apply(
+        SS.Map(integers, _ExplicitNotApplicableSet(), identity), 9)
+    @test_throws MethodError apply(
+        SS.Map(integers, _ThrowingMembershipContext(), identity), 9)
 end
 
 @testset "foreign maps compose in either order with reference maps" begin
@@ -93,12 +98,24 @@ end
         actual_domain, identity; subset_evidence=Judgment(Affirmed))
     @test apply(partial_with_uncertain_source, :in_domain) === :in_domain
 
+    no_source_capability = SS.PartialMap(_OpaqueCarrier(), all_values,
+        actual_domain, identity; subset_evidence=Judgment(Affirmed))
+    @test apply(no_source_capability, :in_domain) === :in_domain
+
+    throwing_source = SS.PartialMap(_ThrowingMembershipContext(), all_values,
+        actual_domain, identity; subset_evidence=Judgment(Affirmed))
+    @test_throws MethodError apply(throwing_source, :in_domain)
+
     contradictory_source = PredicateSet(:contradictory_source, x -> x isa Int)
     contradictory_domain = PredicateSet(:contradictory_domain,
         x -> x === :outside_source || (x isa Int && iseven(x)))
     contradictory = SS.PartialMap(contradictory_source, all_values,
         contradictory_domain, identity; subset_evidence=Judgment(Affirmed))
     @test_throws InconsistentEvidenceError apply(contradictory, :outside_source)
+
+    not_applicable_source = SS.PartialMap(_ExplicitNotApplicableSet(), all_values,
+        actual_domain, identity; subset_evidence=Judgment(Affirmed))
+    @test_throws InconsistentEvidenceError apply(not_applicable_source, 4)
 
     identity_map = SS.Map(integers, integers, identity)
     assumed_domain = SS.PartialMap(integers, integers, evens, identity;
@@ -117,4 +134,40 @@ end
     @test apply(composed, 8) == 4
     @test_throws OutsideDomainError apply(composed, 3)
     @test_throws DomainMembershipUnknownError apply(composed, 2)
+end
+
+@testset "composed domains have stable direct context identity" begin
+    integers = PredicateSet(:composed_domain_integers, x -> x isa Int)
+    shift = SS.Map(integers, integers, x -> x + 1)
+    double = SS.Map(integers, integers, x -> 2x)
+    composite = compose(double, shift)
+
+    d1 = domain(composite)
+    d2 = domain(composite)
+    @test is_affirmed(same_context(d1, d2))
+
+    into_domain = SS.Map(integers, d1, identity)
+    out_of_domain = SS.Map(d2, integers, identity)
+    @test apply(compose(out_of_domain, into_domain), 4) == 4
+
+    partial_without_source_method = SS.PartialMap(_OpaqueCarrier(), integers,
+        integers, identity; subset_evidence=Judgment(Affirmed))
+    inner_composite = compose(SS.Map(integers, integers, identity),
+        partial_without_source_method)
+    nested_composite = compose(SS.Map(integers, integers, identity), inner_composite)
+    @test apply(nested_composite, 4) == 4
+
+    other_composite = compose(double, shift)
+    @test is_unknown(same_context(d1, domain(other_composite)))
+    @test_throws MethodError SS._CompositeMap{typeof(double),typeof(shift)}(
+        double, shift, Judgment(Affirmed), SS._ContextToken())
+    @test_throws MethodError SS._CompositionDomain{typeof(composite)}(
+        composite, SS._ContextToken())
+end
+
+@testset "invariant-bearing map constructors reject low-level bypasses" begin
+    integers = PredicateSet(:constructor_integers, x -> x isa Int)
+    evens = PredicateSet(:constructor_evens, x -> x isa Int && iseven(x))
+    @test_throws ArgumentError SS.PartialMap{typeof(integers),typeof(integers),typeof(evens),typeof(identity)}(
+        integers, integers, evens, identity, Judgment(Unknown))
 end

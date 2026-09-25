@@ -33,11 +33,27 @@ end
 struct _CompositeMap{G,F}
     after::G
     before::F
-    compatibility_evidence::Judgment
+    context_evidence::Judgment
+    domain_context_token::_ContextToken
+
+    function _CompositeMap(after::G, before::F) where {G,F}
+        evidence = same_context(target(before), source(after))
+        if is_denied(evidence)
+            throw(IncompatibleEndpointsError(target(before), source(after), evidence))
+        elseif !_acceptable_evidence(evidence)
+            throw(EndpointContextUnknownError(target(before), source(after), evidence))
+        end
+        return new{G,F}(after, before, evidence, _ContextToken())
+    end
 end
 
 struct _CompositionDomain{C}
     composition::C
+    context_token::_ContextToken
+
+    function _CompositionDomain(composition::C) where {C}
+        return new{C}(composition, composition.domain_context_token)
+    end
 end
 
 # These methods define the reference map protocol. Foreign map types may extend
@@ -53,7 +69,12 @@ domain_subset_evidence(f::PartialMap) = f.subset_evidence
 source(f::_CompositeMap) = source(f.before)
 target(f::_CompositeMap) = target(f.after)
 domain(f::_CompositeMap) = _CompositionDomain(f)
-composition_evidence(f::_CompositeMap) = f.compatibility_evidence
+composition_evidence(f::_CompositeMap) = f.context_evidence
+
+same_context(a::_CompositionDomain, b::_CompositionDomain) =
+    a.context_token === b.context_token ?
+        Judgment(Affirmed; provenance="same composed-map domain context") :
+        Judgment(Unknown; provenance="separate composed-map domain contexts are not identified")
 
 function _check_source(f, x)
     j = membership(x, source(f))
@@ -80,9 +101,12 @@ function _check_domain(f, x)
 end
 
 function _validate_target(f, y)
+    applicable(membership, y, target(f)) || return y
     j = membership(y, target(f))
     if is_denied(j)
         throw(TargetViolationError(y, target(f), j))
+    elseif is_not_applicable(j)
+        throw(MapMembershipNotApplicableError(y, target(f), :target, j))
     end
     # Unknown target membership is not a failed application. The descriptor
     # records the declared target but does not prove arbitrary user code respects it.
@@ -96,10 +120,12 @@ end
 
 function apply(f::PartialMap, x)
     domain_membership = _check_domain(f, x)
-    source_membership = membership(x, source(f))
-    if is_denied(source_membership) || is_not_applicable(source_membership)
-        throw(InconsistentEvidenceError(x, source(f), domain(f), source_membership,
-            domain_membership, f.subset_evidence))
+    if applicable(membership, x, source(f))
+        source_membership = membership(x, source(f))
+        if is_denied(source_membership) || is_not_applicable(source_membership)
+            throw(InconsistentEvidenceError(x, source(f), domain(f), source_membership,
+                domain_membership, f.subset_evidence))
+        end
     end
     # An Unknown ambient-source query cannot overrule accepted domain-membership
     # plus D ⊆ X evidence. Applicability is determined by the actual domain.
@@ -112,20 +138,14 @@ function apply(f::_CompositeMap, x)
 end
 
 function compose(g, f)
-    compatibility = object_compatibility(target(f), source(g))
-    if is_denied(compatibility)
-        throw(IncompatibleEndpointsError(target(f), source(g), compatibility))
-    elseif !_acceptable_evidence(compatibility)
-        throw(EndpointCompatibilityUnknownError(target(f), source(g), compatibility))
-    end
-    return _CompositeMap(g, f, compatibility)
+    return _CompositeMap(g, f)
 end
 
 _map_assumptions(::Any) = ()
 _map_assumptions(::Map) = ()
 _map_assumptions(f::PartialMap) = (f.subset_evidence,)
 _map_assumptions(f::_CompositeMap) =
-    (f.compatibility_evidence, _map_assumptions(f.after)..., _map_assumptions(f.before)...)
+    (f.context_evidence, _map_assumptions(f.after)..., _map_assumptions(f.before)...)
 
 _application_evidence(f::Map, x) = membership(x, source(f))
 
@@ -134,13 +154,17 @@ function _application_evidence(f::PartialMap, x)
     if !_acceptable_evidence(actual_domain)
         return actual_domain
     end
-    ambient_source = membership(x, source(f))
-    if is_denied(ambient_source) || is_not_applicable(ambient_source)
-        throw(InconsistentEvidenceError(x, source(f), domain(f), ambient_source,
-            actual_domain, f.subset_evidence))
+    if applicable(membership, x, source(f))
+        ambient_source = membership(x, source(f))
+        if is_denied(ambient_source) || is_not_applicable(ambient_source)
+            throw(InconsistentEvidenceError(x, source(f), domain(f), ambient_source,
+                actual_domain, f.subset_evidence))
+        end
     end
     return actual_domain
 end
+
+_application_evidence(f::_CompositeMap, x) = membership(x, domain(f))
 
 function _application_evidence(f, x)
     source_judgment = membership(x, source(f))

@@ -30,8 +30,8 @@
     @test SS._lift_judgment(true).outcome === Affirmed
     @test SS._lift_judgment(false).outcome === Denied
 
-    # A structural assumption changes evidence provenance but never erases
-    # whether the relation result itself was affirmed or denied.
+    # Equivalence-law assumptions apply to quotient-level propositions, not
+    # to an independently evaluated raw relation proposition.
     ints = PredicateSet(:judgment_relation_integers, x -> x isa Int)
     parity = SS.Relation(ints, ints, (x, y) -> iseven(x - y))
     under_assumed_laws = EquivalenceRelation(parity;
@@ -39,8 +39,8 @@
         symmetric=Judgment(Affirmed), transitive=Judgment(Affirmed))
     positive = relates(under_assumed_laws, 1, 3)
     negative = relates(under_assumed_laws, 1, 2)
-    @test is_affirmed(positive) && is_assumption_dependent(positive)
-    @test is_denied(negative) && is_assumption_dependent(negative)
+    @test is_affirmed(positive) && is_established(positive)
+    @test is_denied(negative) && is_established(negative)
     @test !is_unknown(negative)
 end
 
@@ -56,12 +56,18 @@ end
     @test_throws MethodError membership(1, _OpaqueCarrier())
     @test is_not_applicable(membership(1, _ExplicitNotApplicableSet()))
     @test is_affirmed(membership(7, naturals))
-    @test is_unknown(object_compatibility(integers, naturals))
-    @test is_affirmed(object_compatibility(integers, integers))
-    @test is_unknown(object_compatibility(integers, PredicateSet(:integers, x -> x isa Int)))
+    @test is_unknown(same_context(integers, naturals))
+    @test is_affirmed(same_context(integers, integers))
+    @test is_unknown(same_context(integers, PredicateSet(:integers, x -> x isa Int)))
+    predicate = x -> x isa Int
+    same_predicate_a = PredicateSet(:same_label, predicate)
+    same_predicate_b = PredicateSet(:same_label, predicate)
+    @test is_unknown(same_context(same_predicate_a, same_predicate_b))
+    @test_throws MethodError PredicateSet{typeof(:same_label),typeof(predicate)}(
+        :same_label, predicate, SS._ContextToken())
     reference_context = _ReferenceContext()
-    @test is_affirmed(object_compatibility(reference_context, reference_context))
-    @test is_unknown(object_compatibility(_ValueContext(:same), _ValueContext(:same)))
+    @test is_unknown(same_context(reference_context, reference_context))
+    @test is_unknown(same_context(_ValueContext(:same), _ValueContext(:same)))
     @test_throws MethodError 7 in integers
     @test_throws MethodError iterate(integers)
     @test_throws MethodError length(integers)
@@ -72,11 +78,11 @@ end
     all_integers = PredicateSet(:integers, x -> x isa Int)
     even_integers = PredicateSet(:integers, x -> x isa Int && iseven(x))
     @test all_integers.descriptor == even_integers.descriptor
-    @test is_unknown(object_compatibility(all_integers, even_integers))
+    @test is_unknown(same_context(all_integers, even_integers))
 
     before = SS.Map(all_integers, all_integers, identity)
     after = SS.Map(even_integers, even_integers, identity)
-    @test_throws EndpointCompatibilityUnknownError compose(after, before)
+    @test_throws EndpointContextUnknownError compose(after, before)
 end
 
 @testset "logical requirement conjunction" begin

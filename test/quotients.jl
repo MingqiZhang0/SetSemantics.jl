@@ -15,8 +15,13 @@ end
     @test representative(c1) == 1
     @test representative(c3) == 3
     @test is_affirmed(same_class(c1, c3))
+    @test is_established(same_class(c1, c3))
+    @test is_denied(same_class(c1, EquivalenceClass(q, 2)))
     @test !isequal(c1, c3)
     @test c1 != c3
+    @test_throws InvalidQuotientError EquivalenceClass{typeof(q),String}(q, "outside")
+    @test_throws MethodError EquivalenceClass{typeof(q),Int}(
+        q, 1, Judgment(Affirmed))
 end
 
 @testset "canonical quotient map and class context" begin
@@ -24,17 +29,24 @@ end
     projection = quotient_map(q)
     @test source(projection) === carrier(q)
     @test target(projection) === q
+    @test is_affirmed(same_context(q, q))
     projected_1 = apply(projection, 1)
     projected_3 = apply(projection, 3)
     @test is_affirmed(same_class(projected_1, projected_3))
     @test is_unknown(same_class(projected_1, EquivalenceClass(_parity_quotient(:other), 3)))
     @test is_unknown(membership(EquivalenceClass(_parity_quotient(:other), 3), q))
+    @test is_unknown(same_context(q, _parity_quotient(:other)))
     @test_throws MethodError +(q, q)
 
     assumed_q = _parity_quotient(:assumed_integers; assumed=true)
     assumed_same_class = same_class(EquivalenceClass(assumed_q, 1), EquivalenceClass(assumed_q, 3))
-    @test is_affirmed(assumed_same_class)
-    @test is_assumption_dependent(assumed_same_class)
+    assumed_different_class = same_class(EquivalenceClass(assumed_q, 1),
+        EquivalenceClass(assumed_q, 2))
+    @test is_affirmed(assumed_same_class) && is_assumption_dependent(assumed_same_class)
+    @test is_denied(assumed_different_class) && is_assumption_dependent(assumed_different_class)
+    @test is_assumption_dependent(membership(EquivalenceClass(assumed_q, 1), assumed_q))
+    @test_throws MethodError SS.QuotientSet{typeof(assumed_q.equivalence)}(
+        assumed_q.equivalence, Ref(nothing))
 end
 
 @testset "controlled operation-descent implication samples" begin
@@ -61,9 +73,10 @@ end
     @test is_unknown(unknown_premise)
 
     assumed_q = _parity_quotient(:assumed_descent; assumed=true)
+    assumed_supporting = SS._descent_sample(assumed_q, addition, 1, 3, 2, 4)
     assumed_counterexample = SS._descent_sample(assumed_q, halving, 1, 3, 0, 0)
-    @test is_denied(assumed_counterexample)
-    @test is_assumption_dependent(assumed_counterexample)
+    @test is_affirmed(assumed_supporting) && is_assumption_dependent(assumed_supporting)
+    @test is_denied(assumed_counterexample) && is_assumption_dependent(assumed_counterexample)
 
     add_witness = SS._descend_binary(q, addition,
         Judgment(Affirmed; provenance="addition respects congruence modulo two"))
@@ -74,6 +87,8 @@ end
 
     @test_throws SS._NonDescendingOperationError SS._descend_binary(q, halving,
         Judgment(Denied; provenance="counterexample 1~3 changes output parity"))
+    @test_throws MethodError SS._DescendedBinaryOperation{typeof(q),typeof(addition)}(
+        q, addition, Judgment(Unknown))
     unknown_descent = try
         SS._descend_binary(q, addition, Judgment(Unknown; provenance="no descent argument"))
     catch err

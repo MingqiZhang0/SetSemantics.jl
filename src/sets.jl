@@ -4,19 +4,20 @@
 A mathematical set represented by a descriptor and a membership rule. It is not
 a Julia collection and intentionally provides no iteration or size interface.
 """
+mutable struct _ContextToken end
+
 struct PredicateSet{D,F}
     descriptor::D
     predicate::F
-    identity_token::Base.RefValue{Nothing}
+    context_token::_ContextToken
 
-    function PredicateSet{D,F}(descriptor::D, predicate::F,
-            identity_token::Base.RefValue{Nothing}) where {D,F}
-        return new{D,F}(descriptor, predicate, identity_token)
+    function PredicateSet{D,F}(descriptor::D, predicate::F) where {D,F}
+        return new{D,F}(descriptor, predicate, _ContextToken())
     end
 end
 
 PredicateSet(descriptor, predicate) =
-    PredicateSet{typeof(descriptor),typeof(predicate)}(descriptor, predicate, Ref(nothing))
+    PredicateSet{typeof(descriptor),typeof(predicate)}(descriptor, predicate)
 PredicateSet(predicate; descriptor) = PredicateSet(descriptor, predicate)
 
 function membership(x, X::PredicateSet)
@@ -24,19 +25,18 @@ function membership(x, X::PredicateSet)
 end
 
 """
-    object_compatibility(a, b)
+    same_context(a, b)
 
-A conservative endpoint-compatibility protocol. Third-party mathematical objects
-may specialize it. The default recognizes the same mutable context object; it
-does not infer identity from structural equality of separately constructed
-immutable values or from extensional behavior.
+A mathematical judgment that two descriptors are identified as the same direct
+context for operations requiring endpoint identity, without transport,
+conversion, coercion, or isomorphism. Third-party providers may specialize this
+protocol. The generic fallback is conservative and always returns `Unknown`.
 """
-object_compatibility(a, b) = Base.ismutabletype(typeof(a)) && a === b ?
-    Judgment(Affirmed; provenance="same mutable context object") :
-    Judgment(Unknown; provenance="no compatibility rule for these objects")
+same_context(a, b) =
+    Judgment(Unknown; provenance="no direct context identity rule for these objects")
 
-function object_compatibility(a::PredicateSet, b::PredicateSet)
-    return a.identity_token === b.identity_token ?
+function same_context(a::PredicateSet, b::PredicateSet)
+    return a.context_token === b.context_token ?
         Judgment(Affirmed; provenance="same predicate-set context") :
-        Judgment(Unknown; provenance="separate predicate sets have no extensional comparison rule")
+        Judgment(Unknown; provenance="separate predicate-set contexts are not identified")
 end

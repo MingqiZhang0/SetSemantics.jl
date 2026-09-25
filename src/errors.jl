@@ -4,7 +4,7 @@ struct IncompatibleEndpointsError <: Exception
     judgment::Judgment
 end
 
-struct EndpointCompatibilityUnknownError <: Exception
+struct EndpointContextUnknownError <: Exception
     output_endpoint
     input_endpoint
     judgment::Judgment
@@ -74,8 +74,8 @@ end
 
 Base.showerror(io::IO, e::IncompatibleEndpointsError) =
     print(io, "map endpoints are known incompatible: ", e.judgment)
-Base.showerror(io::IO, e::EndpointCompatibilityUnknownError) =
-    print(io, "map endpoint compatibility is unknown: ", e.judgment)
+Base.showerror(io::IO, e::EndpointContextUnknownError) =
+    print(io, "map endpoint context identity is unknown: ", e.judgment)
 Base.showerror(io::IO, e::OutsideSourceError) =
     print(io, "point is known to lie outside the map source: ", e.judgment)
 Base.showerror(io::IO, e::SourceMembershipUnknownError) =
