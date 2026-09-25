@@ -9,8 +9,15 @@
     @test formal_kind(map) === MapKind
     @test formal_kind(relation) === RelationKind
     @test portability(object) === Portable
-    @test is_portable(pair_term(set, object, object))
-    @test formal_kind(apply_term(map, object)) === ObjectKind
+    @test membership_formula(set, set) isa MembershipFormula
+    product = product_set(set, set)
+    product_pair = pair_term(product, object, object;
+        context=FormationContext(membership_formula(object, set)))
+    @test is_portable(product_pair)
+    formal_successor = formal_map("successor", set, set, set)
+    application = apply_term(formal_successor, object;
+        context=FormationContext(membership_formula(object, set)))
+    @test formal_kind(application) === ObjectKind
     @test portability(RuntimeConstantTerm(() -> true)) === SessionLocal
     @test !is_portable(RuntimeConstantTerm(17))
     runtime_a = RuntimeConstantTerm(17)
@@ -21,9 +28,9 @@
     @test_throws ArgumentError BoundVariableTerm(-1, ObjectKind)
     @test_throws ArgumentError ParameterTerm("", ObjectKind)
     @test_throws ArgumentError DeclaredConstantTerm("formula", FormulaKind)
-    @test_throws ArgumentError apply_term(set, object)
-    @test_throws ArgumentError apply_term(map, set)
-    @test_throws ArgumentError pair_term(object, object, object)
+    @test_throws ArgumentError apply_term(formal_successor, object)
+    @test_throws ArgumentError apply_term(formal_successor, set)
+    @test_throws ArgumentError pair_term(product, object, object)
     @test_throws MethodError RuntimeConstantTerm{Int}(17, ObjectKind,
         SS._SessionLocalIdentity())
 end
@@ -57,20 +64,20 @@ end
 
     p = membership_formula(ParameterTerm("x", ObjectKind), carrier)
     @test !is_closed(p)
-    @test is_closed(p; parameters=("x",))
+    @test is_closed(p; parameters=(ParameterTerm("x", ObjectKind),))
+    @test !is_closed(p; parameters=(ParameterTerm("x", SetKind),))
     @test free_variables(p) == (ParameterTerm("x", ObjectKind),)
 
     open = membership_formula(BoundVariableTerm(0, ObjectKind), carrier)
     @test !is_closed(open)
     @test free_variables(open) == ((:bound, 0, ObjectKind),)
 
-    @test_throws ArgumentError membership_formula(carrier, carrier)
     @test_throws ArgumentError subset_formula(relation, carrier)
     @test_throws ArgumentError element_equality_formula(relation,
         ParameterTerm("a", ObjectKind), ParameterTerm("b", ObjectKind))
     @test_throws ArgumentError relation_formula(carrier,
         ParameterTerm("a", ObjectKind), ParameterTerm("b", ObjectKind))
-    @test_throws ArgumentError ForAllInFormula(carrier, ObjectKind,
+    @test_throws MethodError ForAllInFormula(carrier, ObjectKind,
         membership_formula(BoundVariableTerm(0, SetKind), carrier))
 end
 
@@ -99,8 +106,9 @@ end
         BoundVariableTerm(0, ObjectKind))
 
     parameter = ParameterTerm("formal_point", ObjectKind)
-    under_binder = ForAllInFormula(carrier, ObjectKind,
-        membership_formula(parameter, carrier))
+    under_binder = forall_in(carrier; kind=ObjectKind) do _
+        membership_formula(parameter, carrier)
+    end
     capture_safe = substitute_parameter(under_binder, parameter, BoundVariableTerm(0, ObjectKind))
     @test capture_safe.body.element == BoundVariableTerm(1, ObjectKind)
     @test free_variables(capture_safe) == ((:bound, 0, ObjectKind),)

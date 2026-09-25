@@ -14,6 +14,7 @@ include("formal/kinds.jl")
 include("formal/terms.jl")
 include("formal/formulas.jl")
 include("formal/binders.jl")
+include("formal/scoped.jl")
 include("formal/substitution.jl")
 
 export Judgment, JudgmentOutcome, EvidenceBasis, Affirmed, Denied, Unknown,
@@ -43,6 +44,11 @@ export InvalidSubsetInclusionError, SubsetEndpointMismatchError,
 export FormalKind, ObjectKind, SetKind, MapKind, RelationKind, FormulaKind,
        FormalTerm, FormalFormula, BoundVariableTerm, ParameterTerm,
        DeclaredConstantTerm, RuntimeConstantTerm, MapApplicationTerm, PairTerm,
+       FormalMapSymbol, FormalRelationSymbol, ProductSetTerm, formal_map,
+       formal_total_map, formal_relation, product_set,
+       FormationContext, extend_formation_context, formation_context,
+       SetoidLawFormulas, setoid_law_formulas, map_respectfulness_formula,
+       subset_respectfulness_formula, relation_respectfulness_formula, equal_in,
        formal_kind, portability, is_portable, Portability, Portable, SessionLocal,
        BottomFormula, MembershipFormula, SubsetFormula, ElementEqualityFormula,
        RelationFormula, AndFormula, OrFormula, ImpliesFormula, ForAllInFormula,

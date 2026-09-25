@@ -58,10 +58,12 @@ struct _SurfaceVariableTerm <: FormalTerm
     identity::_SurfaceVariableIdentity
     name::Symbol
     kind::FormalKind
+    binder_domain::FormalTerm
 
-    function _SurfaceVariableTerm(name::Symbol, kind::FormalKind)
+    function _SurfaceVariableTerm(name::Symbol, kind::FormalKind, binder_domain::FormalTerm)
         _require_term_kind(kind)
-        return new(_SurfaceVariableIdentity(), name, kind)
+        _require_kind(binder_domain, SetKind, "surface binder domain")
+        return new(_SurfaceVariableIdentity(), name, kind, binder_domain)
     end
 end
 
@@ -71,51 +73,76 @@ formal_kind(term::DeclaredConstantTerm) = term.kind
 formal_kind(term::RuntimeConstantTerm) = term.kind
 formal_kind(term::_SurfaceVariableTerm) = term.kind
 
-"""Formal application of a map term to an argument term.
-
-This phase records the application syntax. Formation against a partial map's
-actual domain is handled by the scoped formation layer.
-"""
-struct MapApplicationTerm <: FormalTerm
-    map::FormalTerm
-    argument::FormalTerm
-    kind::FormalKind
-
-    function MapApplicationTerm(map::FormalTerm, argument::FormalTerm)
-        _require_kind(map, MapKind, "map")
-        _require_kind(argument, ObjectKind, "map argument")
-        return new(map, argument, ObjectKind)
-    end
-end
-
-"""A pair formed in a specific formal product context."""
-struct PairTerm <: FormalTerm
-    product::FormalTerm
-    first::FormalTerm
-    second::FormalTerm
-    kind::FormalKind
-
-    function PairTerm(product::FormalTerm, first::FormalTerm, second::FormalTerm)
-        _require_kind(product, SetKind, "product context")
-        _require_kind(first, ObjectKind, "first pair component")
-        _require_kind(second, ObjectKind, "second pair component")
-        return new(product, first, second, ObjectKind)
-    end
-end
-
 portability(::BoundVariableTerm) = Portable
 portability(::ParameterTerm) = Portable
 portability(::DeclaredConstantTerm) = Portable
-portability(term::MapApplicationTerm) = _combine_portability(term.map, term.argument)
-portability(term::PairTerm) = _combine_portability(term.product, term.first, term.second)
 portability(::_SurfaceVariableTerm) = SessionLocal
 
 _combine_portability(nodes::_FormalIRNode...) =
     any(node -> portability(node) === SessionLocal, nodes) ? SessionLocal : Portable
 
-"""Construct formal map-application syntax."""
-apply_term(map::FormalTerm, argument::FormalTerm) = MapApplicationTerm(map, argument)
+"""A portable formal map symbol with explicit source, actual domain, and target."""
+struct FormalMapSymbol <: FormalTerm
+    semantic_id::String
+    source_set::FormalTerm
+    actual_domain::FormalTerm
+    target_set::FormalTerm
+    kind::FormalKind
 
-"""Construct pair syntax tied to a particular product context."""
-pair_term(product::FormalTerm, first::FormalTerm, second::FormalTerm) =
-    PairTerm(product, first, second)
+    function FormalMapSymbol(semantic_id::AbstractString, source_set::FormalTerm,
+            actual_domain::FormalTerm, target_set::FormalTerm)
+        isempty(semantic_id) && throw(ArgumentError("a formal map needs a semantic id"))
+        _require_kind(source_set, SetKind, "map source")
+        _require_kind(actual_domain, SetKind, "map actual domain")
+        _require_kind(target_set, SetKind, "map target")
+        return new(String(semantic_id), source_set, actual_domain, target_set, MapKind)
+    end
+end
+
+"""A portable formal relation symbol with explicit endpoint contexts."""
+struct FormalRelationSymbol <: FormalTerm
+    semantic_id::String
+    left_set::FormalTerm
+    right_set::FormalTerm
+    kind::FormalKind
+
+    function FormalRelationSymbol(semantic_id::AbstractString, left_set::FormalTerm,
+            right_set::FormalTerm)
+        isempty(semantic_id) && throw(ArgumentError("a formal relation needs a semantic id"))
+        _require_kind(left_set, SetKind, "relation left endpoint")
+        _require_kind(right_set, SetKind, "relation right endpoint")
+        return new(String(semantic_id), left_set, right_set, RelationKind)
+    end
+end
+
+"""The formal product constructor `left × right`."""
+struct ProductSetTerm <: FormalTerm
+    left_set::FormalTerm
+    right_set::FormalTerm
+    kind::FormalKind
+
+    function ProductSetTerm(left_set::FormalTerm, right_set::FormalTerm)
+        _require_kind(left_set, SetKind, "left product factor")
+        _require_kind(right_set, SetKind, "right product factor")
+        return new(left_set, right_set, SetKind)
+    end
+end
+
+formal_map(semantic_id::AbstractString, source_set::FormalTerm,
+    actual_domain::FormalTerm, target_set::FormalTerm) =
+    FormalMapSymbol(semantic_id, source_set, actual_domain, target_set)
+
+formal_total_map(semantic_id::AbstractString, source_set::FormalTerm,
+    target_set::FormalTerm) = FormalMapSymbol(semantic_id, source_set, source_set, target_set)
+
+formal_relation(semantic_id::AbstractString, left_set::FormalTerm,
+    right_set::FormalTerm) = FormalRelationSymbol(semantic_id, left_set, right_set)
+
+product_set(left_set::FormalTerm, right_set::FormalTerm) =
+    ProductSetTerm(left_set, right_set)
+
+portability(term::FormalMapSymbol) =
+    _combine_portability(term.source_set, term.actual_domain, term.target_set)
+portability(term::FormalRelationSymbol) =
+    _combine_portability(term.left_set, term.right_set)
+portability(term::ProductSetTerm) = _combine_portability(term.left_set, term.right_set)

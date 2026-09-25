@@ -37,6 +37,11 @@ formal_kind(term::FormalTerm) = getfield(term, :kind)
     return term
 end
 
+@inline function _require_object_term(term::FormalTerm, role::AbstractString)
+    _require_term_kind(formal_kind(term))
+    return term
+end
+
 "Return whether a formal node is portable or confined to the current Julia session."
 portability(::FormalTerm) = Portable
 portability(::FormalFormula) = Portable

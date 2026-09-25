@@ -1,3 +1,6 @@
+struct _CanonicalBinderSeal end
+const _CANONICAL_BINDER_SEAL = _CanonicalBinderSeal()
+
 """A bounded universal formula in canonical de Bruijn form."""
 struct ForAllInFormula <: FormalFormula
     domain::FormalTerm
@@ -5,7 +8,7 @@ struct ForAllInFormula <: FormalFormula
     body::FormalFormula
 
     function ForAllInFormula(domain::FormalTerm, binder_kind::FormalKind,
-            body::FormalFormula)
+            body::FormalFormula, ::_CanonicalBinderSeal)
         _require_kind(domain, SetKind, "universal binder domain")
         _require_term_kind(binder_kind)
         _check_bound_kinds(body, (binder_kind,))
@@ -20,13 +23,18 @@ struct ExistsInFormula <: FormalFormula
     body::FormalFormula
 
     function ExistsInFormula(domain::FormalTerm, binder_kind::FormalKind,
-            body::FormalFormula)
+            body::FormalFormula, ::_CanonicalBinderSeal)
         _require_kind(domain, SetKind, "existential binder domain")
         _require_term_kind(binder_kind)
         _check_bound_kinds(body, (binder_kind,))
         return new(domain, binder_kind, body)
     end
 end
+
+_make_forall_in(domain::FormalTerm, kind::FormalKind, body::FormalFormula) =
+    ForAllInFormula(domain, kind, body, _CANONICAL_BINDER_SEAL)
+_make_exists_in(domain::FormalTerm, kind::FormalKind, body::FormalFormula) =
+    ExistsInFormula(domain, kind, body, _CANONICAL_BINDER_SEAL)
 
 struct _SurfaceForAllInFormula <: FormalFormula
     domain::FormalTerm
@@ -42,14 +50,23 @@ end
 
 """Build a bounded universal formula with a fresh nominal surface variable."""
 function forall_in(body_builder::Function, domain::FormalTerm;
-        name::Symbol=:x, kind::FormalKind=ObjectKind)
+        name::Symbol=:x, kind::FormalKind=ObjectKind, context=nothing)
     _require_kind(domain, SetKind, "universal binder domain")
-    variable = _SurfaceVariableTerm(name, kind)
-    body = body_builder(variable)
+    parent_context = context === nothing ? FormationContext() : context
+    parent_context isa FormationContext || throw(ArgumentError(
+        "context must be a FormationContext"))
+    variable = _SurfaceVariableTerm(name, kind, domain)
+    local_context = extend_formation_context(parent_context,
+        membership_formula(variable, domain))
+    body = applicable(body_builder, variable, local_context) ?
+        body_builder(variable, local_context) : body_builder(variable)
     body isa FormalFormula || throw(ArgumentError(
         "a forall_in body builder must return a FormalFormula"))
     surface = _SurfaceForAllInFormula(domain, variable, body)
-    return _has_free_surface_variables(surface) ? surface : canonicalize(surface)
+    has_free_context_variables = any(_has_free_surface_variables(fact)
+        for fact in parent_context.facts)
+    return _has_free_surface_variables(surface) || has_free_context_variables ? surface :
+        canonicalize(surface; context=parent_context)
 end
 
 forall_in(domain::FormalTerm, body_builder::Function; kwargs...) =
@@ -57,14 +74,23 @@ forall_in(domain::FormalTerm, body_builder::Function; kwargs...) =
 
 """Build a bounded existential formula with a fresh nominal surface variable."""
 function exists_in(body_builder::Function, domain::FormalTerm;
-        name::Symbol=:x, kind::FormalKind=ObjectKind)
+        name::Symbol=:x, kind::FormalKind=ObjectKind, context=nothing)
     _require_kind(domain, SetKind, "existential binder domain")
-    variable = _SurfaceVariableTerm(name, kind)
-    body = body_builder(variable)
+    parent_context = context === nothing ? FormationContext() : context
+    parent_context isa FormationContext || throw(ArgumentError(
+        "context must be a FormationContext"))
+    variable = _SurfaceVariableTerm(name, kind, domain)
+    local_context = extend_formation_context(parent_context,
+        membership_formula(variable, domain))
+    body = applicable(body_builder, variable, local_context) ?
+        body_builder(variable, local_context) : body_builder(variable)
     body isa FormalFormula || throw(ArgumentError(
         "an exists_in body builder must return a FormalFormula"))
     surface = _SurfaceExistsInFormula(domain, variable, body)
-    return _has_free_surface_variables(surface) ? surface : canonicalize(surface)
+    has_free_context_variables = any(_has_free_surface_variables(fact)
+        for fact in parent_context.facts)
+    return _has_free_surface_variables(surface) || has_free_context_variables ? surface :
+        canonicalize(surface; context=parent_context)
 end
 
 exists_in(domain::FormalTerm, body_builder::Function; kwargs...) =
@@ -92,11 +118,17 @@ function _canonicalize_term(term::FormalTerm, binders)
         return BoundVariableTerm(index - 1, term.kind)
     elseif term isa MapApplicationTerm
         return MapApplicationTerm(_canonicalize_term(term.map, binders),
-            _canonicalize_term(term.argument, binders))
+            _canonicalize_term(term.argument, binders),
+            _canonicalize_formula(term.qualification, binders))
     elseif term isa PairTerm
         return PairTerm(_canonicalize_term(term.product, binders),
             _canonicalize_term(term.first, binders),
-            _canonicalize_term(term.second, binders))
+            _canonicalize_term(term.second, binders),
+            _canonicalize_formula(term.first_qualification, binders),
+            _canonicalize_formula(term.second_qualification, binders))
+    elseif term isa ProductSetTerm
+        return ProductSetTerm(_canonicalize_term(term.left_set, binders),
+            _canonicalize_term(term.right_set, binders))
     end
     return term
 end
@@ -129,24 +161,28 @@ function _canonicalize_formula(formula::FormalFormula, binders)
         domain = _canonicalize_term(formula.domain, binders)
         body = _canonicalize_formula(formula.body,
             (formula.variable.identity, binders...))
-        return ForAllInFormula(domain, formula.variable.kind, body)
+        return _make_forall_in(domain, formula.variable.kind, body)
     elseif formula isa _SurfaceExistsInFormula
         domain = _canonicalize_term(formula.domain, binders)
         body = _canonicalize_formula(formula.body,
             (formula.variable.identity, binders...))
-        return ExistsInFormula(domain, formula.variable.kind, body)
+        return _make_exists_in(domain, formula.variable.kind, body)
     end
     return formula
 end
 
 """Elaborate surface binders into canonical, name-independent de Bruijn IR."""
-function canonicalize(formula::FormalFormula)
+function canonicalize(formula::FormalFormula; context=nothing)
     _has_free_surface_variables(formula) && throw(ArgumentError(
         "cannot canonicalize a formula with an unbound surface variable"))
-    return _canonicalize_formula(formula, ())
+    core = _canonicalize_formula(formula, ())
+    return _validate_canonical_formations(core, context)
 end
 
-canonicalize(term::FormalTerm) = _canonicalize_term(term, ())
+function canonicalize(term::FormalTerm; context=nothing)
+    core = _canonicalize_term(term, ())
+    return _validate_canonical_formations(core, context)
+end
 
 function portability(formula::ForAllInFormula)
     return _combine_portability(formula.domain, formula.body)

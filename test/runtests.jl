@@ -122,6 +122,7 @@ include("families.jl")
 include("quotients.jl")
 include("julia_semantics.jl")
 include("formal_ir.jl")
+include("formal_scoped.jl")
 
 @testset "dispatch and inference checks" begin
     ambiguities = Test.detect_ambiguities(SetSemantics; recursive=true)

@@ -3,10 +3,22 @@ function _map_term(term::FormalTerm, mapper)
     replacement === nothing || return replacement
     if term isa MapApplicationTerm
         return MapApplicationTerm(_map_term(term.map, mapper),
-            _map_term(term.argument, mapper))
+            _map_term(term.argument, mapper),
+            _map_formula(term.qualification, mapper))
     elseif term isa PairTerm
         return PairTerm(_map_term(term.product, mapper),
-            _map_term(term.first, mapper), _map_term(term.second, mapper))
+            _map_term(term.first, mapper), _map_term(term.second, mapper),
+            _map_formula(term.first_qualification, mapper),
+            _map_formula(term.second_qualification, mapper))
+    elseif term isa FormalMapSymbol
+        return FormalMapSymbol(term.semantic_id, _map_term(term.source_set, mapper),
+            _map_term(term.actual_domain, mapper), _map_term(term.target_set, mapper))
+    elseif term isa FormalRelationSymbol
+        return FormalRelationSymbol(term.semantic_id, _map_term(term.left_set, mapper),
+            _map_term(term.right_set, mapper))
+    elseif term isa ProductSetTerm
+        return ProductSetTerm(_map_term(term.left_set, mapper),
+            _map_term(term.right_set, mapper))
     end
     return term
 end
@@ -41,10 +53,10 @@ function _map_formula(formula::FormalFormula, term_mapper,
         return ImpliesFormula(_map_formula(formula.antecedent, term_mapper, formula_mapper),
             _map_formula(formula.consequent, term_mapper, formula_mapper))
     elseif formula isa ForAllInFormula
-        return ForAllInFormula(_map_term(formula.domain, term_mapper),
+        return _make_forall_in(_map_term(formula.domain, term_mapper),
             formula.binder_kind, _map_formula(formula.body, term_mapper, formula_mapper))
     elseif formula isa ExistsInFormula
-        return ExistsInFormula(_map_term(formula.domain, term_mapper),
+        return _make_exists_in(_map_term(formula.domain, term_mapper),
             formula.binder_kind, _map_formula(formula.body, term_mapper, formula_mapper))
     end
     return formula
@@ -60,10 +72,23 @@ function _check_bound_term_kinds(term::FormalTerm, kinds)
     elseif term isa MapApplicationTerm
         _check_bound_term_kinds(term.map, kinds)
         _check_bound_term_kinds(term.argument, kinds)
+        _check_bound_kinds(term.qualification, kinds)
     elseif term isa PairTerm
         _check_bound_term_kinds(term.product, kinds)
         _check_bound_term_kinds(term.first, kinds)
         _check_bound_term_kinds(term.second, kinds)
+        _check_bound_kinds(term.first_qualification, kinds)
+        _check_bound_kinds(term.second_qualification, kinds)
+    elseif term isa FormalMapSymbol
+        _check_bound_term_kinds(term.source_set, kinds)
+        _check_bound_term_kinds(term.actual_domain, kinds)
+        _check_bound_term_kinds(term.target_set, kinds)
+    elseif term isa FormalRelationSymbol
+        _check_bound_term_kinds(term.left_set, kinds)
+        _check_bound_term_kinds(term.right_set, kinds)
+    elseif term isa ProductSetTerm
+        _check_bound_term_kinds(term.left_set, kinds)
+        _check_bound_term_kinds(term.right_set, kinds)
     end
     return nothing
 end
@@ -104,11 +129,26 @@ function _shift_term(term::FormalTerm, amount::Int, cutoff::Int)
         return term
     elseif term isa MapApplicationTerm
         return MapApplicationTerm(_shift_term(term.map, amount, cutoff),
-            _shift_term(term.argument, amount, cutoff))
+            _shift_term(term.argument, amount, cutoff),
+            _shift_formula(term.qualification, amount, cutoff))
     elseif term isa PairTerm
         return PairTerm(_shift_term(term.product, amount, cutoff),
             _shift_term(term.first, amount, cutoff),
-            _shift_term(term.second, amount, cutoff))
+            _shift_term(term.second, amount, cutoff),
+            _shift_formula(term.first_qualification, amount, cutoff),
+            _shift_formula(term.second_qualification, amount, cutoff))
+    elseif term isa FormalMapSymbol
+        return FormalMapSymbol(term.semantic_id,
+            _shift_term(term.source_set, amount, cutoff),
+            _shift_term(term.actual_domain, amount, cutoff),
+            _shift_term(term.target_set, amount, cutoff))
+    elseif term isa FormalRelationSymbol
+        return FormalRelationSymbol(term.semantic_id,
+            _shift_term(term.left_set, amount, cutoff),
+            _shift_term(term.right_set, amount, cutoff))
+    elseif term isa ProductSetTerm
+        return ProductSetTerm(_shift_term(term.left_set, amount, cutoff),
+            _shift_term(term.right_set, amount, cutoff))
     end
     return term
 end
@@ -138,11 +178,11 @@ function _shift_formula(formula::FormalFormula, amount::Int, cutoff::Int)
         return ImpliesFormula(_shift_formula(formula.antecedent, amount, cutoff),
             _shift_formula(formula.consequent, amount, cutoff))
     elseif formula isa ForAllInFormula
-        return ForAllInFormula(_shift_term(formula.domain, amount, cutoff),
+        return _make_forall_in(_shift_term(formula.domain, amount, cutoff),
             formula.binder_kind,
             _shift_formula(formula.body, amount, cutoff + 1))
     elseif formula isa ExistsInFormula
-        return ExistsInFormula(_shift_term(formula.domain, amount, cutoff),
+        return _make_exists_in(_shift_term(formula.domain, amount, cutoff),
             formula.binder_kind,
             _shift_formula(formula.body, amount, cutoff + 1))
     end
@@ -169,11 +209,27 @@ function _substitute_bound_term(term::FormalTerm, replacement::FormalTerm,
         return term
     elseif term isa MapApplicationTerm
         return MapApplicationTerm(_substitute_bound_term(term.map, replacement, index, depth),
-            _substitute_bound_term(term.argument, replacement, index, depth))
+            _substitute_bound_term(term.argument, replacement, index, depth),
+            _substitute_bound_formula(term.qualification, replacement, index, depth))
     elseif term isa PairTerm
         return PairTerm(_substitute_bound_term(term.product, replacement, index, depth),
             _substitute_bound_term(term.first, replacement, index, depth),
-            _substitute_bound_term(term.second, replacement, index, depth))
+            _substitute_bound_term(term.second, replacement, index, depth),
+            _substitute_bound_formula(term.first_qualification, replacement, index, depth),
+            _substitute_bound_formula(term.second_qualification, replacement, index, depth))
+    elseif term isa FormalMapSymbol
+        return FormalMapSymbol(term.semantic_id,
+            _substitute_bound_term(term.source_set, replacement, index, depth),
+            _substitute_bound_term(term.actual_domain, replacement, index, depth),
+            _substitute_bound_term(term.target_set, replacement, index, depth))
+    elseif term isa FormalRelationSymbol
+        return FormalRelationSymbol(term.semantic_id,
+            _substitute_bound_term(term.left_set, replacement, index, depth),
+            _substitute_bound_term(term.right_set, replacement, index, depth))
+    elseif term isa ProductSetTerm
+        return ProductSetTerm(
+            _substitute_bound_term(term.left_set, replacement, index, depth),
+            _substitute_bound_term(term.right_set, replacement, index, depth))
     end
     return term
 end
@@ -202,11 +258,11 @@ function _substitute_bound_formula(formula::FormalFormula, replacement::FormalTe
             _substitute_bound_formula(formula.antecedent, replacement, index, depth),
             _substitute_bound_formula(formula.consequent, replacement, index, depth))
     elseif formula isa ForAllInFormula
-        return ForAllInFormula(_substitute_bound_term(formula.domain, replacement, index, depth),
+        return _make_forall_in(_substitute_bound_term(formula.domain, replacement, index, depth),
             formula.binder_kind,
             _substitute_bound_formula(formula.body, replacement, index, depth + 1))
     elseif formula isa ExistsInFormula
-        return ExistsInFormula(_substitute_bound_term(formula.domain, replacement, index, depth),
+        return _make_exists_in(_substitute_bound_term(formula.domain, replacement, index, depth),
             formula.binder_kind,
             _substitute_bound_formula(formula.body, replacement, index, depth + 1))
     end
@@ -239,10 +295,21 @@ function substitute_parameter(node::_FormalIRNode, semantic_id::AbstractString,
         replaced === nothing || return replaced
         if term isa MapApplicationTerm
             return MapApplicationTerm(walk_term(term.map, depth),
-                walk_term(term.argument, depth))
+                walk_term(term.argument, depth), walk_formula(term.qualification, depth))
         elseif term isa PairTerm
             return PairTerm(walk_term(term.product, depth), walk_term(term.first, depth),
-                walk_term(term.second, depth))
+                walk_term(term.second, depth),
+                walk_formula(term.first_qualification, depth),
+                walk_formula(term.second_qualification, depth))
+        elseif term isa FormalMapSymbol
+            return FormalMapSymbol(term.semantic_id, walk_term(term.source_set, depth),
+                walk_term(term.actual_domain, depth), walk_term(term.target_set, depth))
+        elseif term isa FormalRelationSymbol
+            return FormalRelationSymbol(term.semantic_id, walk_term(term.left_set, depth),
+                walk_term(term.right_set, depth))
+        elseif term isa ProductSetTerm
+            return ProductSetTerm(walk_term(term.left_set, depth),
+                walk_term(term.right_set, depth))
         end
         return term
     end
@@ -265,10 +332,10 @@ function substitute_parameter(node::_FormalIRNode, semantic_id::AbstractString,
             return ImpliesFormula(walk_formula(formula.antecedent, depth),
                 walk_formula(formula.consequent, depth))
         elseif formula isa ForAllInFormula
-            return ForAllInFormula(walk_term(formula.domain, depth), formula.binder_kind,
+            return _make_forall_in(walk_term(formula.domain, depth), formula.binder_kind,
                 walk_formula(formula.body, depth + 1))
         elseif formula isa ExistsInFormula
-            return ExistsInFormula(walk_term(formula.domain, depth), formula.binder_kind,
+            return _make_exists_in(walk_term(formula.domain, depth), formula.binder_kind,
                 walk_formula(formula.body, depth + 1))
         end
         return formula
@@ -288,10 +355,21 @@ function substitute_term(node::_FormalIRNode, target::FormalTerm, replacement::F
             return shift_bound_variables(replacement, depth)
         elseif term isa MapApplicationTerm
             return MapApplicationTerm(walk_term(term.map, depth),
-                walk_term(term.argument, depth))
+                walk_term(term.argument, depth), walk_formula(term.qualification, depth))
         elseif term isa PairTerm
             return PairTerm(walk_term(term.product, depth),
-                walk_term(term.first, depth), walk_term(term.second, depth))
+                walk_term(term.first, depth), walk_term(term.second, depth),
+                walk_formula(term.first_qualification, depth),
+                walk_formula(term.second_qualification, depth))
+        elseif term isa FormalMapSymbol
+            return FormalMapSymbol(term.semantic_id, walk_term(term.source_set, depth),
+                walk_term(term.actual_domain, depth), walk_term(term.target_set, depth))
+        elseif term isa FormalRelationSymbol
+            return FormalRelationSymbol(term.semantic_id, walk_term(term.left_set, depth),
+                walk_term(term.right_set, depth))
+        elseif term isa ProductSetTerm
+            return ProductSetTerm(walk_term(term.left_set, depth),
+                walk_term(term.right_set, depth))
         end
         return term
     end
@@ -318,10 +396,10 @@ function substitute_term(node::_FormalIRNode, target::FormalTerm, replacement::F
             return ImpliesFormula(walk_formula(formula.antecedent, depth),
                 walk_formula(formula.consequent, depth))
         elseif formula isa ForAllInFormula
-            return ForAllInFormula(walk_term(formula.domain, depth), formula.binder_kind,
+            return _make_forall_in(walk_term(formula.domain, depth), formula.binder_kind,
                 walk_formula(formula.body, depth + 1))
         elseif formula isa ExistsInFormula
-            return ExistsInFormula(walk_term(formula.domain, depth), formula.binder_kind,
+            return _make_exists_in(walk_term(formula.domain, depth), formula.binder_kind,
                 walk_formula(formula.body, depth + 1))
         end
         return formula
@@ -352,10 +430,23 @@ function _collect_free_term!(result, term::FormalTerm, depth::Int, binders)
     elseif term isa MapApplicationTerm
         _collect_free_term!(result, term.map, depth, binders)
         _collect_free_term!(result, term.argument, depth, binders)
+        _collect_free_formula!(result, term.qualification, depth, binders)
     elseif term isa PairTerm
         _collect_free_term!(result, term.product, depth, binders)
         _collect_free_term!(result, term.first, depth, binders)
         _collect_free_term!(result, term.second, depth, binders)
+        _collect_free_formula!(result, term.first_qualification, depth, binders)
+        _collect_free_formula!(result, term.second_qualification, depth, binders)
+    elseif term isa FormalMapSymbol
+        _collect_free_term!(result, term.source_set, depth, binders)
+        _collect_free_term!(result, term.actual_domain, depth, binders)
+        _collect_free_term!(result, term.target_set, depth, binders)
+    elseif term isa FormalRelationSymbol
+        _collect_free_term!(result, term.left_set, depth, binders)
+        _collect_free_term!(result, term.right_set, depth, binders)
+    elseif term isa ProductSetTerm
+        _collect_free_term!(result, term.left_set, depth, binders)
+        _collect_free_term!(result, term.right_set, depth, binders)
     end
     return result
 end
@@ -404,7 +495,12 @@ The optional `parameters` collection lists `ParameterTerm`s explicitly bound by
 an enclosing theorem/schema declaration.
 """
 function is_closed(formula::FormalFormula; parameters=())
-    allowed = Set(p isa ParameterTerm ? p.semantic_id : String(p) for p in parameters)
-    return all(variable -> variable isa ParameterTerm &&
-        variable.semantic_id in allowed, free_variables(formula))
+    all(parameter -> parameter isa ParameterTerm, parameters) || throw(ArgumentError(
+        "explicit parameters must be ParameterTerm declarations"))
+    declared = Tuple(parameters)
+    for variable in free_variables(formula)
+        variable isa ParameterTerm || return false
+        any(parameter -> isequal(parameter, variable), declared) || return false
+    end
+    return true
 end

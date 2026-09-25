@@ -7,7 +7,7 @@ struct MembershipFormula <: FormalFormula
     set::FormalTerm
 
     function MembershipFormula(element::FormalTerm, set::FormalTerm)
-        _require_kind(element, ObjectKind, "membership element")
+        _require_object_term(element, "membership element")
         _require_kind(set, SetKind, "membership set")
         return new(element, set)
     end
@@ -33,8 +33,8 @@ struct ElementEqualityFormula <: FormalFormula
 
     function ElementEqualityFormula(context::FormalTerm, left::FormalTerm, right::FormalTerm)
         _require_kind(context, SetKind, "equality context")
-        _require_kind(left, ObjectKind, "left equality term")
-        _require_kind(right, ObjectKind, "right equality term")
+        _require_object_term(left, "left equality term")
+        _require_object_term(right, "right equality term")
         return new(context, left, right)
     end
 end
@@ -47,8 +47,8 @@ struct RelationFormula <: FormalFormula
 
     function RelationFormula(relation::FormalTerm, left::FormalTerm, right::FormalTerm)
         _require_kind(relation, RelationKind, "relation")
-        _require_kind(left, ObjectKind, "left relation term")
-        _require_kind(right, ObjectKind, "right relation term")
+        _require_object_term(left, "left relation term")
+        _require_object_term(right, "right relation term")
         return new(relation, left, right)
     end
 end
