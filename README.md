@@ -138,3 +138,39 @@ Raw portable formal syntax remains distinct from admission. Runtime
 formal proof evidence. The package does not claim to be a complete ZFC proof
 assistant. Runtime evidence promotion and later set-calculus and tactic phases
 remain deferred.
+
+## Phase E runtime ↔ formal bridge
+
+Phase E connects the two worlds explicitly without collapsing them. A
+`RuntimeInterpretation` is an immutable, session-local assignment of runtime
+Julia objects to admitted formal denotations within one exact
+`TheorySnapshot`. Every binding is an explicit interpretation assumption —
+it is not an axiom, and structural endpoint checks never prove that a runtime
+object mathematically realizes a formal symbol. Runtime observations evaluate
+formal propositions through the existing runtime providers and stay evidence:
+`Unknown` stays `Unknown`, missing bindings are configuration errors, and no
+observation can become a premise, theorem, or obligation proof. In the other
+direction, `formal_judgment` reflects checked proposition status into a
+provenance-aware `Judgment`, and `interpret_theorem` reads a theorem as a
+claim about the bound runtime objects while recording the binding assumptions.
+
+```julia
+interp = RuntimeInterpretation(theory)
+interp, _ = assume_set_binding(interp, X_declaration, X_runtime)
+interp, _ = assume_object_binding(interp, a_declaration, a_runtime)
+
+obs = observe(interp, membership_formula(
+    formal_symbol(a_declaration), formal_symbol(X_declaration)))
+formal = formal_judgment(theory, theorem_declaration)
+support = interpret_theorem(interp, theorem_declaration)
+comparison = compare(support, obs)
+```
+
+`compare` reports `Agreement`, `Conflict`, `Undetermined`, or `NotComparable`
+for the same canonical proposition under the same interpretation. Agreement is
+diagnostic only and does not strengthen a theorem; conflict means an
+interpretation assumption or provider is incompatible with the formal claim,
+not that the theory is inconsistent. Two interpretations of one theory may
+disagree while the theory digest is unchanged. All bridge artifacts are
+`SessionLocal`: they never enter `TheoryBundle`, semantic digests, or portable
+proof identity, and formal replay in a fresh process is unaffected.
