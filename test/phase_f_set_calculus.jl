@@ -167,6 +167,13 @@ const PF = SetSemantics
     PF._wkind(malformed, ObjectKind)
     PF._wformal(malformed, membership_formula(BoundVariableTerm(0, SetKind), X))
     @test_throws ArgumentError PF._rformal(PF._reader(take!(malformed), ReplayLimits()))
+    zero_finite = IOBuffer()
+    PF._wbyte(zero_finite, 21)
+    PF._wformal(zero_finite, X)
+    PF._wkind(zero_finite, ObjectKind)
+    PF._wu32(zero_finite, 0)
+    @test_throws ArgumentError PF._rformal(PF._reader(take!(zero_finite),
+        ReplayLimits()))
 
     local_power = power_set(RuntimeConstantTerm(:runtime_set, SetKind))
     local_formula = membership_formula(x, local_power)

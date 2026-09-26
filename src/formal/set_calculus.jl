@@ -48,6 +48,7 @@ struct FiniteSetTerm <: _BoundedSetTerm
             element_kind::FormalKind, qualifications::Tuple,
             ::_SetCalculusSeal)
         _set_ambient(ambient, element_kind)
+        isempty(elements) && throw(ArgumentError("an empty finite set uses EmptySetTerm"))
         length(elements) == length(qualifications) || throw(ArgumentError("finite set qualification count mismatch"))
         all(x -> x isa FormalTerm && formal_kind(x) === element_kind, elements) ||
             throw(ArgumentError("finite set element kind mismatch"))
