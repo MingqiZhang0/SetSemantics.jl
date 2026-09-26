@@ -35,11 +35,21 @@ II = indexed_intersection(F)
 x = ParameterTerm("example-x", ObjectKind)
 x_context = FormationContext(membership_formula(x, X))
 set_membership_formula(x, IU; context=x_context) # ExistsInFormula
+
+empty_family = set_family(empty_set(I), X) do i
+    empty_set(X)
+end
+# Membership in indexed_union(empty_family) quantifies over I with a
+# Bottom conjunction; indexed_intersection uses a Bottom implication.
 ```
 
 `set_membership_formula` gives Phase F semantic membership. The older
 `membership_formula` and `subset_formula` remain atomic. `PowerSet` is formal
-and never materialized. Indexed union and intersection elaborate to bounded
+and never materialized. Its membership includes the core subset proposition.
+`set_inclusion_formula` is relative to a chosen ambient. Core `forall_in` and
+`exists_in` remain atomic; `forall_in_set` and `exists_in_set` elaborate
+ambient-scoped Phase F domains semantically. PowerSet is unsupported as a
+semantic quantifier domain. Indexed union and intersection elaborate to bounded
 existential and universal formulas without iterating indices, even for
 infinite index sets. FiniteSet entry count is not mathematical cardinality;
 entry order and duplicates remain syntax. Runtime judgments remain evidence,

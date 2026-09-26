@@ -210,6 +210,16 @@ _phase_f_ambient(term::_BoundedSetTerm) = getfield(term, :ambient)
 _phase_f_ambient(term::Union{IndexedUnionSetTerm,IndexedIntersectionSetTerm}) = term.family.ambient
 _phase_f_element_kind(term::_BoundedSetTerm) = getfield(term, :element_kind)
 _phase_f_element_kind(term::Union{IndexedUnionSetTerm,IndexedIntersectionSetTerm}) = term.family.element_kind
+const _AtomicSetDomain = Union{ParameterTerm,DeclaredConstantTerm,
+    RuntimeConstantTerm,BoundVariableTerm,_SurfaceVariableTerm,ProductSetTerm}
+
+function _check_semantic_set_domain(set::FormalTerm)
+    set isa PowerSetTerm && throw(ArgumentError(
+        "PowerSet is unsupported as a semantic quantifier domain"))
+    set isa _BoundedSetTerm || set isa _AtomicSetDomain || throw(ArgumentError(
+        "unknown semantic quantifier domain; use core forall_in/exists_in explicitly"))
+    return nothing
+end
 
 function _phase_f_rebuild(term::_BoundedSetTerm, mt, mf, depth)
     seal = _SET_CALCULUS_SEAL
@@ -671,6 +681,18 @@ function set_membership_formula(element::FormalTerm, set::FormalTerm;
             outer = _surface_context_binders(context)
             body = _canonicalize_formula(body, (nothing, outer...))
         end
+        _check_semantic_set_domain(family.index_set)
+        if family.index_set isa _BoundedSetTerm
+            index_ambient = _phase_f_ambient(family.index_set)
+            index_guard = set_membership_formula(index, shifted_index_set;
+                context=FormationContext((membership_formula(index,
+                    shift_bound_variables(index_ambient, 1)),)))
+            return set isa IndexedUnionSetTerm ?
+                _make_exists_in(index_ambient, family.index_kind,
+                    AndFormula(index_guard, body)) :
+                _make_forall_in(index_ambient, family.index_kind,
+                    ImpliesFormula(index_guard, body))
+        end
         return set isa IndexedUnionSetTerm ?
             _make_exists_in(family.index_set, family.index_kind, body) :
             _make_forall_in(family.index_set, family.index_kind, body)
@@ -716,7 +738,7 @@ comprehension_respectfulness_formula(set::ComprehensionSetTerm) =
 function formal_subset_formula(subset::FormalTerm, ambient::FormalTerm;
         element_kind::FormalKind=ObjectKind)
     return AndFormula(set_respectfulness_formula(subset, ambient; element_kind),
-        set_inclusion_formula(subset, ambient, ambient; element_kind))
+        subset_formula(subset, ambient))
 end
 
 proper_subset_formula(left::FormalTerm, right::FormalTerm,
@@ -741,17 +763,19 @@ function nonempty_formula(set::FormalTerm, ambient::FormalTerm;
 end
 
 function set_family_subset_formula(family::FormalSetFamily)
-    return forall_in(family.index_set; kind=family.index_kind) do index, ctx
+    return forall_in_set(family.index_set; element_kind=family.index_kind) do index, ctx
         formal_subset_formula(family_value(family, index; context=ctx),
             family.ambient; element_kind=family.element_kind)
     end
 end
 
 function set_family_respectfulness_formula(family::FormalSetFamily)
-    return forall_in(family.index_set; kind=family.index_kind) do left, lctx
-        forall_in(family.index_set; kind=family.index_kind,
+    equality_ambient = family.index_set isa _BoundedSetTerm ?
+        _phase_f_ambient(family.index_set) : family.index_set
+    return forall_in_set(family.index_set; element_kind=family.index_kind) do left, lctx
+        forall_in_set(family.index_set; element_kind=family.index_kind,
                 context=lctx) do right, rctx
-            ImpliesFormula(element_equality_formula(family.index_set, left, right;
+            ImpliesFormula(element_equality_formula(equality_ambient, left, right;
                     formation_context=rctx),
                 set_extensional_equivalence_formula(
                     family_value(family, left; context=rctx),
@@ -769,9 +793,12 @@ powerset_element_equivalence_formula(left::FormalTerm, right::FormalTerm,
 function forall_in_set(body_builder::Function, set::FormalTerm,
         ambient::FormalTerm; element_kind::FormalKind=ObjectKind,
         context::FormationContext=FormationContext())
+    _check_semantic_set_domain(set)
     return forall_in(ambient; kind=element_kind, context) do x, local_context
+        member_context = FormationContext((local_context.facts...,
+            membership_formula(x, set)))
         body = applicable(body_builder, x, local_context) ?
-            body_builder(x, local_context) : body_builder(x)
+            body_builder(x, member_context) : body_builder(x)
         body isa FormalFormula || throw(ArgumentError("bounded set quantifier body must be a formula"))
         ImpliesFormula(set_membership_formula(x, set; context=local_context), body)
     end
@@ -782,12 +809,42 @@ forall_in_set(set::FormalTerm, ambient::FormalTerm, body_builder::Function;
 function exists_in_set(body_builder::Function, set::FormalTerm,
         ambient::FormalTerm; element_kind::FormalKind=ObjectKind,
         context::FormationContext=FormationContext())
+    _check_semantic_set_domain(set)
     return exists_in(ambient; kind=element_kind, context) do x, local_context
+        member_context = FormationContext((local_context.facts...,
+            membership_formula(x, set)))
         body = applicable(body_builder, x, local_context) ?
-            body_builder(x, local_context) : body_builder(x)
+            body_builder(x, member_context) : body_builder(x)
         body isa FormalFormula || throw(ArgumentError("bounded set quantifier body must be a formula"))
         AndFormula(set_membership_formula(x, set; context=local_context), body)
     end
 end
 exists_in_set(set::FormalTerm, ambient::FormalTerm, body_builder::Function;
     kwargs...) = exists_in_set(body_builder, set, ambient; kwargs...)
+
+"""Quantify using Phase F membership for bounded sets and core membership for primitive sets."""
+function forall_in_set(body_builder::Function, set::FormalTerm;
+        element_kind::FormalKind=ObjectKind,
+        context::FormationContext=FormationContext())
+    _check_semantic_set_domain(set)
+    if set isa _BoundedSetTerm
+        return forall_in_set(body_builder, set, _phase_f_ambient(set);
+            element_kind=_phase_f_element_kind(set), context)
+    end
+    return forall_in(body_builder, set; kind=element_kind, context)
+end
+forall_in_set(set::FormalTerm, body_builder::Function; kwargs...) =
+    forall_in_set(body_builder, set; kwargs...)
+
+function exists_in_set(body_builder::Function, set::FormalTerm;
+        element_kind::FormalKind=ObjectKind,
+        context::FormationContext=FormationContext())
+    _check_semantic_set_domain(set)
+    if set isa _BoundedSetTerm
+        return exists_in_set(body_builder, set, _phase_f_ambient(set);
+            element_kind=_phase_f_element_kind(set), context)
+    end
+    return exists_in(body_builder, set; kind=element_kind, context)
+end
+exists_in_set(set::FormalTerm, body_builder::Function; kwargs...) =
+    exists_in_set(body_builder, set; kwargs...)

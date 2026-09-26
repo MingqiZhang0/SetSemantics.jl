@@ -56,6 +56,8 @@ const PF = SetSemantics
     @test set_respectfulness_formula(A, X) isa ForAllInFormula
     @test comprehension_respectfulness_formula(C) isa ForAllInFormula
     @test formal_subset_formula(A, X) isa AndFormula
+    @test formal_subset_formula(A, X).right == subset_formula(A, X)
+    @test set_membership_formula(A, PX).right == subset_formula(A, X)
     @test set_extensional_equivalence_formula(A, B, X) isa ForAllInFormula
     @test proper_subset_formula(A, B, X) isa AndFormula
     @test disjoint_formula(A, B, X) isa ForAllInFormula
@@ -70,6 +72,12 @@ const PF = SetSemantics
         membership_formula(y, X)
     end
     @test q_exists isa ExistsInFormula
+    @test forall_in_set(I) do y
+        membership_formula(y, I)
+    end isa ForAllInFormula
+    @test_throws ArgumentError forall_in_set(PX) do y
+        membership_formula(y, PX)
+    end
 
     calls = Ref(0)
     comp = comprehension_set(X) do y, local_ctx
@@ -117,22 +125,32 @@ const PF = SetSemantics
     empty_family = set_family(empty_indices, X) do i, local_ctx
         empty_set(X)
     end
+    @test set_family_subset_formula(empty_family).domain == I
+    @test set_family_subset_formula(empty_family).body.antecedent isa BottomFormula
+    @test set_family_respectfulness_formula(empty_family).domain == I
     empty_union_membership = set_membership_formula(x,
         indexed_union(empty_family); context=ctx)
     empty_intersection_membership = set_membership_formula(x,
         indexed_intersection(empty_family); context=ctx)
     @test empty_union_membership isa ExistsInFormula
     @test empty_intersection_membership isa ForAllInFormula
-    @test empty_intersection_membership.domain == empty_indices
+    @test empty_intersection_membership.domain == I
+    @test empty_union_membership.domain == I
+    @test empty_union_membership.body.left isa BottomFormula
+    @test empty_intersection_membership.body.antecedent isa BottomFormula
     @test indexed_intersection(empty_family).family.ambient == X
 
     for term in (E, S, T, C, PX, U, V, D, K, Y, IU, II)
         @test is_portable(term)
         io = IOBuffer()
         PF._wformal(io, term)
-        decoded = PF._rformal(PF._reader(take!(io), ReplayLimits()))
+        bytes = take!(io)
+        decoded = PF._rformal(PF._reader(bytes, ReplayLimits()))
         @test decoded == term
         @test semantic_digest(decoded) == semantic_digest(term)
+        @test 19 <= Int(bytes[1]) <= 30
+        @test_throws Exception PF._rformal(PF._reader(bytes[1:end-1],
+            ReplayLimits()))
     end
     runtime_element = RuntimeConstantTerm(1)
     local_set = finite_set(X, runtime_element;
@@ -174,6 +192,42 @@ const PF = SetSemantics
     PF._wu32(zero_finite, 0)
     @test_throws ArgumentError PF._rformal(PF._reader(take!(zero_finite),
         ReplayLimits()))
+    for tag in (19, 23)
+        hostile = IOBuffer()
+        PF._wbyte(hostile, tag)
+        PF._wformal(hostile, x) # SetKind ambient/base required
+        PF._wkind(hostile, ObjectKind)
+        @test_throws ArgumentError PF._rformal(PF._reader(take!(hostile),
+            ReplayLimits()))
+    end
+    for tag in (24, 25, 26, 28)
+        hostile = IOBuffer()
+        PF._wbyte(hostile, tag)
+        PF._wformal(hostile, X)
+        PF._wformal(hostile, x) # SetKind left operand required
+        PF._wformal(hostile, B)
+        PF._wkind(hostile, ObjectKind)
+        @test_throws ArgumentError PF._rformal(PF._reader(take!(hostile),
+            ReplayLimits()))
+    end
+    hostile_complement = IOBuffer()
+    PF._wbyte(hostile_complement, 27)
+    PF._wformal(hostile_complement, X)
+    PF._wformal(hostile_complement, x)
+    PF._wkind(hostile_complement, ObjectKind)
+    @test_throws ArgumentError PF._rformal(PF._reader(take!(hostile_complement),
+        ReplayLimits()))
+    for tag in (29, 30)
+        hostile = IOBuffer()
+        PF._wbyte(hostile, tag)
+        PF._wformal(hostile, I)
+        PF._wkind(hostile, ObjectKind)
+        PF._wformal(hostile, X)
+        PF._wkind(hostile, ObjectKind)
+        PF._wformal(hostile, x) # SetKind family body required
+        @test_throws ArgumentError PF._rformal(PF._reader(take!(hostile),
+            ReplayLimits()))
+    end
 
     local_power = power_set(RuntimeConstantTerm(:runtime_set, SetKind))
     local_formula = membership_formula(x, local_power)
@@ -363,7 +417,57 @@ end
     @test verification_class(ambient_theorem) === KernelChecked
     @test theory_digest(replay_bundle(encode_bundle(TheoryBundle(theory6))).theory) ==
         theory_digest(theory6)
+
+    index_ambient = ParameterTerm("phase-f-law-I", SetKind)
+    empty_family = set_family(empty_set(index_ambient), X) do i
+        empty_set(X)
+    end
+    indexed_empty = indexed_union(empty_family)
+    indexed_full = indexed_intersection(empty_family)
+    empty_union_target = set_extensional_equivalence_formula(indexed_empty,
+        empty_set(X), X)
+    union_member = set_membership_formula(eigen, indexed_empty;
+        context=FormationContext(membership_formula(eigen, X)))
+    index_eigen = ParameterTerm("phase-f-index-eigen", ObjectKind)
+    union_nodes = (HypothesisNode(2), HypothesisNode(4),
+        AndElimLeftNode(2), ExistsElimNode(1, index_eigen, 3),
+        ImplicationIntroNode(union_member, 4), HypothesisNode(2),
+        FalseElimNode(6, union_member),
+        ImplicationIntroNode(BottomFormula(), 7), AndIntroNode(5, 8),
+        ForAllIntroNode(empty_union_target, eigen, 9))
+    union_proof = ProofCertificate(union_nodes, 10)
+    @test proof_accepted(check_certificate(union_proof;
+        goal=empty_union_target))
+    theory7, empty_union_theorem = declare_theorem_schema(theory6,
+        "phase-f-indexed-union-empty", "Empty indexed union",
+        (SchemaParameter("phase-f-law-X", SetKind),
+            SchemaParameter("phase-f-law-I", SetKind)),
+        empty_union_target, (), union_proof)
+    @test verification_class(empty_union_theorem) === KernelChecked
+
+    empty_intersection_target = set_extensional_equivalence_formula(indexed_full,
+        X, X)
+    intersection_member = set_membership_formula(eigen, indexed_full;
+        context=FormationContext(membership_formula(eigen, X)))
+    member_x = membership_formula(eigen, X)
+    intersection_nodes = (HypothesisNode(1),
+        ImplicationIntroNode(intersection_member, 1), HypothesisNode(4),
+        ImplicationIntroNode(BottomFormula(), 3),
+        ForAllIntroNode(intersection_member, index_eigen, 4),
+        ImplicationIntroNode(member_x, 5), AndIntroNode(2, 6),
+        ForAllIntroNode(empty_intersection_target, eigen, 7))
+    intersection_proof = ProofCertificate(intersection_nodes, 8)
+    @test proof_accepted(check_certificate(intersection_proof;
+        goal=empty_intersection_target))
+    theory8, empty_intersection_theorem = declare_theorem_schema(theory7,
+        "phase-f-indexed-intersection-empty", "Empty indexed intersection",
+        (SchemaParameter("phase-f-law-X", SetKind),
+            SchemaParameter("phase-f-law-I", SetKind)),
+        empty_intersection_target, (), intersection_proof)
+    @test verification_class(empty_intersection_theorem) === KernelChecked
+    @test theory_digest(replay_bundle(encode_bundle(TheoryBundle(theory8))).theory) ==
+        theory_digest(theory8)
     if haskey(ENV, "PHASE_F_BUNDLE_PATH")
-        write(ENV["PHASE_F_BUNDLE_PATH"], encode_bundle(TheoryBundle(theory6)))
+        write(ENV["PHASE_F_BUNDLE_PATH"], encode_bundle(TheoryBundle(theory8)))
     end
 end
