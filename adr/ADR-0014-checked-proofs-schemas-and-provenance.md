@@ -1,0 +1,9 @@
+# ADR-0014: Checked proofs, schemas, and provenance
+
+Status: accepted for Phase D.
+
+`CheckedProofArtifact` binds a target formula, exact checking theory digest, foundation, ordered explicit premise references, proof certificate, and domain-separated artifact digest. Its construction resolves each premise in that theory ancestry, builds a `ProofContext` containing exactly those formulas, and reruns the closed A–C kernel. Accepted premise categories are top-level axioms, admitted theorems, and admission assumptions. A conjecture, raw formula, runtime judgment, or unadmitted declaration cannot become a premise through dispatch. Proof order is retained because hypothesis indexes depend on it. No inference node was added to the kernel.
+
+An intrinsic `Theorem` identity contains its canonical closed statement and actual statement references. Its checked proof is admission evidence, so sibling admissions of the same theorem may have different proof and theory digests. A `TheoremSchema` has an explicit ordered list of rigid `SchemaParameter`s. Its parameterized statement and certificate are checked by the same kernel. Instantiation substitutes closed, portable, kind-compatible terms, resolves their admitted symbols, specializes the certificate, and checks it again before admitting the resulting theorem. Schemas add no higher-order inference rule.
+
+`explain(theory, declaration)` requires the exact theory snapshot because one intrinsic declaration may have multiple admissions. It traces statement references, explicit proof premises, and obligations of referenced mathematical declarations. It distinguishes top-level axioms from admission assumptions and records proofs used for obligations. Results are immutable and deterministically ordered. `consistency_status` reports `KnownInconsistent` for an admitted bottom axiom or bottom theorem; otherwise it reports `NoKnownContradiction`, never a claim of consistency.

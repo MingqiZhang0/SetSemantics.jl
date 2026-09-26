@@ -25,6 +25,13 @@ include("theory/research_declarations.jl")
 include("proof/contexts.jl")
 include("proof/certificates.jl")
 include("proof/kernel.jl")
+include("proof/artifacts.jl")
+include("theory/mathematical_declarations.jl")
+include("proof/theorem_admission.jl")
+include("proof/schemas.jl")
+include("theory/provenance.jl")
+include("portable/codec.jl")
+include("portable/bundle.jl")
 
 export Judgment, JudgmentOutcome, EvidenceBasis, Affirmed, Denied, Unknown,
        NotApplicable, Established, AssumptionDependent, assume, is_affirmed,
@@ -84,5 +91,23 @@ export VerificationClass, AdmissionChecked, KernelChecked, DefinitionChecked, As
        UnknownDeclarationReferenceError
 export Definition, Axiom, Conjecture, define_object, declare_axiom,
        declare_conjecture, definition_body, statement
+export CheckedProofArtifact, checked_proof, proof_artifact_digest,
+       TopLevelAxiomPremise, TheoremPremise, AdmissionAssumptionRef,
+       AdmissionAssumptionPremise
+export SetDeclaration, MapDeclaration, RelationDeclaration, set_candidate,
+       map_candidate, relation_candidate, element_kind, required_obligations,
+       AssumedObligation, ProvenObligation, assume_obligation, prove_obligation,
+       admit_mathematical, declare_set, declare_map, declare_relation,
+       admission_assumption_refs
+export Theorem, declare_theorem, prove_theorem
+export SchemaParameter, TheoremSchema, declare_theorem_schema, instantiate_schema
+export ProvenanceReport, explain, statement_dependencies,
+       definition_dependencies, theorem_dependencies, axiom_dependencies,
+       admission_assumption_dependencies, assumption_dependencies,
+       proof_dependencies, ConsistencyStatus, NoKnownContradiction,
+       KnownInconsistent, consistency_status
+export ReplayLimits, PortableArtifactParseError, PortableArtifactLimitError,
+       PortableArtifactVersionError, DigestMismatchError, ReplayVerificationError,
+       TheoryBundle, PORTABLE_FORMAT_VERSION, encode_bundle, replay_bundle
 
 end # module SetSemantics

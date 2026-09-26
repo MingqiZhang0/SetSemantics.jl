@@ -178,20 +178,27 @@ struct AdmissionArtifact
     verification::VerificationClass
     evidence_digest::SemanticDigest
     digest::SemanticDigest
+    evidence::Any
 
     function AdmissionArtifact(declaration::DeclarationRef,
             parent_theory_digest::SemanticDigest, verification::VerificationClass,
             evidence_digest::SemanticDigest, digest::SemanticDigest,
-            seal::_AdmissionArtifactSeal)
+            seal::_AdmissionArtifactSeal, evidence=nothing)
         seal === _ADMISSION_ARTIFACT_SEAL || throw(ArgumentError("invalid admission seal"))
-        verification in (AdmissionChecked, DefinitionChecked, Assumed, Unverified) ||
+        verification in (AdmissionChecked, KernelChecked, DefinitionChecked, Assumed, Unverified) ||
             throw(ArgumentError("unsupported admission class"))
+        verification === KernelChecked && !_kernel_admission_evidence(evidence,
+            parent_theory_digest, evidence_digest) &&
+            throw(ArgumentError("KernelChecked admission requires checked proof evidence"))
         digest == _admission_digest(declaration, parent_theory_digest,
             verification, evidence_digest) ||
             throw(ArgumentError("invalid admission digest"))
-        return new(declaration, parent_theory_digest, verification, evidence_digest, digest)
+        return new(declaration, parent_theory_digest, verification, evidence_digest, digest,
+            evidence)
     end
 end
+
+_kernel_admission_evidence(::Any, ::SemanticDigest, ::SemanticDigest) = false
 
 _admission_digest(declaration::DeclarationRef, parent::SemanticDigest,
         verification::VerificationClass, evidence::SemanticDigest) =
@@ -277,7 +284,7 @@ struct TheorySnapshot
                 throw(ArgumentError("declaration foundation mismatch"))
             _declaration_digest(declaration) == semantic_digest(declaration) ||
                 throw(ArgumentError("invalid declaration digest"))
-            _validate_declaration_parent(parent, declaration)
+            _validate_entry_parent(parent, entry)
             _admission_matches(declaration, entry.admission) ||
                 throw(ArgumentError("invalid admission evidence"))
             entry.digest == _entry_digest(declaration, entry.admission) ||
@@ -290,6 +297,13 @@ struct TheorySnapshot
 end
 
 _validate_declaration_parent(::TheorySnapshot, ::ObjectDeclaration) = nothing
+function _validate_entry_parent(parent::TheorySnapshot, entry::TheoryEntry)
+    _validate_declaration_parent(parent, entry.declaration)
+    _validate_admission_parent(parent, entry.declaration, entry.admission)
+    return nothing
+end
+_validate_admission_parent(::TheorySnapshot, ::AbstractDeclaration,
+    ::AdmissionArtifact) = nothing
 
 """Raised when a semantic key is already present in a theory lineage."""
 struct DuplicateSemanticKeyError <: Exception
@@ -528,31 +542,42 @@ formal_symbol(declaration::ObjectDeclaration) =
     DeclaredConstantTerm(declaration.semantic_id, ObjectKind)
 
 function _validate_snapshot(theory::TheorySnapshot)
-    theory.profile === _SEMANTIC_SET_CORE || return false
-    expected = if theory.parent === nothing
-        theory.added === nothing || return false
-        _theory_digest(theory.profile, nothing, nothing)
-    else
-        _validate_snapshot(theory.parent::TheorySnapshot) || return false
-        theory.added isa TheoryEntry || return false
-        entry = theory.added::TheoryEntry
+    chain = TheorySnapshot[]
+    cursor = theory
+    while true
+        cursor.profile === _SEMANTIC_SET_CORE || return false
+        push!(chain, cursor)
+        cursor.parent === nothing && break
+        cursor = cursor.parent::TheorySnapshot
+    end
+    root = pop!(chain)
+    root.added === nothing || return false
+    root.digest == _theory_digest(root.profile, nothing, nothing) || return false
+    keys = Set{String}()
+    while !isempty(chain)
+        snapshot = pop!(chain)
+        parent = snapshot.parent::TheorySnapshot
+        entry = snapshot.added
+        entry isa TheoryEntry || return false
         declaration = entry.declaration
-        is_portable(declaration) || return false
-        _contains_semantic_key(theory.parent::TheorySnapshot, semantic_key(declaration)) &&
-            return false
-        entry.admission.parent_theory_digest == theory.parent.digest || return false
-        _declaration_foundation(declaration) == theory.profile.digest || return false
-        _declaration_digest(declaration) == semantic_digest(declaration) || return false
         try
-            _validate_declaration_parent(theory.parent::TheorySnapshot, declaration)
+            key = semantic_key(declaration)
+            key in keys && return false
+            push!(keys, key)
+            is_portable(declaration) || return false
+            entry.admission.parent_theory_digest == parent.digest || return false
+            _declaration_foundation(declaration) == snapshot.profile.digest || return false
+            _declaration_digest(declaration) == semantic_digest(declaration) || return false
+            _validate_entry_parent(parent, entry)
+            _admission_matches(declaration, entry.admission) || return false
+            entry.digest == _entry_digest(declaration, entry.admission) || return false
+            snapshot.digest == _theory_digest(snapshot.profile, parent.digest,
+                entry.digest) || return false
         catch
             return false
         end
-        _admission_matches(declaration, entry.admission) || return false
-        entry.digest == _entry_digest(declaration, entry.admission) || return false
-        _theory_digest(theory.profile, theory.parent.digest, entry.digest)
     end
-    return theory.digest == expected
+    return true
 end
 
 

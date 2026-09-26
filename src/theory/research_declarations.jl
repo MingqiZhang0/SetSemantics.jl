@@ -112,12 +112,21 @@ end
 function _check_research_symbols!(theory::TheorySnapshot, node::_FormalIRNode)
     if node isa DeclaredConstantTerm
         found = lookup(theory, node.semantic_id)
-        found isa Union{ObjectDeclaration,Definition} || throw(ArgumentError(
+        found isa Union{ObjectDeclaration,Definition,SetDeclaration} || throw(ArgumentError(
             "unknown or non-term declaration reference"))
-        formal_kind(node) === ObjectKind || throw(ArgumentError(
-            "declared constant kind does not match admitted object"))
-    elseif node isa FormalMapSymbol || node isa FormalRelationSymbol
-        throw(ArgumentError("unadmitted map or relation symbol"))
+        expected_kind = found isa SetDeclaration ? SetKind : ObjectKind
+        formal_kind(node) === expected_kind || throw(ArgumentError(
+            "declared constant kind does not match admitted declaration"))
+    elseif node isa FormalMapSymbol
+        found = lookup(theory, node.semantic_id)
+        found isa MapDeclaration || throw(ArgumentError("unadmitted map symbol"))
+        semantic_digest(node) == semantic_digest(formal_symbol(found)) ||
+            throw(ArgumentError("map symbol does not match its admission"))
+    elseif node isa FormalRelationSymbol
+        found = lookup(theory, node.semantic_id)
+        found isa RelationDeclaration || throw(ArgumentError("unadmitted relation symbol"))
+        semantic_digest(node) == semantic_digest(formal_symbol(found)) ||
+            throw(ArgumentError("relation symbol does not match its admission"))
     elseif node isa ParameterTerm
         throw(ArgumentError("undeclared formal parameter"))
     end

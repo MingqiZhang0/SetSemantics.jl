@@ -70,7 +70,7 @@ Reference constructors `SetSemantics.Relation`, `SetSemantics.Map`, and
 `SetSemantics.PartialMap` are qualified to avoid collision-prone names in
 `using SetSemantics`. Julia 1.13 or newer is required.
 
-## Phase D identity foundation
+## Formal reasoning and Phase D theory admission
 
 The initial Phase D layer separates formal syntax identity from theory
 admission. `semantic_digest` uses a deterministic, domain-separated SHA-256
@@ -95,9 +95,40 @@ theory, x_declaration = declare_object(root, "example.x", "x")
 x = formal_symbol(x_declaration)
 ```
 
-This registers an uninterpreted `ObjectKind` symbol in the theory. A
-`FormalMapSymbol`, `FormalRelationSymbol`, or raw `SetKind` term remains
-portable syntax only; it is not an admitted mathematical map, relation, or set.
-Set/map/relation obligations, axioms, conjectures, checked theorems, and
-portable proof replay are not implemented in this Phase D slice. The package
-does not claim to be a complete ZFC proof assistant.
+This registers an uninterpreted `ObjectKind` symbol in the theory. Primitive
+set, map, and relation declarations require explicit formal obligation
+evidence before admission. Construct a candidate, inspect its package-generated
+obligations, then supply `AssumedObligation` or `ProvenObligation` items in
+canonical order:
+
+```julia
+root = TheorySnapshot()
+candidate = set_candidate(root, "example.S", "S", ObjectKind)
+evidence = Tuple(assume_obligation(root, candidate, label)
+    for (label, _) in required_obligations(candidate))
+theory, set_declaration = admit_mathematical(root, candidate, evidence)
+```
+
+An assumption is recorded as formal admission provenance. A proven obligation
+must carry a proof checked by the closed natural-deduction kernel against the
+exact parent theory. `checked_proof` accepts only explicit references to
+admitted axioms, theorems, or admission assumptions. `declare_theorem` admits
+a closed statement only with such an artifact. `declare_theorem_schema` checks
+an explicit rigid-parameter schema; `instantiate_schema` specializes and
+rechecks its certificate. `explain(theory, declaration)` reports transitive
+statement, proof, and admission provenance under the supplied exact snapshot.
+
+`TheoryBundle`, `encode_bundle`, and `replay_bundle` provide a versioned,
+non-executable binary artifact. Replay parses with finite resource limits,
+rebuilds every admission, reruns the kernel, checks every claimed digest, and
+rejects noncanonical bytes. A fresh Julia process can replay the bundle without
+an in-memory registry. The declaration digest is a domain-separated derivative
+of its intrinsic semantic ID; the admission and snapshot digests separately
+bind evidence and exact history. `consistency_status` reports only
+`NoKnownContradiction` or `KnownInconsistent`.
+
+Raw portable formal syntax remains distinct from admission. Runtime
+`Judgment`, membership, subset, relation, and map providers do not become
+formal proof evidence. The package does not claim to be a complete ZFC proof
+assistant. Runtime evidence promotion and later set-calculus and tactic phases
+remain deferred.
