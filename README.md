@@ -141,6 +141,14 @@ remain deferred.
 
 ## Phase E runtime ↔ formal bridge
 
+Runtime realization requires the full formal signature admitted in the exact
+theory snapshot. A valid semantic ID with altered kind or map/relation
+endpoints is rejected before runtime provider use. Bindings, observations,
+interpreted support, and comparisons are created through their validated
+bridge APIs; their raw field constructors are unavailable. `RuntimeHandle`
+remains directly constructible. Runtime observations are diagnostic evidence,
+never formal proofs.
+
 Phase E connects the two worlds explicitly without collapsing them. A
 `RuntimeInterpretation` is an immutable, session-local assignment of runtime
 Julia objects to admitted formal denotations within one exact

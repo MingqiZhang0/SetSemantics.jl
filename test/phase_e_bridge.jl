@@ -202,6 +202,8 @@ end
     branch_interpretation = RuntimeInterpretation(branch)
     @test_throws RuntimeBindingTheoryError assume_set_binding(
         branch_interpretation, declaration_ref(world.X_decl), world.X_rt)
+    @test_throws RuntimeBindingTheoryError realize_term(branch_interpretation,
+        world.X_sym)
     early, _ = declare_set(world.root, "bridge.early", "early", ObjectKind,
         _bridge_assume_all(world.root, set_candidate(world.root, "bridge.early",
             "early", ObjectKind)))
@@ -661,4 +663,96 @@ end
     @test (@inferred theory_digest(i)) == theory_digest(world.theory)
     comparison = compare(interpret_theorem(i, world.T_decl), observe(i, world.p))
     @test (@inferred comparison_status(comparison)) === Agreement
+end
+
+@testset "Phase E exact formal signature sealing" begin
+    world = _BRIDGE
+    i = _bridge_good_interpretation()
+    @test realize_term(i, world.a_sym) == 1
+    @test realize_term(i, world.X_sym) === world.X_rt
+    @test realize_term(i, world.f_sym) === _BRIDGE_F_RT
+    @test realize_term(i, world.R_sym) === _BRIDGE_R_RT
+
+    forged_set = DeclaredConstantTerm(semantic_id(world.X_decl), ObjectKind)
+    forged_object = DeclaredConstantTerm(semantic_id(world.a_decl), SetKind)
+    for symbol in (forged_set, forged_object)
+        @test_throws RuntimeBindingTheoryError realize_term(i, symbol)
+    end
+    @test_throws RuntimeBindingTheoryError observe(i,
+        MembershipFormula(world.a_sym, forged_object))
+
+    f = world.f_sym
+    forged_maps = (
+        FormalMapSymbol(f.semantic_id, world.Y_sym, f.actual_domain,
+            f.target_set, f.argument_kind, f.result_kind),
+        FormalMapSymbol(f.semantic_id, f.source_set, world.Y_sym,
+            f.target_set, f.argument_kind, f.result_kind),
+        FormalMapSymbol(f.semantic_id, f.source_set, f.actual_domain,
+            world.X_sym, f.argument_kind, f.result_kind),
+        FormalMapSymbol(f.semantic_id, f.source_set, f.actual_domain,
+            f.target_set, SetKind, f.result_kind),
+        FormalMapSymbol(f.semantic_id, f.source_set, f.actual_domain,
+            f.target_set, f.argument_kind, SetKind),
+    )
+    for symbol in forged_maps
+        @test_throws RuntimeBindingTheoryError realize_term(i, symbol)
+    end
+    forged_application = apply_term(first(forged_maps), world.a_sym;
+        context=FormationContext(membership_formula(world.a_sym,
+            first(forged_maps).actual_domain)))
+    @test_throws RuntimeBindingTheoryError realize_term(i, forged_application)
+
+    R = world.R_sym
+    forged_relations = (
+        FormalRelationSymbol(R.semantic_id, world.Y_sym, R.right_set,
+            R.left_kind, R.right_kind),
+        FormalRelationSymbol(R.semantic_id, R.left_set, world.Y_sym,
+            R.left_kind, R.right_kind),
+        FormalRelationSymbol(R.semantic_id, R.left_set, R.right_set,
+            SetKind, R.right_kind),
+        FormalRelationSymbol(R.semantic_id, R.left_set, R.right_set,
+            R.left_kind, SetKind),
+    )
+    for symbol in forged_relations
+        @test_throws RuntimeBindingTheoryError realize_term(i, symbol)
+    end
+    forged_relation_atom = relation_formula(first(forged_relations),
+        world.a_sym, world.a_sym; formation_context=FormationContext(
+            membership_formula(world.a_sym, world.Y_sym),
+            membership_formula(world.a_sym, world.X_sym)))
+    @test_throws RuntimeBindingTheoryError observe(i, forged_relation_atom)
+
+    @test_throws RuntimeBindingTheoryError realize_term(i,
+        DeclaredConstantTerm("ghost.object", ObjectKind))
+    @test_throws RuntimeBindingTheoryError realize_term(i,
+        DeclaredConstantTerm("ghost.set", SetKind))
+    @test_throws RuntimeBindingTheoryError realize_term(i,
+        FormalMapSymbol("ghost.map", world.X_sym, world.X_sym, world.Y_sym))
+    @test_throws RuntimeBindingTheoryError realize_term(i,
+        FormalRelationSymbol("ghost.relation", world.X_sym, world.X_sym))
+    @test realize_term(i, RuntimeConstantTerm(7)) == 7
+    @test realize_term(i, ParameterTerm("p", ObjectKind); parameters=(p=9,)) == 9
+    @test realize_term(i, BoundVariableTerm(0, ObjectKind); bound=(11,)) == 11
+end
+
+@testset "Phase E bridge constructor sealing" begin
+    world = _BRIDGE
+    i = _bridge_good_interpretation()
+    binding = runtime_binding(i, world.X_decl)
+    observation = observe(i, world.p)
+    support = interpret_theorem(i, world.T_decl)
+    comparison = compare(support, observation)
+    @test !applicable(RuntimeBinding, formal_ref(binding),
+        binding_category(binding), runtime_handle(binding))
+    @test !applicable(RuntimeInterpretation, world.theory, bindings(i), i.identity)
+    @test !applicable(RuntimeObservation, world.p, judgment(observation), i,
+        observation_bindings(observation), observation_operation(observation))
+    @test !applicable(InterpretedFormalSupport, formal_ref(support),
+        statement(support), formal_judgment(support), judgment(support),
+        world.theory, i, support_bindings(support), support.formal_axioms,
+        support.formal_admission_assumptions)
+    @test !applicable(BridgeComparison, support, observation,
+        comparison_status(comparison), comparison.detail)
+    @test RuntimeHandle(1) isa RuntimeHandle
+    @test !(:_BRIDGE_ARTIFACT_SEAL in names(SetSemantics))
 end

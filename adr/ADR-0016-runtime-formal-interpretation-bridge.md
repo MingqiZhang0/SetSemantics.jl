@@ -81,6 +81,20 @@ identity, or portable proof identity. Two interpretations of one theory may
 disagree while the theory digest is unchanged, and `encode_bundle` bytes are
 unaffected by the existence of any interpretation.
 
+Runtime realization checks each declared constant, map symbol, and relation
+symbol against the complete canonical formal signature of its admitted
+declaration in the interpretation's exact theory ancestry before consulting a
+runtime binding. A matching semantic ID alone is insufficient. Unknown,
+foreign-branch, and signature-spoofed symbols are rejected as configuration
+errors. `RuntimeConstantTerm` remains session-local and needs no declaration.
+
+The trusted construction surface for semantic bridge artifacts is
+`RuntimeInterpretation(theory)`, `assume_*_binding`, `observe`,
+`interpret_theorem`, and `compare`. Their raw field constructors are sealed by
+package-private capabilities. `RuntimeHandle(value)` remains an ordinary
+session-local handle. Constructor sealing gives observations and comparisons
+their diagnostic provenance; it never makes an observation formal proof.
+
 ## Consequences
 
 Runtime evidence and formal proof can be observed, explained, and compared in

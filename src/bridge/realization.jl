@@ -47,20 +47,48 @@ end
 
 function _realize(interpretation::RuntimeInterpretation, term::DeclaredConstantTerm,
         env, bound, used)
-    return runtime_value(runtime_handle(_binding_for(interpretation,
-        term.semantic_id, used)))
+    return runtime_value(runtime_handle(_binding_for_symbol(interpretation, term, used)))
 end
 
 function _realize(interpretation::RuntimeInterpretation, term::FormalMapSymbol,
         env, bound, used)
-    return runtime_value(runtime_handle(_binding_for(interpretation,
-        term.semantic_id, used)))
+    return runtime_value(runtime_handle(_binding_for_symbol(interpretation, term, used)))
 end
 
 function _realize(interpretation::RuntimeInterpretation, term::FormalRelationSymbol,
         env, bound, used)
-    return runtime_value(runtime_handle(_binding_for(interpretation,
-        term.semantic_id, used)))
+    return runtime_value(runtime_handle(_binding_for_symbol(interpretation, term, used)))
+end
+
+function _binding_for_symbol(interpretation::RuntimeInterpretation,
+        symbol::Union{DeclaredConstantTerm,FormalMapSymbol,FormalRelationSymbol}, used)
+    declaration = _resolve_denotation(interpretation, symbol.semantic_id)
+    category, canonical = if symbol isa DeclaredConstantTerm
+        if declaration isa SetDeclaration
+            SetBinding, formal_symbol(declaration)
+        elseif declaration isa Union{ObjectDeclaration,Definition}
+            ObjectBinding, formal_symbol(declaration)
+        else
+            throw(RuntimeBindingTheoryError(symbol.semantic_id,
+                theory_digest(interpretation.theory)))
+        end
+    elseif symbol isa FormalMapSymbol && declaration isa MapDeclaration
+        MapBinding, formal_symbol(interpretation.theory, declaration)
+    elseif symbol isa FormalRelationSymbol && declaration isa RelationDeclaration
+        RelationBinding, formal_symbol(interpretation.theory, declaration)
+    else
+        throw(RuntimeBindingTheoryError(symbol.semantic_id,
+            theory_digest(interpretation.theory)))
+    end
+    semantic_digest(symbol) == semantic_digest(canonical) ||
+        throw(RuntimeBindingTheoryError(symbol.semantic_id,
+            theory_digest(interpretation.theory)))
+    binding = _find_binding(interpretation, declaration_ref(declaration))
+    binding === nothing && throw(MissingRuntimeBindingError(symbol.semantic_id))
+    binding.category === category || throw(RuntimeBindingKindError(
+        category, symbol.semantic_id, declaration))
+    used !== nothing && push!(used, binding)
+    return binding
 end
 
 function _realize(interpretation::RuntimeInterpretation, term::MapApplicationTerm,

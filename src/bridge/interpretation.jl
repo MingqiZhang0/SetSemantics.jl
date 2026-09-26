@@ -55,6 +55,12 @@ end
 
 mutable struct _RuntimeHandleIdentity end
 
+# A package-owned capability for constructing validated bridge artifacts.
+mutable struct _BridgeArtifactSeal end
+const _BRIDGE_ARTIFACT_SEAL = _BridgeArtifactSeal()
+_require_bridge_seal(seal::_BridgeArtifactSeal) =
+    seal === _BRIDGE_ARTIFACT_SEAL || throw(ArgumentError("invalid bridge artifact seal"))
+
 """
     RuntimeHandle(value)
 
@@ -90,6 +96,13 @@ struct RuntimeBinding
     reference::DeclarationRef
     category::RuntimeBindingCategory
     handle::RuntimeHandle
+
+    function RuntimeBinding(reference::DeclarationRef,
+            category::RuntimeBindingCategory, handle::RuntimeHandle,
+            seal::_BridgeArtifactSeal)
+        _require_bridge_seal(seal)
+        return new(reference, category, handle)
+    end
 end
 
 """Return the formal declaration reference a binding interprets."""
@@ -121,10 +134,18 @@ struct RuntimeInterpretation
     theory::TheorySnapshot
     bindings::Tuple{Vararg{RuntimeBinding}}
     identity::_RuntimeInterpretationIdentity
+
+    function RuntimeInterpretation(theory::TheorySnapshot,
+            bindings::Tuple{Vararg{RuntimeBinding}},
+            identity::_RuntimeInterpretationIdentity, seal::_BridgeArtifactSeal)
+        _require_bridge_seal(seal)
+        return new(theory, bindings, identity)
+    end
 end
 
 function RuntimeInterpretation(theory::TheorySnapshot)
-    return RuntimeInterpretation(theory, (), _RuntimeInterpretationIdentity())
+    return RuntimeInterpretation(theory, (), _RuntimeInterpretationIdentity(),
+        _BRIDGE_ARTIFACT_SEAL)
 end
 
 """Return the exact theory snapshot an interpretation is bound to."""
@@ -214,9 +235,10 @@ function assume_binding(interpretation::RuntimeInterpretation,
         throw(RuntimeBindingConflictError(reference.semantic_id,
             "the formal denotation is already bound in this interpretation"))
     handle = value isa RuntimeHandle ? value : RuntimeHandle(value)
-    binding = RuntimeBinding(reference, category, handle)
+    binding = RuntimeBinding(reference, category, handle, _BRIDGE_ARTIFACT_SEAL)
     extended = RuntimeInterpretation(interpretation.theory,
-        (interpretation.bindings..., binding), _RuntimeInterpretationIdentity())
+        (interpretation.bindings..., binding), _RuntimeInterpretationIdentity(),
+        _BRIDGE_ARTIFACT_SEAL)
     return extended, binding
 end
 
@@ -271,6 +293,12 @@ mathematically realizes the formal declaration. Object and set bindings have no
 structural check and yield `NotApplicable`.
 """
 function check_binding(interpretation::RuntimeInterpretation, binding::RuntimeBinding)
+    stored = _find_binding(interpretation, binding.reference)
+    (stored === binding || (stored !== nothing &&
+        stored.category === binding.category &&
+        stored.handle.identity === binding.handle.identity)) ||
+        throw(RuntimeBindingConflictError(binding.reference.semantic_id,
+            "binding does not belong to this interpretation"))
     if binding.category === ObjectBinding || binding.category === SetBinding
         return Judgment(NotApplicable; provenance=
             "no structural binding check exists for this binding category")

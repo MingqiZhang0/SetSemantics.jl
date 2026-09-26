@@ -59,6 +59,17 @@ struct InterpretedFormalSupport
     bindings::Tuple{Vararg{RuntimeBinding}}
     formal_axioms::Tuple
     formal_admission_assumptions::Tuple
+
+    function InterpretedFormalSupport(reference::DeclarationRef,
+            statement::FormalFormula, formal_judgment::Judgment,
+            judgment::Judgment, theory::TheorySnapshot,
+            interpretation::RuntimeInterpretation,
+            bindings::Tuple{Vararg{RuntimeBinding}}, formal_axioms::Tuple,
+            formal_admission_assumptions::Tuple, seal::_BridgeArtifactSeal)
+        _require_bridge_seal(seal)
+        return new(reference, statement, formal_judgment, judgment, theory,
+            interpretation, bindings, formal_axioms, formal_admission_assumptions)
+    end
 end
 
 """Return the formal declaration reference an interpreted support reads."""
@@ -106,7 +117,7 @@ function interpret_theorem(interpretation::RuntimeInterpretation,
         "formal support for $(declaration.semantic_id) read through session-local runtime interpretation assumptions")
     return InterpretedFormalSupport(declaration_ref(declaration), proposition,
         formal, interpreted, theory, interpretation, Tuple(used),
-        report.axioms, report.admission_assumptions)
+        report.axioms, report.admission_assumptions, _BRIDGE_ARTIFACT_SEAL)
 end
 
 interpret_theorem(interpretation::RuntimeInterpretation, reference::DeclarationRef) =

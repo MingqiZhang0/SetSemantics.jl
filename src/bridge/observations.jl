@@ -18,6 +18,14 @@ struct RuntimeObservation
     interpretation::RuntimeInterpretation
     bindings::Tuple{Vararg{RuntimeBinding}}
     operation::Symbol
+
+    function RuntimeObservation(formula::FormalFormula, judgment::Judgment,
+            interpretation::RuntimeInterpretation,
+            bindings::Tuple{Vararg{RuntimeBinding}}, operation::Symbol,
+            seal::_BridgeArtifactSeal)
+        _require_bridge_seal(seal)
+        return new(formula, judgment, interpretation, bindings, operation)
+    end
 end
 
 """Return the formal proposition a runtime observation evaluated."""
@@ -105,7 +113,7 @@ function observe(interpretation::RuntimeInterpretation, formula::FormalFormula;
     result, operation = _observe_formula(interpretation, formula,
         _parameter_env(parameters), Tuple(bound), used)
     return RuntimeObservation(formula, result, interpretation,
-        Tuple(used), operation)
+        Tuple(used), operation, _BRIDGE_ARTIFACT_SEAL)
 end
 
 """
