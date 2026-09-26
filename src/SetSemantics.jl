@@ -33,6 +33,8 @@ include("theory/provenance.jl")
 include("portable/codec.jl")
 include("portable/bundle.jl")
 
+include("bridge/interpretation.jl")
+
 export Judgment, JudgmentOutcome, EvidenceBasis, Affirmed, Denied, Unknown,
        NotApplicable, Established, AssumptionDependent, assume, is_affirmed,
        is_denied, is_unknown, is_not_applicable, is_established,
@@ -109,5 +111,14 @@ export ProvenanceReport, explain, statement_dependencies,
 export ReplayLimits, PortableArtifactParseError, PortableArtifactLimitError,
        PortableArtifactVersionError, DigestMismatchError, ReplayVerificationError,
        TheoryBundle, PORTABLE_FORMAT_VERSION, encode_bundle, replay_bundle
+export RuntimeInterpretation, RuntimeHandle, RuntimeBinding,
+       RuntimeBindingCategory, ObjectBinding, SetBinding, MapBinding,
+       RelationBinding, MissingRuntimeBindingError, RuntimeBindingKindError,
+       RuntimeBindingTheoryError, RuntimeBindingConflictError,
+       RuntimeEvaluationError, interpretation_theory, bindings, assume_binding,
+       assume_object_binding, assume_set_binding, assume_map_binding,
+       assume_relation_binding, checked_map_binding, checked_relation_binding,
+       check_binding, runtime_binding, runtime_handle, runtime_value,
+       formal_ref, binding_category
 
 end # module SetSemantics
