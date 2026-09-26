@@ -8,6 +8,44 @@ restriction, lazy image/preimage descriptors, indexed families, quotient
 classes, and a private operation-descent experiment. It has no non-stdlib
 runtime dependencies.
 
+## Phase F formal set calculus
+
+Phase F adds ambient-scoped formal set syntax. These constructors build
+portable mathematical expressions; they do not enumerate mathematical sets.
+The examples assume `X`, `A`, `B`, and `I` are `SetKind` formal terms, `a` is
+an `ObjectKind` term, and `ctx` contains the formation fact `a ∈ X`.
+
+```julia
+E = empty_set(X)
+S = singleton_set(X, a; context=ctx)
+U = union_set(X, A, B)
+
+C = comprehension_set(X) do x, local_ctx
+    membership_formula(x, A)
+end
+
+PX = power_set(X)
+
+F = set_family(I, X) do i, local_ctx
+    empty_set(X)
+end
+IU = indexed_union(F)
+II = indexed_intersection(F)
+
+x = ParameterTerm("example-x", ObjectKind)
+x_context = FormationContext(membership_formula(x, X))
+set_membership_formula(x, IU; context=x_context) # ExistsInFormula
+```
+
+`set_membership_formula` gives Phase F semantic membership. The older
+`membership_formula` and `subset_formula` remain atomic. `PowerSet` is formal
+and never materialized. Indexed union and intersection elaborate to bounded
+existential and universal formulas without iterating indices, even for
+infinite index sets. FiniteSet entry count is not mathematical cardinality;
+entry order and duplicates remain syntax. Runtime judgments remain evidence,
+distinct from kernel-checked proofs. Set extensional equivalence is expressed
+with `set_extensional_equivalence_formula`, never Julia equality.
+
 ## Semantic contracts
 
 - `Judgment` separates outcome (`Affirmed`, `Denied`, `Unknown`, or

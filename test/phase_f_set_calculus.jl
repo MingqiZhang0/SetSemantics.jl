@@ -1,0 +1,362 @@
+using Test
+using SetSemantics
+const PF = SetSemantics
+
+@testset "Phase F bounded formal set calculus" begin
+    X = ParameterTerm("phase-f-X", SetKind)
+    I = ParameterTerm("phase-f-I", SetKind)
+    A = ParameterTerm("phase-f-A", SetKind)
+    B = ParameterTerm("phase-f-B", SetKind)
+    x = ParameterTerm("phase-f-x", ObjectKind)
+    a = ParameterTerm("phase-f-a", ObjectKind)
+    ctx = FormationContext(membership_formula(x, X), membership_formula(a, X))
+
+    E = empty_set(X)
+    @test (@inferred formal_kind(E)) === SetKind
+    @test (@inferred portability(E)) === Portable
+    @test (@inferred empty_set(X)) isa EmptySetTerm
+    S = singleton_set(X, a; context=ctx)
+    T = finite_set(X, a, a; context=ctx)
+    C = comprehension_set(X) do y, local_ctx
+        membership_formula(y, X)
+    end
+    PX = power_set(X)
+    U = union_set(X, A, B)
+    V = intersection_set(X, A, B)
+    D = difference_set(X, A, B)
+    K = complement_set(X, A)
+    Y = symmetric_difference_set(X, A, B)
+
+    @test all(formal_kind(term) === SetKind for term in
+        (E, S, T, C, PX, U, V, D, K, Y))
+    @test set_membership_formula(x, E; context=ctx) isa BottomFormula
+    @test set_membership_formula(x, S; context=ctx) isa ElementEqualityFormula
+    @test set_membership_formula(x, T; context=ctx) isa OrFormula
+    @test set_membership_formula(x, C; context=ctx) == membership_formula(x, X)
+    @test_throws ArgumentError set_membership_formula(x, PX)
+    @test set_membership_formula(A, PX) isa AndFormula
+    @test formal_kind(runtime_membership_formula(:runtime_subset, PX).element) === SetKind
+    @test set_membership_formula(x, U; context=ctx) isa OrFormula
+    @test set_membership_formula(x, V; context=ctx) isa AndFormula
+    @test set_membership_formula(x, D; context=ctx) isa AndFormula
+    @test set_membership_formula(x, K; context=ctx) isa ImpliesFormula
+    @test set_membership_formula(x, Y; context=ctx) isa OrFormula
+    @test finite_set(X) == E
+    @test T.elements == (a, a)
+    @test T != finite_set(X, a; context=ctx)
+    @test U != union_set(X, B, A)
+    @test semantic_digest(U) != semantic_digest(union_set(X, B, A))
+    @test_throws ArgumentError singleton_set(X, a)
+    @test_throws MethodError complement_set(A)
+    @test_throws ArgumentError empty_set(x)
+    @test_throws ArgumentError singleton_set(X, x; context=FormationContext(
+        membership_formula(x, I)))
+
+    @test set_inclusion_formula(A, B, X) isa ForAllInFormula
+    @test set_respectfulness_formula(A, X) isa ForAllInFormula
+    @test comprehension_respectfulness_formula(C) isa ForAllInFormula
+    @test formal_subset_formula(A, X) isa AndFormula
+    @test set_extensional_equivalence_formula(A, B, X) isa ForAllInFormula
+    @test proper_subset_formula(A, B, X) isa AndFormula
+    @test disjoint_formula(A, B, X) isa ForAllInFormula
+    @test nonempty_formula(A, X) isa ExistsInFormula
+    @test powerset_element_equivalence_formula(A, B, PX) ==
+        set_extensional_equivalence_formula(A, B, X)
+    q_all = forall_in_set(E, X) do y, local_ctx
+        membership_formula(y, X)
+    end
+    @test q_all isa ForAllInFormula
+    q_exists = exists_in_set(E, X) do y, local_ctx
+        membership_formula(y, X)
+    end
+    @test q_exists isa ExistsInFormula
+
+    calls = Ref(0)
+    comp = comprehension_set(X) do y, local_ctx
+        calls[] += 1
+        membership_formula(y, X)
+    end
+    @test calls[] == 1
+    set_membership_formula(x, comp; context=ctx)
+    @test calls[] == 1
+    comp2 = comprehension_set(X; name=:banana) do y, local_ctx
+        membership_formula(y, X)
+    end
+    @test semantic_digest(comp) == semantic_digest(comp2)
+    @test PF._check_bound_term_kinds(comp, ()) === nothing
+    @test_throws ArgumentError ComprehensionSetTerm(X, ObjectKind,
+        membership_formula(BoundVariableTerm(0, SetKind), X),
+        PF._SET_CALCULUS_SEAL)
+
+    family_calls = Ref(0)
+    F = set_family(I, X) do i, local_ctx
+        family_calls[] += 1
+        empty_set(X)
+    end
+    @test family_calls[] == 1
+    @test is_portable(F)
+    @test family_value(F, ParameterTerm("phase-f-i", ObjectKind);
+        context=FormationContext(membership_formula(
+            ParameterTerm("phase-f-i", ObjectKind), I))) == empty_set(X)
+    @test family_calls[] == 1
+    F2 = set_family(I, X; name=:other) do i, local_ctx
+        empty_set(X)
+    end
+    @test semantic_digest(F) == semantic_digest(F2)
+    @test set_family_subset_formula(F) isa ForAllInFormula
+    @test set_family_respectfulness_formula(F) isa ForAllInFormula
+    @test !proof_accepted(check_certificate(
+        ProofCertificate((HypothesisNode(1),), 1);
+        goal=set_family_respectfulness_formula(F)))
+    IU = indexed_union(F)
+    II = indexed_intersection(F)
+    @test set_membership_formula(x, IU; context=ctx) isa ExistsInFormula
+    @test set_membership_formula(x, II; context=ctx) isa ForAllInFormula
+    @test semantic_digest(IU) != semantic_digest(II)
+    empty_indices = empty_set(I)
+    empty_family = set_family(empty_indices, X) do i, local_ctx
+        empty_set(X)
+    end
+    empty_union_membership = set_membership_formula(x,
+        indexed_union(empty_family); context=ctx)
+    empty_intersection_membership = set_membership_formula(x,
+        indexed_intersection(empty_family); context=ctx)
+    @test empty_union_membership isa ExistsInFormula
+    @test empty_intersection_membership isa ForAllInFormula
+    @test empty_intersection_membership.domain == empty_indices
+    @test indexed_intersection(empty_family).family.ambient == X
+
+    for term in (E, S, T, C, PX, U, V, D, K, Y, IU, II)
+        @test is_portable(term)
+        io = IOBuffer()
+        PF._wformal(io, term)
+        decoded = PF._rformal(PF._reader(take!(io), ReplayLimits()))
+        @test decoded == term
+        @test semantic_digest(decoded) == semantic_digest(term)
+    end
+    runtime_element = RuntimeConstantTerm(1)
+    local_set = finite_set(X, runtime_element;
+        context=FormationContext(membership_formula(runtime_element, X)))
+    @test !is_portable(local_set)
+    @test_throws MethodError SingletonSetTerm(X, a, ObjectKind,
+        membership_formula(a, X), SetKind)
+    @test_throws ArgumentError SingletonSetTerm(X, a, ObjectKind,
+        membership_formula(a, I), PF._SET_CALCULUS_SEAL)
+
+    ghost = DeclaredConstantTerm("phase-f-hidden-ghost", SetKind)
+    hidden = union_set(X, A, power_set(ghost))
+    @test "phase-f-hidden-ghost" in declaration_ids(hidden)
+    @test_throws ArgumentError PF._check_signature_symbols!(TheorySnapshot(), hidden)
+    interpretation = RuntimeInterpretation(TheorySnapshot())
+    env = Dict("phase-f-X" => nothing, "phase-f-A" => nothing)
+    @test_throws RuntimeBindingTheoryError PF._validate_runtime_tree!(
+        interpretation, hidden, env, ())
+    hidden_comp = ComprehensionSetTerm(X, ObjectKind,
+        membership_formula(BoundVariableTerm(0, ObjectKind), ghost),
+        PF._SET_CALCULUS_SEAL)
+    hidden_family = FormalSetFamily(I, ObjectKind, X, ObjectKind, ghost,
+        PF._SET_CALCULUS_SEAL)
+    for node in (hidden_comp, power_set(ghost), indexed_union(hidden_family))
+        @test "phase-f-hidden-ghost" in declaration_ids(node)
+        @test_throws ArgumentError PF._check_signature_symbols!(TheorySnapshot(), node)
+    end
+
+    malformed = IOBuffer()
+    PF._wbyte(malformed, 22)
+    PF._wformal(malformed, X)
+    PF._wkind(malformed, ObjectKind)
+    PF._wformal(malformed, membership_formula(BoundVariableTerm(0, SetKind), X))
+    @test_throws ArgumentError PF._rformal(PF._reader(take!(malformed), ReplayLimits()))
+
+    local_power = power_set(RuntimeConstantTerm(:runtime_set, SetKind))
+    local_formula = membership_formula(x, local_power)
+    identity_goal = implies_formula(local_formula, local_formula)
+    identity_proof = ProofCertificate((HypothesisNode(1),
+        ImplicationIntroNode(local_formula, 1)), 2)
+    @test proof_accepted(check_certificate(identity_proof; goal=identity_goal))
+    @test_throws ArgumentError checked_proof(TheorySnapshot(), identity_goal,
+        (), identity_proof)
+
+    nested_one = comprehension_set(X; name=:first) do y, local_ctx
+        forall_in(X; name=:second, context=local_ctx) do z, inner_ctx
+            element_equality_formula(X, y, z; formation_context=inner_ctx)
+        end
+    end
+    nested_two = comprehension_set(X; name=:banana) do y, local_ctx
+        forall_in(X; name=:banana, context=local_ctx) do z, inner_ctx
+            element_equality_formula(X, y, z; formation_context=inner_ctx)
+        end
+    end
+    @test semantic_digest(nested_one) == semantic_digest(nested_two)
+    @test set_membership_formula(a, nested_one; context=ctx) isa ForAllInFormula
+
+    singleton_family = set_family(X, X; name=:first) do i, local_ctx
+        singleton_set(X, i; context=local_ctx)
+    end
+    renamed_family = set_family(X, X; name=:banana) do i, local_ctx
+        singleton_set(X, i; context=local_ctx)
+    end
+    @test semantic_digest(singleton_family) == semantic_digest(renamed_family)
+    @test family_value(singleton_family, a; context=ctx) == S
+    @test set_membership_formula(x, indexed_union(singleton_family);
+        context=ctx) isa ExistsInFormula
+
+    captured_one = forall_in(X; name=:outer) do outer, outer_ctx
+        family = set_family(X, X; name=:inner, context=outer_ctx) do inner, inner_ctx
+            singleton_set(X, outer; context=inner_ctx)
+        end
+        set_membership_formula(outer, indexed_union(family); context=outer_ctx)
+    end
+    captured_two = forall_in(X; name=:banana) do outer, outer_ctx
+        family = set_family(X, X; name=:banana, context=outer_ctx) do inner, inner_ctx
+            singleton_set(X, outer; context=inner_ctx)
+        end
+        set_membership_formula(outer, indexed_union(family); context=outer_ctx)
+    end
+    @test semantic_digest(captured_one) == semantic_digest(captured_two)
+end
+
+@testset "Phase F constructive set laws are kernel checked" begin
+    X = ParameterTerm("phase-f-law-X", SetKind)
+    A = ParameterTerm("phase-f-law-A", SetKind)
+    B = ParameterTerm("phase-f-law-B", SetKind)
+    eigen = ParameterTerm("phase-f-eigen", ObjectKind)
+    P = membership_formula(eigen, A)
+    Q = membership_formula(eigen, B)
+    pq, qp = or_formula(P, Q), or_formula(Q, P)
+    target = set_extensional_equivalence_formula(union_set(X, A, B),
+        union_set(X, B, A), X)
+    nodes = (HypothesisNode(2), HypothesisNode(3), OrIntroRightNode(Q, 2),
+        HypothesisNode(3), OrIntroLeftNode(4, P), OrElimNode(1, 3, 5),
+        ImplicationIntroNode(pq, 6), HypothesisNode(2), HypothesisNode(3),
+        OrIntroRightNode(P, 9), HypothesisNode(3), OrIntroLeftNode(11, Q),
+        OrElimNode(8, 10, 12), ImplicationIntroNode(qp, 13),
+        AndIntroNode(7, 14), ForAllIntroNode(target, eigen, 15))
+    proof = ProofCertificate(nodes, 16)
+    @test proof_accepted(check_certificate(proof; goal=target))
+    root = TheorySnapshot()
+    theory, theorem = declare_theorem_schema(root, "phase-f-union-comm",
+        "Union commutativity", (SchemaParameter("phase-f-law-X", SetKind),
+            SchemaParameter("phase-f-law-A", SetKind),
+            SchemaParameter("phase-f-law-B", SetKind)), target, (), proof)
+    @test verification_class(theorem) === KernelChecked
+    decoded = replay_bundle(encode_bundle(TheoryBundle(theory)))
+    @test theory_digest(decoded.theory) == theory_digest(theory)
+
+    pq_and, qp_and = and_formula(P, Q), and_formula(Q, P)
+    intersection_target = set_extensional_equivalence_formula(
+        intersection_set(X, A, B), intersection_set(X, B, A), X)
+    intersection_nodes = (HypothesisNode(2), AndElimRightNode(1),
+        AndElimLeftNode(1), AndIntroNode(2, 3),
+        ImplicationIntroNode(pq_and, 4), HypothesisNode(2),
+        AndElimRightNode(6), AndElimLeftNode(6), AndIntroNode(7, 8),
+        ImplicationIntroNode(qp_and, 9), AndIntroNode(5, 10),
+        ForAllIntroNode(intersection_target, eigen, 11))
+    intersection_proof = ProofCertificate(intersection_nodes, 12)
+    @test proof_accepted(check_certificate(intersection_proof;
+        goal=intersection_target))
+    theory2, intersection_theorem = declare_theorem_schema(theory,
+        "phase-f-intersection-comm", "Intersection commutativity",
+        (SchemaParameter("phase-f-law-X", SetKind),
+            SchemaParameter("phase-f-law-A", SetKind),
+            SchemaParameter("phase-f-law-B", SetKind)), intersection_target,
+        (), intersection_proof)
+    @test verification_class(intersection_theorem) === KernelChecked
+    @test theory_digest(replay_bundle(encode_bundle(TheoryBundle(theory2))).theory) ==
+        theory_digest(theory2)
+
+    C = ParameterTerm("phase-f-law-C", SetKind)
+    R = membership_formula(eigen, C)
+    left_set = intersection_set(X, intersection_set(X, A, B), C)
+    right_set = intersection_set(X, A, intersection_set(X, B, C))
+    assoc_target = set_extensional_equivalence_formula(left_set, right_set, X)
+    left_formula = and_formula(and_formula(P, Q), R)
+    right_formula = and_formula(P, and_formula(Q, R))
+    assoc_nodes = (HypothesisNode(2), AndElimLeftNode(1),
+        AndElimLeftNode(2), AndElimRightNode(2), AndElimRightNode(1),
+        AndIntroNode(4, 5), AndIntroNode(3, 6),
+        ImplicationIntroNode(left_formula, 7), HypothesisNode(2),
+        AndElimLeftNode(9), AndElimRightNode(9), AndElimLeftNode(11),
+        AndElimRightNode(11), AndIntroNode(10, 12), AndIntroNode(14, 13),
+        ImplicationIntroNode(right_formula, 15), AndIntroNode(8, 16),
+        ForAllIntroNode(assoc_target, eigen, 17))
+    assoc_proof = ProofCertificate(assoc_nodes, 18)
+    @test proof_accepted(check_certificate(assoc_proof; goal=assoc_target))
+    theory3, assoc_theorem = declare_theorem_schema(theory2,
+        "phase-f-intersection-assoc", "Intersection associativity",
+        (SchemaParameter("phase-f-law-X", SetKind),
+            SchemaParameter("phase-f-law-A", SetKind),
+            SchemaParameter("phase-f-law-B", SetKind),
+            SchemaParameter("phase-f-law-C", SetKind)), assoc_target, (), assoc_proof)
+    @test verification_class(assoc_theorem) === KernelChecked
+    @test theory_digest(replay_bundle(encode_bundle(TheoryBundle(theory3))).theory) ==
+        theory_digest(theory3)
+
+    dist_left = intersection_set(X, A, union_set(X, B, C))
+    dist_right = union_set(X, intersection_set(X, A, B),
+        intersection_set(X, A, C))
+    dist_target = set_extensional_equivalence_formula(dist_left, dist_right, X)
+    L = and_formula(P, or_formula(Q, R))
+    M = or_formula(and_formula(P, Q), and_formula(P, R))
+    dist_nodes = (HypothesisNode(2), AndElimLeftNode(1),
+        AndElimRightNode(1), HypothesisNode(3), AndIntroNode(2, 4),
+        OrIntroLeftNode(5, and_formula(P, R)), HypothesisNode(3),
+        AndIntroNode(2, 7), OrIntroRightNode(and_formula(P, Q), 8),
+        OrElimNode(3, 6, 9), ImplicationIntroNode(L, 10),
+        HypothesisNode(2), HypothesisNode(3), AndElimLeftNode(13),
+        AndElimRightNode(13), OrIntroLeftNode(15, R), AndIntroNode(14, 16),
+        HypothesisNode(3), AndElimLeftNode(18), AndElimRightNode(18),
+        OrIntroRightNode(Q, 20), AndIntroNode(19, 21),
+        OrElimNode(12, 17, 22), ImplicationIntroNode(M, 23),
+        AndIntroNode(11, 24), ForAllIntroNode(dist_target, eigen, 25))
+    dist_proof = ProofCertificate(dist_nodes, 26)
+    @test proof_accepted(check_certificate(dist_proof; goal=dist_target))
+    theory4, dist_theorem = declare_theorem_schema(theory3,
+        "phase-f-intersection-distributes-union", "Distributivity",
+        (SchemaParameter("phase-f-law-X", SetKind),
+            SchemaParameter("phase-f-law-A", SetKind),
+            SchemaParameter("phase-f-law-B", SetKind),
+            SchemaParameter("phase-f-law-C", SetKind)), dist_target, (), dist_proof)
+    @test verification_class(dist_theorem) === KernelChecked
+    @test theory_digest(replay_bundle(encode_bundle(TheoryBundle(theory4))).theory) ==
+        theory_digest(theory4)
+
+    empty_target = set_extensional_equivalence_formula(
+        union_set(X, A, empty_set(X)), A, X)
+    left_empty = or_formula(P, BottomFormula())
+    empty_nodes = (HypothesisNode(2), HypothesisNode(3),
+        HypothesisNode(3), FalseElimNode(3, P), OrElimNode(1, 2, 4),
+        ImplicationIntroNode(left_empty, 5), HypothesisNode(2),
+        OrIntroLeftNode(7, BottomFormula()), ImplicationIntroNode(P, 8),
+        AndIntroNode(6, 9), ForAllIntroNode(empty_target, eigen, 10))
+    empty_proof = ProofCertificate(empty_nodes, 11)
+    @test proof_accepted(check_certificate(empty_proof; goal=empty_target))
+    theory5, empty_theorem = declare_theorem_schema(theory4,
+        "phase-f-union-empty-right", "Union with empty set",
+        (SchemaParameter("phase-f-law-X", SetKind),
+            SchemaParameter("phase-f-law-A", SetKind)), empty_target, (), empty_proof)
+    @test verification_class(empty_theorem) === KernelChecked
+
+    ambient_target = set_extensional_equivalence_formula(
+        intersection_set(X, A, X), A, X)
+    member_x = membership_formula(eigen, X)
+    left_ambient = and_formula(P, member_x)
+    ambient_nodes = (HypothesisNode(2), AndElimLeftNode(1),
+        ImplicationIntroNode(left_ambient, 2), HypothesisNode(2),
+        HypothesisNode(1), AndIntroNode(4, 5),
+        ImplicationIntroNode(P, 6), AndIntroNode(3, 7),
+        ForAllIntroNode(ambient_target, eigen, 8))
+    ambient_proof = ProofCertificate(ambient_nodes, 9)
+    @test proof_accepted(check_certificate(ambient_proof; goal=ambient_target))
+    theory6, ambient_theorem = declare_theorem_schema(theory5,
+        "phase-f-intersection-ambient-right", "Intersection with ambient",
+        (SchemaParameter("phase-f-law-X", SetKind),
+            SchemaParameter("phase-f-law-A", SetKind)), ambient_target, (),
+        ambient_proof)
+    @test verification_class(ambient_theorem) === KernelChecked
+    @test theory_digest(replay_bundle(encode_bundle(TheoryBundle(theory6))).theory) ==
+        theory_digest(theory6)
+    if haskey(ENV, "PHASE_F_BUNDLE_PATH")
+        write(ENV["PHASE_F_BUNDLE_PATH"], encode_bundle(TheoryBundle(theory6)))
+    end
+end
