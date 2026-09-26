@@ -36,6 +36,7 @@ include("portable/bundle.jl")
 include("bridge/interpretation.jl")
 include("bridge/realization.jl")
 include("bridge/observations.jl")
+include("bridge/formal_support.jl")
 
 export Judgment, JudgmentOutcome, EvidenceBasis, Affirmed, Denied, Unknown,
        NotApplicable, Established, AssumptionDependent, assume, is_affirmed,
@@ -124,6 +125,7 @@ export RuntimeInterpretation, RuntimeHandle, RuntimeBinding,
        formal_ref, binding_category, realize_term
 export RuntimeObservation, observe, observation_formula,
        observation_operation, observation_bindings, judgment,
-       runtime_membership_formula
+       runtime_membership_formula, formal_judgment,
+       InterpretedFormalSupport, interpret_theorem, support_bindings
 
 end # module SetSemantics
