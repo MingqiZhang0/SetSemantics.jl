@@ -8,12 +8,11 @@ struct Definition <: AbstractDeclaration
     body::FormalTerm
     refs::Tuple
     semantic_id::String
-    parent_theory_digest::SemanticDigest
     foundation_digest::SemanticDigest
     digest::SemanticDigest
 
     function Definition(key::String, name::String, body::FormalTerm, refs::Tuple,
-            id::String, parent::SemanticDigest, foundation::SemanticDigest,
+            id::String, foundation::SemanticDigest,
             digest::SemanticDigest, seal::_ResearchDeclarationSeal)
         seal === _RESEARCH_DECLARATION_SEAL || throw(ArgumentError("invalid definition seal"))
         _research_text(key, name)
@@ -25,7 +24,7 @@ struct Definition <: AbstractDeclaration
         expected = _research_identity("Definition/v1", key, body, refs)
         id == expected[1] && digest == expected[2] ||
             throw(ArgumentError("invalid definition identity"))
-        return new(key, name, body, refs, id, parent, foundation, digest)
+        return new(key, name, body, refs, id, foundation, digest)
     end
 end
 
@@ -36,12 +35,11 @@ struct Axiom <: AbstractDeclaration
     statement::FormalFormula
     refs::Tuple
     semantic_id::String
-    parent_theory_digest::SemanticDigest
     foundation_digest::SemanticDigest
     digest::SemanticDigest
 
     function Axiom(key::String, name::String, statement::FormalFormula, refs::Tuple,
-            id::String, parent::SemanticDigest, foundation::SemanticDigest,
+            id::String, foundation::SemanticDigest,
             digest::SemanticDigest, seal::_ResearchDeclarationSeal)
         seal === _RESEARCH_DECLARATION_SEAL || throw(ArgumentError("invalid axiom seal"))
         _research_text(key, name)
@@ -51,7 +49,7 @@ struct Axiom <: AbstractDeclaration
         expected = _research_identity("Axiom/v1", key, statement, refs)
         id == expected[1] && digest == expected[2] ||
             throw(ArgumentError("invalid axiom identity"))
-        return new(key, name, statement, refs, id, parent, foundation, digest)
+        return new(key, name, statement, refs, id, foundation, digest)
     end
 end
 
@@ -62,12 +60,11 @@ struct Conjecture <: AbstractDeclaration
     statement::FormalFormula
     refs::Tuple
     semantic_id::String
-    parent_theory_digest::SemanticDigest
     foundation_digest::SemanticDigest
     digest::SemanticDigest
 
     function Conjecture(key::String, name::String, statement::FormalFormula, refs::Tuple,
-            id::String, parent::SemanticDigest, foundation::SemanticDigest,
+            id::String, foundation::SemanticDigest,
             digest::SemanticDigest, seal::_ResearchDeclarationSeal)
         seal === _RESEARCH_DECLARATION_SEAL || throw(ArgumentError("invalid conjecture seal"))
         _research_text(key, name)
@@ -77,7 +74,7 @@ struct Conjecture <: AbstractDeclaration
         expected = _research_identity("Conjecture/v1", key, statement, refs)
         id == expected[1] && digest == expected[2] ||
             throw(ArgumentError("invalid conjecture identity"))
-        return new(key, name, statement, refs, id, parent, foundation, digest)
+        return new(key, name, statement, refs, id, foundation, digest)
     end
 end
 
@@ -151,7 +148,7 @@ function _research_declaration(theory::TheorySnapshot, ::Type{T}, category::Stri
     _contains_semantic_key(theory, k) && throw(DuplicateSemanticKeyError(k))
     refs = _research_refs(theory, node)
     id, digest = _research_identity(category, k, node, refs)
-    return T(k, n, node, refs, id, theory.digest, theory.profile.digest,
+    return T(k, n, node, refs, id, theory.profile.digest,
         digest, _RESEARCH_DECLARATION_SEAL)
 end
 
@@ -166,9 +163,9 @@ _research_category(::Conjecture) = "Conjecture/v1"
 _research_node(declaration::Definition) = declaration.body
 _research_node(declaration::Union{Axiom,Conjecture}) = declaration.statement
 
-function _research_admission(declaration::Union{Definition,Axiom,Conjecture})
+function _research_admission(declaration::Union{Definition,Axiom,Conjecture},
+        parent::SemanticDigest)
     reference = declaration_ref(declaration)
-    parent = declaration.parent_theory_digest
     class = _research_class(declaration)
     evidence = _hash_fields("SetSemantics/ResearchAdmission/v1",
         _research_category(declaration), semantic_digest(_research_node(declaration)).hex)
@@ -179,7 +176,8 @@ end
 
 _admission_matches(declaration::Union{Definition,Axiom,Conjecture},
     admission::AdmissionArtifact) =
-    semantic_digest(admission) == semantic_digest(_research_admission(declaration))
+    semantic_digest(admission) == semantic_digest(_research_admission(declaration,
+        admission.parent_theory_digest))
 
 function _declaration_digest(declaration::Union{Definition,Axiom,Conjecture})
     node = _research_node(declaration)
@@ -196,8 +194,6 @@ semantic_digest(declaration::Union{Definition,Axiom,Conjecture}) =
 semantic_key(declaration::Union{Definition,Axiom,Conjecture}) = declaration.semantic_key
 display_name(declaration::Union{Definition,Axiom,Conjecture}) = declaration.display_name
 semantic_id(declaration::Union{Definition,Axiom,Conjecture}) = declaration.semantic_id
-theory_digest(declaration::Union{Definition,Axiom,Conjecture}) =
-    declaration.parent_theory_digest
 _declaration_foundation(declaration::Union{Definition,Axiom,Conjecture}) =
     declaration.foundation_digest
 dependencies(declaration::Union{Definition,Axiom,Conjecture}) = declaration.refs
@@ -227,7 +223,8 @@ _validate_declaration_parent(theory::TheorySnapshot,
 
 function extend(theory::TheorySnapshot, declaration::Union{Definition,Axiom,Conjecture})
     _validate_research_parent(theory, declaration)
-    return _extend_checked_entry(theory, declaration, _research_admission(declaration))
+    return _extend_checked_entry(theory, declaration,
+        _research_admission(declaration, theory.digest))
 end
 
 function define_object(theory::TheorySnapshot, key::AbstractString,

@@ -101,7 +101,15 @@ SS.is_portable(::_SessionLocalPhaseDDeclaration) = false
     @test_throws UnknownDeclarationReferenceError lookup(second,
         DeclarationRef(semantic_id(object_x), SemanticDigest("b"^64)))
     @test_throws DuplicateSemanticKeyError declare_object(first, "example.object_x", "x₂")
-    @test_throws ArgumentError extend(first, branch_object)
+    reused = extend(first, branch_object)
+    @test lookup(reused, declaration_ref(branch_object)) === branch_object
+    @test SS._validate_snapshot(reused)
+    @test !hasfield(ObjectDeclaration, :parent_theory_digest)
+    @test semantic_digest(only(theory_entries(other_branch)).admission) !=
+        semantic_digest(last(theory_entries(reused)).admission)
+    @test semantic_digest(only(theory_entries(other_branch))) !=
+        semantic_digest(last(theory_entries(reused)))
+    @test theory_digest(other_branch) != theory_digest(reused)
     @test declaration_ids(formal_symbol(object_x)) == (semantic_id(object_x),)
     @test (@inferred theory_digest(first)) isa SemanticDigest
     @test is_portable(first)
@@ -159,7 +167,7 @@ SS.is_portable(::_SessionLocalPhaseDDeclaration) = false
     @test SS._declaration_identity(foundation, "TestCategory", "D", "content", [a_ref]) !=
         SS._declaration_identity(foundation, "OtherCategory", "D", "content", [a_ref])
     @test_throws ArgumentError SS.ObjectDeclaration("forged", "f", "ss2:fake",
-        theory_digest(root), semantic_digest(foundation), SemanticDigest("a"^64),
+        semantic_digest(foundation), SemanticDigest("a"^64),
         SS._OBJECT_DECLARATION_SEAL)
     @test_throws MethodError SS.TheorySnapshot(foundation, root, object_x,
         SemanticDigest("a"^64), SS._THEORY_SNAPSHOT_SEAL)
@@ -171,6 +179,9 @@ SS.is_portable(::_SessionLocalPhaseDDeclaration) = false
         SemanticDigest("a"^64), SS._THEORY_ENTRY_SEAL)
     @test entry.admission.declaration == declaration_ref(object_x)
     @test entry.admission.parent_theory_digest == theory_digest(root)
+    @test_throws ArgumentError SS.TheorySnapshot(foundation, tb, entry,
+        SS._theory_digest(foundation, theory_digest(tb), semantic_digest(entry)),
+        SS._THEORY_SNAPSHOT_SEAL)
     @test_throws ArgumentError SS.AdmissionArtifact(declaration_ref(object_x),
         theory_digest(root), AdmissionChecked, SemanticDigest("a"^64),
         SemanticDigest("b"^64),

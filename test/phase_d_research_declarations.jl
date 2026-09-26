@@ -48,5 +48,22 @@
     @test_throws ArgumentError declare_axiom(root, "research.free", "free",
         membership_formula(ParameterTerm("p", ObjectKind),
             DeclaredConstantTerm("unknown-set", SetKind)))
-    @test_throws ArgumentError extend(first, axiom)
+    reused_axiom = extend(first, axiom)
+    @test lookup(reused_axiom, declaration_ref(axiom)) === axiom
+    @test SS._validate_snapshot(reused_axiom)
+    @test !hasfield(Definition, :parent_theory_digest)
+    @test !hasfield(Axiom, :parent_theory_digest)
+    @test !hasfield(Conjecture, :parent_theory_digest)
+    sibling, sibling_object = declare_object(root, "research.sibling", "s")
+    sibling_with_object = extend(sibling, object)
+    sibling_with_definition = extend(sibling_with_object, definition)
+    @test lookup(sibling_with_definition, declaration_ref(definition)) === definition
+    @test declaration_ref(lookup(sibling_with_definition,
+        declaration_ref(object))) == declaration_ref(object)
+    @test semantic_digest(last(theory_entries(sibling_with_definition)).admission) !=
+        semantic_digest(last(theory_entries(theory)).admission)
+    @test semantic_digest(last(theory_entries(sibling_with_definition))) !=
+        semantic_digest(last(theory_entries(theory)))
+    @test theory_digest(sibling_with_definition) != theory_digest(theory)
+    @test SS._validate_snapshot(sibling_with_definition)
 end
