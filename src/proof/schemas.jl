@@ -20,14 +20,19 @@ const _SCHEMA_SEAL = _SchemaSeal()
 struct CheckedSchemaProof
     target::FormalFormula
     checking_theory::TheorySnapshot
+    parameters::Tuple
     premises::Tuple
     certificate::ProofCertificate
     digest::SemanticDigest
 
     function CheckedSchemaProof(target::FormalFormula, theory::TheorySnapshot,
-            premises::Tuple, certificate::ProofCertificate, digest::SemanticDigest,
+            parameters::Tuple, premises::Tuple,
+            certificate::ProofCertificate, digest::SemanticDigest,
             seal::_SchemaSeal)
         seal === _SCHEMA_SEAL || throw(ArgumentError("invalid schema proof seal"))
+        _validate_schema_parameters(parameters, target)
+        symbols = Tuple(formal_symbol(parameter) for parameter in parameters)
+        _validate_proof_payload!(theory, target, certificate; parameters=symbols)
         all(_builtin_proof_premise, premises) || throw(ArgumentError("foreign schema premise"))
         formulas = Tuple(_resolve_proof_premise(theory, premise) for premise in premises)
         proof_accepted(check_certificate(certificate;
@@ -36,7 +41,7 @@ struct CheckedSchemaProof
         digest == _checked_proof_digest(target, theory.digest,
             theory.profile.digest, premises, certificate) ||
             throw(ArgumentError("invalid schema proof digest"))
-        return new(target, theory, premises, certificate, digest)
+        return new(target, theory, parameters, premises, certificate, digest)
     end
 end
 
@@ -94,42 +99,11 @@ function _schema_identity(key::String, parameters::Tuple,
             key, content, values))
 end
 
-function _check_schema_symbols!(theory::TheorySnapshot, node::_FormalIRNode,
-        parameters::Tuple)
-    if node isa ParameterTerm
-        any(parameter -> parameter.semantic_key == node.semantic_id &&
-            parameter.kind === node.kind, parameters) ||
-            throw(ArgumentError("undeclared or kind-mismatched schema parameter"))
-    elseif node isa DeclaredConstantTerm || node isa FormalMapSymbol ||
-            node isa FormalRelationSymbol
-        found = lookup(theory, node.semantic_id)
-        found === nothing && throw(ArgumentError("unknown schema symbol"))
-        if node isa DeclaredConstantTerm
-            found isa Union{ObjectDeclaration,Definition,SetDeclaration} ||
-                throw(ArgumentError("invalid schema constant"))
-            formal_kind(node) === (found isa SetDeclaration ? SetKind : ObjectKind) ||
-                throw(ArgumentError("schema constant kind mismatch"))
-        elseif node isa FormalMapSymbol
-            found isa MapDeclaration &&
-                semantic_digest(node) == semantic_digest(formal_symbol(found)) ||
-                throw(ArgumentError("schema map symbol mismatch"))
-        else
-            found isa RelationDeclaration &&
-                semantic_digest(node) == semantic_digest(formal_symbol(found)) ||
-                throw(ArgumentError("schema relation symbol mismatch"))
-        end
-    end
-    for index in 1:fieldcount(typeof(node))
-        child = getfield(node, index)
-        child isa _FormalIRNode && _check_schema_symbols!(theory, child, parameters)
-    end
-    return nothing
-end
-
 function _schema_refs(theory::TheorySnapshot, proposition::FormalFormula,
         parameters::Tuple)
     _validate_schema_parameters(parameters, proposition)
-    _check_schema_symbols!(theory, proposition, parameters)
+    _check_signature_symbols!(theory, proposition,
+        Tuple(formal_symbol(parameter) for parameter in parameters))
     return Tuple(declaration_ref(lookup(theory, id)) for id in
         declaration_ids(proposition))
 end
@@ -162,6 +136,8 @@ _kernel_admission_evidence(proof::CheckedSchemaProof, parent::SemanticDigest,
 
 function _schema_admission(schema::TheoremSchema, parent::SemanticDigest,
         proof::CheckedSchemaProof)
+    proof.parameters == schema.parameters ||
+        throw(ArgumentError("schema proof parameters mismatch"))
     proof.checking_theory.digest == parent || throw(ArgumentError("schema proof parent mismatch"))
     semantic_digest(proof.target) == semantic_digest(schema.statement) ||
         throw(ArgumentError("schema proof target mismatch"))
@@ -210,7 +186,7 @@ function declare_theorem_schema(theory::TheorySnapshot, key::AbstractString,
         theory.profile.digest, digest, _SCHEMA_SEAL)
     proof_digest = _checked_proof_digest(proposition, theory.digest,
         theory.profile.digest, premises, certificate)
-    proof = CheckedSchemaProof(proposition, theory, premises, certificate,
+    proof = CheckedSchemaProof(proposition, theory, parameters, premises, certificate,
         proof_digest, _SCHEMA_SEAL)
     admission = _schema_admission(schema, theory.digest, proof)
     return _extend_checked_entry(theory, schema, admission), schema

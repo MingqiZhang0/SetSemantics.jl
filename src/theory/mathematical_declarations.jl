@@ -293,6 +293,9 @@ struct ProvenObligation <: AbstractObligationEvidence
         seal === _OBLIGATION_SEAL || throw(ArgumentError("invalid obligation seal"))
         semantic_digest(formula) == semantic_digest(proof.target) ||
             throw(ArgumentError("obligation proof target mismatch"))
+        proof.provisional_candidate !== nothing &&
+            declaration_ref(proof.provisional_candidate) == candidate ||
+            throw(ArgumentError("obligation proof provisional candidate mismatch"))
         digest == _proven_obligation_digest(candidate, label, formula,
             proof) || throw(ArgumentError("invalid proven obligation identity"))
         return new(candidate, label, formula, proof, digest)
@@ -340,6 +343,9 @@ function prove_obligation(theory::TheorySnapshot,
     formula = _obligation_formula(theory, candidate, name)
     proof.checking_theory_digest == theory.digest ||
         throw(ArgumentError("obligation proof checking theory mismatch"))
+    proof.provisional_candidate !== nothing &&
+        declaration_ref(proof.provisional_candidate) == declaration_ref(candidate) ||
+        throw(ArgumentError("obligation proof provisional candidate mismatch"))
     semantic_digest(proof.target) == semantic_digest(formula) ||
         throw(ArgumentError("obligation proof target mismatch"))
     digest = _proven_obligation_digest(declaration_ref(candidate), name,
@@ -370,7 +376,7 @@ function _validate_obligations(theory::TheorySnapshot,
             item.proof.checking_theory_digest == theory.digest ||
                 throw(ArgumentError("obligation proof parent mismatch"))
             checked_proof(theory, item.formula, item.proof.premises,
-                item.proof.certificate).digest == item.proof.digest ||
+                item.proof.certificate; candidate=candidate).digest == item.proof.digest ||
                 throw(ArgumentError("invalid obligation proof"))
             item.digest == _proven_obligation_digest(item.candidate, item.label,
                 item.formula, item.proof) || throw(ArgumentError("invalid proven obligation"))

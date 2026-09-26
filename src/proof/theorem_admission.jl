@@ -49,6 +49,8 @@ verification_class(::Theorem) = KernelChecked
 
 function _theorem_admission(declaration::Theorem, parent::SemanticDigest,
         proof::CheckedProofArtifact)
+    proof.provisional_candidate === nothing ||
+        throw(ArgumentError("theorem proof has a provisional candidate"))
     proof.checking_theory_digest == parent ||
         throw(ArgumentError("theorem proof checking theory mismatch"))
     semantic_digest(proof.target) == semantic_digest(statement(declaration)) ||

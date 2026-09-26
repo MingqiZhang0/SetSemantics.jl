@@ -117,6 +117,12 @@ a closed statement only with such an artifact. `declare_theorem_schema` checks
 an explicit rigid-parameter schema; `instantiate_schema` specializes and
 rechecks its certificate. `explain(theory, declaration)` reports transitive
 statement, proof, and admission provenance under the supplied exact snapshot.
+The kernel can check session-local formal terms, but Phase D checked proof
+artifacts require every certificate payload to be portable and every formal
+symbol to match the exact checking theory. Proven obligations permit only the
+candidate declaration named by their generated target; pass that candidate as
+`candidate=candidate` to `checked_proof`. Schema proofs permit only their
+explicit schema parameters and rule-local eigenparameters.
 
 `TheoryBundle`, `encode_bundle`, and `replay_bundle` provide a versioned,
 non-executable binary artifact. Replay parses with finite resource limits,

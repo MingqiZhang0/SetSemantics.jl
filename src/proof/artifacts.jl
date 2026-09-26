@@ -39,12 +39,13 @@ struct CheckedProofArtifact
     premises::Tuple
     certificate::ProofCertificate
     digest::SemanticDigest
+    provisional_candidate::Union{Nothing,AbstractDeclaration}
 
     function CheckedProofArtifact(target::FormalFormula, checking_theory::TheorySnapshot,
             theory::SemanticDigest,
             foundation::SemanticDigest, premises::Tuple,
             certificate::ProofCertificate, digest::SemanticDigest,
-            seal::_CheckedProofSeal)
+            provisional_candidate, seal::_CheckedProofSeal)
         seal === _CHECKED_PROOF_SEAL || throw(ArgumentError("invalid proof seal"))
         foundation == _SEMANTIC_SET_CORE_DIGEST || throw(ArgumentError("unknown foundation"))
         theory == checking_theory.digest && foundation == checking_theory.profile.digest ||
@@ -52,14 +53,83 @@ struct CheckedProofArtifact
         all(_builtin_proof_premise, premises) || throw(ArgumentError("foreign proof premise"))
         formulas = Tuple(_resolve_proof_premise(checking_theory, premise)
             for premise in premises)
+        candidate = _proof_candidate(checking_theory, target, provisional_candidate)
+        _validate_proof_payload!(checking_theory, target, certificate;
+            provisional=candidate)
         proof_accepted(check_certificate(certificate;
             context=ProofContext(formulas), goal=target)) ||
             throw(ArgumentError("proof certificate rejected by kernel"))
         digest == _checked_proof_digest(target, theory, foundation, premises,
             certificate) || throw(ArgumentError("invalid proof artifact digest"))
         return new(target, checking_theory, theory, foundation, premises,
-            certificate, digest)
+            certificate, digest, provisional_candidate)
     end
+end
+
+function _proof_candidate(theory::TheorySnapshot, target::FormalFormula, candidate)
+    candidate === nothing && return nothing
+    candidate isa _MathematicalDeclaration ||
+        throw(ArgumentError("invalid provisional proof candidate"))
+    _validate_declaration_parent(theory, candidate)
+    any(pair -> semantic_digest(last(pair)) == semantic_digest(target),
+        required_obligations(theory, candidate)) ||
+        throw(ArgumentError("proof target is not a candidate obligation"))
+    return candidate
+end
+
+function _validate_proof_formal!(theory::TheorySnapshot, node::_FormalIRNode,
+        parameters::Tuple, provisional, cache::Dict{String,Any})
+    is_portable(node) || throw(ArgumentError("session-local proof formal syntax"))
+    semantic_digest(node) # Closed, package-owned IR; rejects foreign extensions.
+    _check_signature_symbols!(theory, node, parameters, provisional, cache)
+    return nothing
+end
+
+"""Validate every reachable rule payload, including rule-local eigenparameter scope."""
+function _validate_proof_payload!(theory::TheorySnapshot, target::FormalFormula,
+        certificate::ProofCertificate; parameters::Tuple=(), provisional=nothing)
+    cache = Dict{String,Any}()
+    _validate_proof_formal!(theory, target, parameters, provisional, cache)
+    visited = falses(length(certificate.nodes))
+    seen = Set{Any}()
+    pending = Any[(certificate.root, ())]
+    while !isempty(pending)
+        index, locals = pop!(pending)
+        state = (index, Tuple((parameter.semantic_id, parameter.kind)
+            for parameter in locals))
+        state in seen && continue
+        push!(seen, state)
+        visited[index] = true
+        node = certificate.nodes[index]
+        _is_builtin_kernel_node(node) || throw(ArgumentError("foreign proof node"))
+        for field in 1:fieldcount(typeof(node))
+            value = getfield(node, field)
+            if value isa _FormalIRNode && !((node isa ForAllIntroNode ||
+                    node isa ExistsElimNode) &&
+                    fieldname(typeof(node), field) === :eigenvariable)
+                _validate_proof_formal!(theory, value, (parameters..., locals...),
+                    provisional, cache)
+            end
+        end
+        if node isa ForAllIntroNode
+            eigen = node.eigenvariable
+            _validate_proof_formal!(theory, eigen, (parameters..., locals..., eigen),
+                provisional, cache)
+            push!(pending, (node.child, (locals..., eigen)))
+        elseif node isa ExistsElimNode
+            eigen = node.eigenvariable
+            _validate_proof_formal!(theory, eigen, (parameters..., locals..., eigen),
+                provisional, cache)
+            push!(pending, (node.existential, locals))
+            push!(pending, (node.branch, (locals..., eigen)))
+        else
+            for reference in _kernel_node_references(node)
+                push!(pending, (reference, locals))
+            end
+        end
+    end
+    all(visited) || throw(ArgumentError("proof certificate contains unused nodes"))
+    return nothing
 end
 
 _builtin_proof_premise(premise) = premise isa TopLevelAxiomPremise ||
@@ -131,8 +201,9 @@ end
 
 """Check an exact target using only explicitly named admitted premise formulas."""
 function checked_proof(theory::TheorySnapshot, target::FormalFormula,
-        premises::Tuple, certificate::ProofCertificate)
-    _research_closed(target)
+        premises::Tuple, certificate::ProofCertificate; candidate=nothing)
+    _proof_candidate(theory, target, candidate)
+    _validate_proof_payload!(theory, target, certificate; provisional=candidate)
     all(_builtin_proof_premise, premises) || throw(ArgumentError("foreign proof premise"))
     formulas = Tuple(_resolve_proof_premise(theory, premise) for premise in premises)
     result = check_certificate(certificate; context=ProofContext(formulas), goal=target)
@@ -140,7 +211,8 @@ function checked_proof(theory::TheorySnapshot, target::FormalFormula,
     digest = _checked_proof_digest(target, theory.digest, theory.profile.digest,
         premises, certificate)
     return CheckedProofArtifact(target, theory, theory.digest, theory.profile.digest,
-        premises, certificate, digest, _CHECKED_PROOF_SEAL)
+        premises, certificate, digest,
+        candidate, _CHECKED_PROOF_SEAL)
 end
 
 proof_artifact_digest(artifact::CheckedProofArtifact) = artifact.digest

@@ -235,15 +235,15 @@ function _assert_digest(actual, expected, field::String)
 end
 
 function _replay_proof(theory::TheorySnapshot, raw::Tuple;
-        schema::Bool=false)
+        schema::Bool=false, candidate=nothing, parameters::Tuple=())
     target, checking, premises, certificate, claimed = raw
     _assert_digest(theory.digest, checking, "proof checking theory")
     proof = if schema
-        CheckedSchemaProof(target, theory, premises, certificate,
+        CheckedSchemaProof(target, theory, parameters, premises, certificate,
             _checked_proof_digest(target, theory.digest, theory.profile.digest,
                 premises, certificate), _SCHEMA_SEAL)
     else
-        checked_proof(theory, target, premises, certificate)
+        checked_proof(theory, target, premises, certificate; candidate=candidate)
     end
     _assert_digest(proof_artifact_digest(proof), claimed, "proof artifact")
     return proof
@@ -260,7 +260,7 @@ function _replay_obligation(theory::TheorySnapshot,
             throw(ReplayVerificationError("obligation foundation mismatch"))
         assume_obligation(theory, candidate, raw.label)
     else
-        proof = _replay_proof(theory, raw.proof)
+        proof = _replay_proof(theory, raw.proof; candidate=candidate)
         prove_obligation(theory, candidate, raw.label, proof)
     end
     _assert_digest(semantic_digest(item.formula), semantic_digest(raw.formula),
@@ -310,7 +310,8 @@ function _replay_declaration(theory::TheorySnapshot, raw)
         return declare_theorem(theory, d.key, d.name, d.content, proof)
     elseif d.tag == 9
         parameters, proposition = d.content
-        proof = _replay_proof(theory, raw.evidence; schema=true)
+        proof = _replay_proof(theory, raw.evidence; schema=true,
+            parameters=parameters)
         return declare_theorem_schema(theory, d.key, d.name, parameters,
             proposition, proof.premises, proof.certificate)
     end

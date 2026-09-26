@@ -109,33 +109,65 @@ function _research_identity(category::String, key::String,
         _declaration_semantic_digest(_SEMANTIC_SET_CORE, category, key, content, values))
 end
 
-function _check_research_symbols!(theory::TheorySnapshot, node::_FormalIRNode)
+function _check_signature_symbols!(theory::TheorySnapshot, node::_FormalIRNode,
+        parameters::Tuple=(), provisional=nothing,
+        cache::Dict{String,Any}=Dict{String,Any}())
     if node isa DeclaredConstantTerm
-        found = lookup(theory, node.semantic_id)
-        found isa Union{ObjectDeclaration,Definition,SetDeclaration} || throw(ArgumentError(
-            "unknown or non-term declaration reference"))
-        expected_kind = found isa SetDeclaration ? SetKind : ObjectKind
-        formal_kind(node) === expected_kind || throw(ArgumentError(
-            "declared constant kind does not match admitted declaration"))
+        found = get!(cache, node.semantic_id) do
+            lookup(theory, node.semantic_id)
+        end
+        if found === nothing && provisional !== nothing &&
+                provisional isa SetDeclaration && node.semantic_id == semantic_id(provisional)
+            semantic_digest(node) == semantic_digest(formal_symbol(provisional)) ||
+                throw(ArgumentError("provisional set symbol mismatch"))
+        else
+            found isa Union{ObjectDeclaration,Definition,SetDeclaration} ||
+                throw(ArgumentError("unknown or non-term declaration reference"))
+            expected_kind = found isa SetDeclaration ? SetKind : ObjectKind
+            formal_kind(node) === expected_kind || throw(ArgumentError(
+                "declared constant kind does not match admitted declaration"))
+        end
     elseif node isa FormalMapSymbol
-        found = lookup(theory, node.semantic_id)
-        found isa MapDeclaration || throw(ArgumentError("unadmitted map symbol"))
-        semantic_digest(node) == semantic_digest(formal_symbol(found)) ||
-            throw(ArgumentError("map symbol does not match its admission"))
+        found = get!(cache, node.semantic_id) do
+            lookup(theory, node.semantic_id)
+        end
+        if found === nothing && provisional !== nothing &&
+                provisional isa MapDeclaration && node.semantic_id == semantic_id(provisional)
+            semantic_digest(node) == semantic_digest(formal_symbol(theory, provisional)) ||
+                throw(ArgumentError("provisional map symbol mismatch"))
+        else
+            found isa MapDeclaration || throw(ArgumentError("unadmitted map symbol"))
+            semantic_digest(node) == semantic_digest(formal_symbol(theory, found)) ||
+                throw(ArgumentError("map symbol does not match its admission"))
+        end
     elseif node isa FormalRelationSymbol
-        found = lookup(theory, node.semantic_id)
-        found isa RelationDeclaration || throw(ArgumentError("unadmitted relation symbol"))
-        semantic_digest(node) == semantic_digest(formal_symbol(found)) ||
-            throw(ArgumentError("relation symbol does not match its admission"))
+        found = get!(cache, node.semantic_id) do
+            lookup(theory, node.semantic_id)
+        end
+        if found === nothing && provisional !== nothing &&
+                provisional isa RelationDeclaration && node.semantic_id == semantic_id(provisional)
+            semantic_digest(node) == semantic_digest(formal_symbol(theory, provisional)) ||
+                throw(ArgumentError("provisional relation symbol mismatch"))
+        else
+            found isa RelationDeclaration || throw(ArgumentError("unadmitted relation symbol"))
+            semantic_digest(node) == semantic_digest(formal_symbol(theory, found)) ||
+                throw(ArgumentError("relation symbol does not match its admission"))
+        end
     elseif node isa ParameterTerm
-        throw(ArgumentError("undeclared formal parameter"))
+        any(parameter -> parameter.semantic_id == node.semantic_id &&
+            parameter.kind === node.kind, parameters) ||
+            throw(ArgumentError("undeclared formal parameter"))
     end
     for i in 1:fieldcount(typeof(node))
         value = getfield(node, i)
-        value isa _FormalIRNode && _check_research_symbols!(theory, value)
+        value isa _FormalIRNode &&
+            _check_signature_symbols!(theory, value, parameters, provisional, cache)
     end
     return nothing
 end
+
+_check_research_symbols!(theory::TheorySnapshot, node::_FormalIRNode) =
+    _check_signature_symbols!(theory, node)
 
 function _research_refs(theory::TheorySnapshot, node::Union{FormalTerm,FormalFormula})
     _research_closed(node)
