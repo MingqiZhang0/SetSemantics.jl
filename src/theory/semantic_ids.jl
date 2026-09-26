@@ -175,29 +175,38 @@ const _ADMISSION_ARTIFACT_SEAL = _AdmissionArtifactSeal()
 
 """Package-checked admission evidence, separate from intrinsic declaration identity."""
 struct AdmissionArtifact
+    declaration::DeclarationRef
+    parent_theory_digest::SemanticDigest
     verification::VerificationClass
     evidence_digest::SemanticDigest
     digest::SemanticDigest
 
-    function AdmissionArtifact(verification::VerificationClass,
+    function AdmissionArtifact(declaration::DeclarationRef,
+            parent_theory_digest::SemanticDigest, verification::VerificationClass,
             evidence_digest::SemanticDigest, digest::SemanticDigest,
             seal::_AdmissionArtifactSeal)
         seal === _ADMISSION_ARTIFACT_SEAL || throw(ArgumentError("invalid admission seal"))
         verification === AdmissionChecked || throw(ArgumentError(
             "unsupported admission class"))
-        digest == _admission_digest(verification, evidence_digest) ||
+        digest == _admission_digest(declaration, parent_theory_digest,
+            verification, evidence_digest) ||
             throw(ArgumentError("invalid admission digest"))
-        return new(verification, evidence_digest, digest)
+        return new(declaration, parent_theory_digest, verification, evidence_digest, digest)
     end
 end
 
-_admission_digest(verification::VerificationClass, evidence::SemanticDigest) =
-    _hash_fields("SetSemantics/AdmissionArtifact/v1", string(verification), evidence.hex)
+_admission_digest(declaration::DeclarationRef, parent::SemanticDigest,
+        verification::VerificationClass, evidence::SemanticDigest) =
+    _hash_fields("SetSemantics/AdmissionArtifact/v1", declaration.semantic_id,
+        declaration.digest.hex, parent.hex, string(verification), evidence.hex)
 
-_object_admission() = begin
+_object_admission(declaration::ObjectDeclaration) = begin
     evidence = _hash_fields("SetSemantics/ObjectAdmission/v1", "no obligations")
-    AdmissionArtifact(AdmissionChecked, evidence,
-        _admission_digest(AdmissionChecked, evidence), _ADMISSION_ARTIFACT_SEAL)
+    reference = declaration_ref(declaration)
+    parent = declaration.parent_theory_digest
+    AdmissionArtifact(reference, parent, AdmissionChecked, evidence,
+        _admission_digest(reference, parent, AdmissionChecked, evidence),
+        _ADMISSION_ARTIFACT_SEAL)
 end
 
 semantic_digest(artifact::AdmissionArtifact) = artifact.digest
@@ -216,7 +225,7 @@ struct TheoryEntry
             digest::SemanticDigest, seal::_TheoryEntrySeal)
         seal === _THEORY_ENTRY_SEAL || throw(ArgumentError("invalid entry seal"))
         declaration isa ObjectDeclaration || throw(ArgumentError("unknown declaration kind"))
-        semantic_digest(admission) == semantic_digest(_object_admission()) ||
+        semantic_digest(admission) == semantic_digest(_object_admission(declaration)) ||
             throw(ArgumentError("invalid object admission"))
         digest == _entry_digest(declaration, admission) ||
             throw(ArgumentError("invalid entry digest"))
@@ -232,7 +241,7 @@ semantic_digest(entry::TheoryEntry) = entry.digest
 verification_class(entry::TheoryEntry) = verification_class(entry.admission)
 
 _object_entry(declaration::ObjectDeclaration) = begin
-    admission = _object_admission()
+    admission = _object_admission(declaration)
     TheoryEntry(declaration, admission, _entry_digest(declaration, admission),
         _THEORY_ENTRY_SEAL)
 end
@@ -519,7 +528,7 @@ function _validate_snapshot(theory::TheorySnapshot)
         declaration.digest == _object_declaration_digest(theory.profile,
             declaration.semantic_key) ||
             return false
-        entry.admission.digest == _object_admission().digest || return false
+        entry.admission.digest == _object_admission(declaration).digest || return false
         entry.digest == _entry_digest(declaration, entry.admission) || return false
         _theory_digest(theory.profile, theory.parent.digest, entry.digest)
     end

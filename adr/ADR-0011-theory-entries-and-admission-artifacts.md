@@ -9,7 +9,8 @@ Accepted for Phase D4-A.
 An intrinsic declaration and its admission evidence are separate values.
 `TheoryEntry` pairs them, and `TheorySnapshot` stores entries. For the existing
 uninterpreted `ObjectDeclaration`, the package builds a deterministic
-`AdmissionChecked` artifact with no obligations. Entry identity hashes the
+`AdmissionChecked` artifact with no obligations. The artifact binds the exact
+declaration reference and admission parent digest. Entry identity hashes the
 declaration digest and admission digest. An extension hashes its exact parent
 digest and entry digest. The root digest remains foundation based.
 

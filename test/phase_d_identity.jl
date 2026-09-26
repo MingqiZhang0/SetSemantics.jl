@@ -169,8 +169,11 @@ SS.is_portable(::_SessionLocalPhaseDDeclaration) = false
     @test semantic_digest(entry) != semantic_digest(object_x)
     @test_throws ArgumentError SS.TheoryEntry(object_x, entry.admission,
         SemanticDigest("a"^64), SS._THEORY_ENTRY_SEAL)
-    @test_throws ArgumentError SS.AdmissionArtifact(AdmissionChecked,
-        SemanticDigest("a"^64), SemanticDigest("b"^64),
+    @test entry.admission.declaration == declaration_ref(object_x)
+    @test entry.admission.parent_theory_digest == theory_digest(root)
+    @test_throws ArgumentError SS.AdmissionArtifact(declaration_ref(object_x),
+        theory_digest(root), AdmissionChecked, SemanticDigest("a"^64),
+        SemanticDigest("b"^64),
         SS._ADMISSION_ARTIFACT_SEAL)
     @test_throws ArgumentError SS.TheorySnapshot(foundation, root, entry,
         SemanticDigest("a"^64), SS._THEORY_SNAPSHOT_SEAL)
