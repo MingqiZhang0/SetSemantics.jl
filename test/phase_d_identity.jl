@@ -161,7 +161,18 @@ SS.is_portable(::_SessionLocalPhaseDDeclaration) = false
     @test_throws ArgumentError SS.ObjectDeclaration("forged", "f", "ss2:fake",
         theory_digest(root), semantic_digest(foundation), SemanticDigest("a"^64),
         SS._OBJECT_DECLARATION_SEAL)
-    @test_throws ArgumentError SS.TheorySnapshot(foundation, root, object_x,
+    @test_throws MethodError SS.TheorySnapshot(foundation, root, object_x,
+        SemanticDigest("a"^64), SS._THEORY_SNAPSHOT_SEAL)
+    entry = only(theory_entries(first))
+    @test entry.declaration === object_x
+    @test verification_class(entry.admission) === AdmissionChecked
+    @test semantic_digest(entry) != semantic_digest(object_x)
+    @test_throws ArgumentError SS.TheoryEntry(object_x, entry.admission,
+        SemanticDigest("a"^64), SS._THEORY_ENTRY_SEAL)
+    @test_throws ArgumentError SS.AdmissionArtifact(AdmissionChecked,
+        SemanticDigest("a"^64), SemanticDigest("b"^64),
+        SS._ADMISSION_ARTIFACT_SEAL)
+    @test_throws ArgumentError SS.TheorySnapshot(foundation, root, entry,
         SemanticDigest("a"^64), SS._THEORY_SNAPSHOT_SEAL)
     @test_throws DuplicateSemanticKeyError declare_object(ta, "branch.A", "different")
 

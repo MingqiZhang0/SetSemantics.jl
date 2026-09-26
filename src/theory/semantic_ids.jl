@@ -170,16 +170,83 @@ end
 struct _TheorySnapshotSeal end
 const _THEORY_SNAPSHOT_SEAL = _TheorySnapshotSeal()
 
+struct _AdmissionArtifactSeal end
+const _ADMISSION_ARTIFACT_SEAL = _AdmissionArtifactSeal()
+
+"""Package-checked admission evidence, separate from intrinsic declaration identity."""
+struct AdmissionArtifact
+    verification::VerificationClass
+    evidence_digest::SemanticDigest
+    digest::SemanticDigest
+
+    function AdmissionArtifact(verification::VerificationClass,
+            evidence_digest::SemanticDigest, digest::SemanticDigest,
+            seal::_AdmissionArtifactSeal)
+        seal === _ADMISSION_ARTIFACT_SEAL || throw(ArgumentError("invalid admission seal"))
+        verification === AdmissionChecked || throw(ArgumentError(
+            "unsupported admission class"))
+        digest == _admission_digest(verification, evidence_digest) ||
+            throw(ArgumentError("invalid admission digest"))
+        return new(verification, evidence_digest, digest)
+    end
+end
+
+_admission_digest(verification::VerificationClass, evidence::SemanticDigest) =
+    _hash_fields("SetSemantics/AdmissionArtifact/v1", string(verification), evidence.hex)
+
+_object_admission() = begin
+    evidence = _hash_fields("SetSemantics/ObjectAdmission/v1", "no obligations")
+    AdmissionArtifact(AdmissionChecked, evidence,
+        _admission_digest(AdmissionChecked, evidence), _ADMISSION_ARTIFACT_SEAL)
+end
+
+semantic_digest(artifact::AdmissionArtifact) = artifact.digest
+verification_class(artifact::AdmissionArtifact) = artifact.verification
+
+struct _TheoryEntrySeal end
+const _THEORY_ENTRY_SEAL = _TheoryEntrySeal()
+
+"""One intrinsic declaration with the evidence used to admit it."""
+struct TheoryEntry
+    declaration::AbstractDeclaration
+    admission::AdmissionArtifact
+    digest::SemanticDigest
+
+    function TheoryEntry(declaration::AbstractDeclaration, admission::AdmissionArtifact,
+            digest::SemanticDigest, seal::_TheoryEntrySeal)
+        seal === _THEORY_ENTRY_SEAL || throw(ArgumentError("invalid entry seal"))
+        declaration isa ObjectDeclaration || throw(ArgumentError("unknown declaration kind"))
+        semantic_digest(admission) == semantic_digest(_object_admission()) ||
+            throw(ArgumentError("invalid object admission"))
+        digest == _entry_digest(declaration, admission) ||
+            throw(ArgumentError("invalid entry digest"))
+        return new(declaration, admission, digest)
+    end
+end
+
+_entry_digest(declaration::ObjectDeclaration, admission::AdmissionArtifact) =
+    _hash_digests("SetSemantics/TheoryEntry/v1", semantic_digest(declaration),
+        semantic_digest(admission))
+
+semantic_digest(entry::TheoryEntry) = entry.digest
+verification_class(entry::TheoryEntry) = verification_class(entry.admission)
+
+_object_entry(declaration::ObjectDeclaration) = begin
+    admission = _object_admission()
+    TheoryEntry(declaration, admission, _entry_digest(declaration, admission),
+        _THEORY_ENTRY_SEAL)
+end
+
 """An immutable theory root or persistent one-declaration extension."""
 struct TheorySnapshot
     profile::FoundationProfile
     parent::Union{Nothing,TheorySnapshot}
-    added::Union{Nothing,AbstractDeclaration}
+    added::Union{Nothing,TheoryEntry}
     digest::SemanticDigest
 
     function TheorySnapshot(profile::FoundationProfile,
             parent::Union{Nothing,TheorySnapshot},
-            added::Union{Nothing,AbstractDeclaration}, digest::SemanticDigest,
+            added::Union{Nothing,TheoryEntry}, digest::SemanticDigest,
             seal::_TheorySnapshotSeal)
         seal === _THEORY_SNAPSHOT_SEAL || throw(ArgumentError("invalid theory seal"))
         profile === _SEMANTIC_SET_CORE || throw(ArgumentError("unknown foundation"))
@@ -188,8 +255,9 @@ struct TheorySnapshot
                 throw(ArgumentError("invalid root theory digest"))
         else
             parent.profile === profile || throw(ArgumentError("foundation mismatch"))
-            added isa ObjectDeclaration || throw(ArgumentError("unknown declaration kind"))
-            declaration = added::ObjectDeclaration
+            added isa TheoryEntry || throw(ArgumentError("unknown theory entry"))
+            entry = added::TheoryEntry
+            declaration = entry.declaration::ObjectDeclaration
             is_portable(declaration) || throw(ArgumentError("session-local declaration"))
             _contains_semantic_key(parent, declaration.semantic_key) &&
                 throw(DuplicateSemanticKeyError(declaration.semantic_key))
@@ -199,7 +267,9 @@ struct TheorySnapshot
                 throw(ArgumentError("declaration foundation mismatch"))
             _declaration_digest(declaration) == declaration.digest ||
                 throw(ArgumentError("invalid declaration digest"))
-            digest == _theory_digest(profile, parent.digest, declaration.digest) ||
+            entry.digest == _entry_digest(declaration, entry.admission) ||
+                throw(ArgumentError("invalid entry digest"))
+            digest == _theory_digest(profile, parent.digest, entry.digest) ||
                 throw(ArgumentError("invalid theory digest"))
         end
         return new(profile, parent, added, digest)
@@ -277,7 +347,7 @@ function _theory_digest(profile::FoundationProfile, parent_digest::Union{Nothing
     end
     declaration_digest === nothing && throw(ArgumentError(
         "a non-root theory snapshot needs an admitted declaration"))
-    return _hash_digests("SetSemantics/TheorySnapshot/v1", parent_digest,
+    return _hash_digests("SetSemantics/TheorySnapshot/v2", parent_digest,
         declaration_digest)
 end
 
@@ -300,7 +370,19 @@ function declarations(theory::TheorySnapshot)
     result = AbstractDeclaration[]
     cursor = theory
     while cursor.added !== nothing
-        push!(result, cursor.added)
+        push!(result, (cursor.added::TheoryEntry).declaration)
+        cursor = cursor.parent::TheorySnapshot
+    end
+    reverse!(result)
+    return Tuple(result)
+end
+
+"""Return exact historical entries in insertion order."""
+function theory_entries(theory::TheorySnapshot)
+    result = TheoryEntry[]
+    cursor = theory
+    while cursor.added !== nothing
+        push!(result, cursor.added::TheoryEntry)
         cursor = cursor.parent::TheorySnapshot
     end
     reverse!(result)
@@ -334,7 +416,7 @@ declaration_ref(declaration::ObjectDeclaration) =
 function lookup(theory::TheorySnapshot, reference::DeclarationRef)
     cursor = theory
     while cursor.added !== nothing
-        declaration = cursor.added
+        declaration = (cursor.added::TheoryEntry).declaration
         if declaration isa ObjectDeclaration &&
                 declaration.semantic_id == reference.semantic_id &&
                 semantic_digest(declaration) == reference.digest
@@ -349,7 +431,7 @@ function lookup(theory::TheorySnapshot, semantic_id::AbstractString)
     found = nothing
     cursor = theory
     while cursor.added !== nothing
-        declaration = cursor.added
+        declaration = (cursor.added::TheoryEntry).declaration
         if declaration isa ObjectDeclaration && declaration.semantic_id == semantic_id
             found === nothing || throw(ArgumentError(
                 "semantic id is ambiguous in this theory snapshot"))
@@ -363,7 +445,7 @@ end
 function _contains_semantic_key(theory::TheorySnapshot, semantic_key::String)
     cursor = theory
     while cursor.added !== nothing
-        declaration = cursor.added
+        declaration = (cursor.added::TheoryEntry).declaration
         declaration isa ObjectDeclaration &&
             declaration.semantic_key == semantic_key && return true
         cursor = cursor.parent::TheorySnapshot
@@ -383,8 +465,9 @@ function extend(theory::TheorySnapshot, declaration::ObjectDeclaration)
         "a theory snapshot requires portable declarations"))
     _declaration_digest(declaration) == declaration.digest || throw(ArgumentError(
         "declaration semantic digest is invalid"))
-    new_digest = _theory_digest(theory.profile, theory.digest, declaration.digest)
-    return TheorySnapshot(theory.profile, theory, declaration, new_digest,
+    entry = _object_entry(declaration)
+    new_digest = _theory_digest(theory.profile, theory.digest, entry.digest)
+    return TheorySnapshot(theory.profile, theory, entry, new_digest,
         _THEORY_SNAPSHOT_SEAL)
 end
 
@@ -423,8 +506,9 @@ function _validate_snapshot(theory::TheorySnapshot)
         _theory_digest(theory.profile, nothing, nothing)
     else
         _validate_snapshot(theory.parent::TheorySnapshot) || return false
-        theory.added isa ObjectDeclaration || return false
-        declaration = theory.added::ObjectDeclaration
+        theory.added isa TheoryEntry || return false
+        entry = theory.added::TheoryEntry
+        declaration = entry.declaration::ObjectDeclaration
         is_portable(declaration) || return false
         _contains_semantic_key(theory.parent::TheorySnapshot, declaration.semantic_key) &&
             return false
@@ -435,7 +519,9 @@ function _validate_snapshot(theory::TheorySnapshot)
         declaration.digest == _object_declaration_digest(theory.profile,
             declaration.semantic_key) ||
             return false
-        _theory_digest(theory.profile, theory.parent.digest, declaration.digest)
+        entry.admission.digest == _object_admission().digest || return false
+        entry.digest == _entry_digest(declaration, entry.admission) || return false
+        _theory_digest(theory.profile, theory.parent.digest, entry.digest)
     end
     return theory.digest == expected
 end
