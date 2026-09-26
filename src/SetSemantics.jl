@@ -37,6 +37,7 @@ include("bridge/interpretation.jl")
 include("bridge/realization.jl")
 include("bridge/observations.jl")
 include("bridge/formal_support.jl")
+include("bridge/comparison.jl")
 
 export Judgment, JudgmentOutcome, EvidenceBasis, Affirmed, Denied, Unknown,
        NotApplicable, Established, AssumptionDependent, assume, is_affirmed,
@@ -126,6 +127,8 @@ export RuntimeInterpretation, RuntimeHandle, RuntimeBinding,
 export RuntimeObservation, observe, observation_formula,
        observation_operation, observation_bindings, judgment,
        runtime_membership_formula, formal_judgment,
-       InterpretedFormalSupport, interpret_theorem, support_bindings
+       InterpretedFormalSupport, interpret_theorem, support_bindings,
+       BridgeStatus, Agreement, Conflict, Undetermined, NotComparable,
+       BridgeComparison, compare, comparison_status
 
 end # module SetSemantics
