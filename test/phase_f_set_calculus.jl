@@ -192,6 +192,19 @@ const PF = SetSemantics
     PF._wu32(zero_finite, 0)
     @test_throws ArgumentError PF._rformal(PF._reader(take!(zero_finite),
         ReplayLimits()))
+    bad_singleton = IOBuffer()
+    PF._wbyte(bad_singleton, 20)
+    PF._wformal(bad_singleton, X)
+    PF._wformal(bad_singleton, a)
+    PF._wkind(bad_singleton, ObjectKind)
+    PF._wformal(bad_singleton, membership_formula(a, I))
+    @test_throws ArgumentError PF._rformal(PF._reader(take!(bad_singleton),
+        ReplayLimits()))
+    cross_tag = IOBuffer()
+    PF._wformal(cross_tag, S)
+    cross_bytes = take!(cross_tag)
+    cross_bytes[1] = 23 # The tag changes the decoded syntax
+    @test PF._rformal(PF._reader(cross_bytes, ReplayLimits())) != S
     for tag in (19, 23)
         hostile = IOBuffer()
         PF._wbyte(hostile, tag)
@@ -467,6 +480,9 @@ end
     @test verification_class(empty_intersection_theorem) === KernelChecked
     @test theory_digest(replay_bundle(encode_bundle(TheoryBundle(theory8))).theory) ==
         theory_digest(theory8)
+    mutated_bundle = encode_bundle(TheoryBundle(theory8))
+    mutated_bundle[end] = xor(mutated_bundle[end], 0x01)
+    @test_throws Exception replay_bundle(mutated_bundle)
     if haskey(ENV, "PHASE_F_BUNDLE_PATH")
         write(ENV["PHASE_F_BUNDLE_PATH"], encode_bundle(TheoryBundle(theory8)))
     end
