@@ -56,6 +56,12 @@ entry order and duplicates remain syntax. Runtime judgments remain evidence,
 distinct from kernel-checked proofs. Set extensional equivalence is expressed
 with `set_extensional_equivalence_formula`, never Julia equality.
 
+Phase-F set constructors are bounded over a core formation context `X`.
+Derived subsets such as `A ∪ B` or `{x ∈ X | P(x)}` inherit `X` as their
+formation and equality context; they are semantic subsets, not independent
+setoid contexts. A family indexed by a semantic subset `S ⊆ I` is formed over
+`I` and guarded semantically by membership in `S`.
+
 ## Semantic contracts
 
 - `Judgment` separates outcome (`Affirmed`, `Denied`, `Unknown`, or

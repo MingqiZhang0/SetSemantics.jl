@@ -27,6 +27,43 @@ const PF = SetSemantics
     K = complement_set(X, A)
     Y = symmetric_difference_set(X, A, B)
 
+    declared_domain = DeclaredConstantTerm("phase-f-declared-domain", SetKind)
+    product_domain = product_set(X, I)
+    @test PF._is_core_formation_domain(X)
+    @test PF._is_core_formation_domain(declared_domain)
+    @test PF._is_core_formation_domain(product_domain)
+    @test !PF._is_core_formation_domain(U)
+    @test !PF._is_core_formation_domain(E)
+    @test !PF._is_core_formation_domain(PX)
+    @test_throws ArgumentError PF._require_formation_domain(U)
+    @test_throws ArgumentError PF._require_formation_domain(E)
+    @test_throws ArgumentError PF._require_formation_domain(PX)
+
+    @test_throws ArgumentError empty_set(U)
+    @test_throws ArgumentError singleton_set(U, a; context=ctx)
+    @test_throws ArgumentError finite_set(U, a; context=ctx)
+    @test_throws ArgumentError comprehension_set(U, y -> BottomFormula())
+    @test_throws ArgumentError union_set(U, A, B)
+    @test_throws ArgumentError intersection_set(U, A, B)
+    @test_throws ArgumentError complement_set(U, A)
+    @test_throws ArgumentError power_set(U)
+
+    @test_throws ArgumentError set_inclusion_formula(A, B, U)
+    @test_throws ArgumentError set_respectfulness_formula(A, U)
+    @test_throws ArgumentError set_extensional_equivalence_formula(A, B, U)
+    @test_throws ArgumentError formal_subset_formula(A, U)
+    @test_throws ArgumentError proper_subset_formula(A, B, U)
+    @test_throws ArgumentError disjoint_formula(A, B, U)
+    @test_throws ArgumentError nonempty_formula(A, U)
+
+    nested_union = union_set(X, U, C)
+    nested_intersection = intersection_set(X, nested_union, B)
+    nested_complement = complement_set(X, nested_intersection)
+    @test nested_union isa UnionSetTerm
+    @test nested_intersection isa IntersectionSetTerm
+    @test nested_complement isa ComplementSetTerm
+    @test set_membership_formula(x, nested_complement; context=ctx) isa ImpliesFormula
+
     @test all(formal_kind(term) === SetKind for term in
         (E, S, T, C, PX, U, V, D, K, Y))
     @test set_membership_formula(x, E; context=ctx) isa BottomFormula
@@ -72,6 +109,80 @@ const PF = SetSemantics
         membership_formula(y, X)
     end
     @test q_exists isa ExistsInFormula
+
+    forall_builder_context = Ref{Any}(nothing)
+    forall_core_equality = Ref{Any}(nothing)
+    q_union_forall = forall_in_set(U) do y, local_ctx
+        forall_builder_context[] = local_ctx
+        @test PF._has_formation_fact(local_ctx.facts, membership_formula(y, X))
+        @test !PF._has_formation_fact(local_ctx.facts, membership_formula(y, U))
+        @test_throws ArgumentError element_equality_formula(U, y, y;
+            formation_context=local_ctx)
+        forall_core_equality[] = element_equality_formula(X, y, y;
+            formation_context=local_ctx)
+        forall_core_equality[]
+    end
+    @test forall_builder_context[] isa FormationContext
+    @test forall_core_equality[] isa ElementEqualityFormula
+    @test q_union_forall.domain == X
+    @test q_union_forall.body isa ImpliesFormula
+    @test q_union_forall.body.antecedent isa OrFormula
+    @test q_union_forall.body.consequent isa ElementEqualityFormula
+
+    exists_builder_context = Ref{Any}(nothing)
+    q_union_exists = exists_in_set(U) do y, local_ctx
+        exists_builder_context[] = local_ctx
+        @test PF._has_formation_fact(local_ctx.facts, membership_formula(y, X))
+        @test !PF._has_formation_fact(local_ctx.facts, membership_formula(y, U))
+        @test_throws ArgumentError element_equality_formula(U, y, y;
+            formation_context=local_ctx)
+        element_equality_formula(X, y, y; formation_context=local_ctx)
+    end
+    @test exists_builder_context[] isa FormationContext
+    @test q_union_exists.domain == X
+    @test q_union_exists.body isa AndFormula
+    @test q_union_exists.body.left isa OrFormula
+
+    explicit_union_forall = forall_in_set(U, X) do y, local_ctx
+        membership_formula(y, X)
+    end
+    explicit_union_exists = exists_in_set(U, X) do y, local_ctx
+        membership_formula(y, X)
+    end
+    @test explicit_union_forall.domain == X
+    @test explicit_union_forall.body.antecedent isa OrFormula
+    @test explicit_union_exists.domain == X
+    @test explicit_union_exists.body.left isa OrFormula
+
+    empty_builder_context = Ref{Any}(nothing)
+    q_empty_forall = forall_in_set(E) do y, local_ctx
+        empty_builder_context[] = local_ctx
+        membership_formula(y, I)
+    end
+    @test q_empty_forall.domain == X
+    @test length(empty_builder_context[].facts) == 1
+    @test empty_builder_context[].facts[1].set == X
+    @test empty_builder_context[].facts[1].element isa PF._SurfaceVariableTerm
+    @test q_empty_forall.body.antecedent isa BottomFormula
+
+    comprehension_builder_context = Ref{Any}(nothing)
+    semantic_comprehension = comprehension_set(X) do y, local_ctx
+        comprehension_builder_context[] = local_ctx
+        set_membership_formula(y, U; context=local_ctx)
+    end
+    comprehension_context = comprehension_builder_context[]
+    @test length(comprehension_context.facts) == 1
+    @test comprehension_context.facts[1].set == X
+    @test comprehension_context.facts[1].element isa PF._SurfaceVariableTerm
+    q_comprehension = forall_in_set(semantic_comprehension) do y, local_ctx
+        membership_formula(y, X)
+    end
+    @test q_comprehension.domain == X
+    @test q_comprehension.body.antecedent isa OrFormula
+
+    @test_throws ArgumentError exists_in_set(PX) do y
+        membership_formula(y, PX)
+    end
     @test forall_in_set(I) do y
         membership_formula(y, I)
     end isa ForAllInFormula
@@ -139,6 +250,122 @@ const PF = SetSemantics
     @test empty_union_membership.body.left isa BottomFormula
     @test empty_intersection_membership.body.antecedent isa BottomFormula
     @test indexed_intersection(empty_family).family.ambient == X
+
+    i0 = ParameterTerm("phase-f-singleton-index", ObjectKind)
+    i0_context = FormationContext(membership_formula(i0, I))
+    singleton_indices = singleton_set(I, i0; context=i0_context)
+    family_builder_context = Ref{Any}(nothing)
+    family_builder_index = Ref{Any}(nothing)
+    dependent_family = set_family(singleton_indices, X;
+            context=i0_context) do i, index_context
+        family_builder_context[] = index_context
+        family_builder_index[] = i
+        comprehension_set(X; context=index_context) do y, body_context
+            element_equality_formula(I, i, i; formation_context=body_context)
+        end
+    end
+    @test PF._is_core_formation_domain(PF._semantic_domain(
+        dependent_family.index_set, ObjectKind).formation_domain)
+    @test PF._semantic_domain(dependent_family.index_set,
+        ObjectKind).formation_domain == I
+    @test PF._has_formation_fact(family_builder_context[].facts,
+        membership_formula(family_builder_index[], I))
+    @test !PF._has_formation_fact(family_builder_context[].facts,
+        membership_formula(family_builder_index[], singleton_indices))
+    @test dependent_family.body isa ComprehensionSetTerm
+    @test dependent_family.body.body isa ElementEqualityFormula
+    @test dependent_family.body.body.context == I
+    @test dependent_family.body.body.left == BoundVariableTerm(1, ObjectKind)
+    @test PF._validate_canonical_formations(dependent_family.body,
+        FormationContext(membership_formula(BoundVariableTerm(0, ObjectKind), I))) ===
+            dependent_family.body
+
+    family_index_value = ParameterTerm("phase-f-family-index-value", ObjectKind)
+    family_index_context = FormationContext(
+        membership_formula(family_index_value, I))
+    dependent_value = family_value(dependent_family, family_index_value;
+        context=family_index_context)
+    @test dependent_value isa ComprehensionSetTerm
+    @test_throws ArgumentError family_value(dependent_family, family_index_value;
+        context=FormationContext(membership_formula(family_index_value,
+            singleton_indices)))
+
+    dependent_subset = set_family_subset_formula(dependent_family;
+        context=i0_context)
+    @test dependent_subset isa ForAllInFormula
+    @test dependent_subset.domain == I
+    @test dependent_subset.body isa ImpliesFormula
+    @test dependent_subset.body.antecedent isa ElementEqualityFormula
+    @test dependent_subset.body.antecedent.context == I
+    @test PF._validate_canonical_formations(dependent_subset, i0_context) ===
+        dependent_subset
+
+    dependent_respectfulness = set_family_respectfulness_formula(
+        dependent_family; context=i0_context)
+    @test dependent_respectfulness.domain == I
+    @test dependent_respectfulness.body isa ImpliesFormula
+    @test dependent_respectfulness.body.antecedent isa ElementEqualityFormula
+    @test dependent_respectfulness.body.antecedent.context == I
+    @test dependent_respectfulness.body.consequent isa ForAllInFormula
+    @test dependent_respectfulness.body.consequent.domain == I
+    dependent_pair_condition = dependent_respectfulness.body.consequent.body.consequent
+    @test dependent_pair_condition isa ImpliesFormula
+    @test dependent_pair_condition.antecedent isa ElementEqualityFormula
+    @test dependent_pair_condition.antecedent.context == I
+    @test PF._validate_canonical_formations(dependent_respectfulness,
+        i0_context) === dependent_respectfulness
+
+    dependent_union = indexed_union(dependent_family)
+    dependent_intersection = indexed_intersection(dependent_family)
+    dependent_union_membership = set_membership_formula(x, dependent_union;
+        context=ctx)
+    dependent_intersection_membership = set_membership_formula(x,
+        dependent_intersection; context=ctx)
+    @test dependent_union_membership isa ExistsInFormula
+    @test dependent_union_membership.domain == I
+    @test dependent_union_membership.body isa AndFormula
+    @test dependent_union_membership.body.left isa ElementEqualityFormula
+    @test dependent_union_membership.body.left.context == I
+    @test dependent_union_membership.body.right isa ElementEqualityFormula
+    @test dependent_union_membership.body.right.context == I
+    @test dependent_intersection_membership isa ForAllInFormula
+    @test dependent_intersection_membership.domain == I
+    @test dependent_intersection_membership.body isa ImpliesFormula
+    @test dependent_intersection_membership.body.antecedent isa ElementEqualityFormula
+    @test dependent_intersection_membership.body.antecedent.context == I
+    @test dependent_intersection_membership.body.consequent isa ElementEqualityFormula
+    @test dependent_intersection_membership.body.consequent.context == I
+    dependent_formula_context = FormationContext((ctx.facts...,
+        i0_context.facts...))
+    @test PF._validate_canonical_formations(dependent_union_membership,
+        dependent_formula_context) === dependent_union_membership
+    @test PF._validate_canonical_formations(dependent_intersection_membership,
+        dependent_formula_context) === dependent_intersection_membership
+
+    empty_dependent_family = set_family(empty_indices, X) do i, index_context
+        comprehension_set(X; context=index_context) do y, body_context
+            element_equality_formula(I, i, i; formation_context=body_context)
+        end
+    end
+    @test empty_dependent_family.body isa ComprehensionSetTerm
+    @test empty_dependent_family.body.body isa ElementEqualityFormula
+    @test family_value(empty_dependent_family, family_index_value;
+        context=family_index_context) isa ComprehensionSetTerm
+    empty_dependent_subset = set_family_subset_formula(empty_dependent_family)
+    @test empty_dependent_subset.domain == I
+    @test empty_dependent_subset.body.antecedent isa BottomFormula
+    empty_dependent_respectfulness =
+        set_family_respectfulness_formula(empty_dependent_family)
+    @test empty_dependent_respectfulness.domain == I
+    @test empty_dependent_respectfulness.body.antecedent isa BottomFormula
+    empty_dependent_union_membership = set_membership_formula(x,
+        indexed_union(empty_dependent_family); context=ctx)
+    empty_dependent_intersection_membership = set_membership_formula(x,
+        indexed_intersection(empty_dependent_family); context=ctx)
+    @test empty_dependent_union_membership.domain == I
+    @test empty_dependent_union_membership.body.left isa BottomFormula
+    @test empty_dependent_intersection_membership.domain == I
+    @test empty_dependent_intersection_membership.body.antecedent isa BottomFormula
 
     for term in (E, S, T, C, PX, U, V, D, K, Y, IU, II)
         @test is_portable(term)
@@ -480,10 +707,73 @@ end
     @test verification_class(empty_intersection_theorem) === KernelChecked
     @test theory_digest(replay_bundle(encode_bundle(TheoryBundle(theory8))).theory) ==
         theory_digest(theory8)
+
+    dependent_empty_family = set_family(empty_set(index_ambient), X) do i, index_context
+        comprehension_set(X; context=index_context) do y, body_context
+            element_equality_formula(index_ambient, i, i;
+                formation_context=body_context)
+        end
+    end
+    dependent_indexed_union = indexed_union(dependent_empty_family)
+    dependent_reflexivity = set_extensional_equivalence_formula(
+        dependent_indexed_union, dependent_indexed_union, X)
+    dependent_eigen = ParameterTerm("phase-f-dependent-eigen", ObjectKind)
+    dependent_eigen_body = substitute_bound(dependent_reflexivity.body,
+        dependent_eigen)
+    dependent_membership = dependent_eigen_body.left.antecedent
+    dependent_proof = ProofCertificate((HypothesisNode(2),
+        ImplicationIntroNode(dependent_membership, 1),
+        AndIntroNode(2, 2),
+        ForAllIntroNode(dependent_reflexivity, dependent_eigen, 3)), 4)
+    @test proof_accepted(check_certificate(dependent_proof;
+        goal=dependent_reflexivity))
+    theory9, dependent_theorem = declare_theorem_schema(theory8,
+        "phase-f-dependent-family-reflexive",
+        "Reflexivity for a dependent indexed union",
+        (SchemaParameter("phase-f-law-X", SetKind),
+            SchemaParameter("phase-f-law-I", SetKind)),
+        dependent_reflexivity, (), dependent_proof)
+    @test verification_class(dependent_theorem) === KernelChecked
+    @test is_portable(dependent_theorem)
+    @test is_portable(statement(dependent_theorem))
+    @test theory_digest(replay_bundle(
+        encode_bundle(TheoryBundle(theory9))).theory) == theory_digest(theory9)
+
+    mktempdir() do directory
+        artifact_path = joinpath(directory, "phase-f-dependent.bundle")
+        write(artifact_path, encode_bundle(TheoryBundle(theory9)))
+        expected_theory = string(theory_digest(theory9))
+        expected_identity = semantic_id(dependent_theorem)
+        expected_statement = string(semantic_digest(statement(dependent_theorem)))
+        script = "using SetSemantics; result = replay_bundle(read(ARGS[1])); " *
+            "string(theory_digest(result.theory)) == ARGS[2] || error(\"theory replay mismatch\"); " *
+            "theorem = lookup(result.theory, ARGS[3]); " *
+            "semantic_id(theorem) == ARGS[3] || error(\"theorem identity mismatch\"); " *
+            "string(semantic_digest(statement(theorem))) == ARGS[4] || error(\"statement digest mismatch\")"
+        command = `$(Base.julia_cmd()) --project=$(dirname(@__DIR__)) --startup-file=no -e $script $artifact_path $expected_theory $expected_identity $expected_statement`
+        stdout_path = joinpath(directory, "fresh-replay.stdout")
+        stderr_path = joinpath(directory, "fresh-replay.stderr")
+        child_success = false
+        open(stdout_path, "w") do stdout_file
+            open(stderr_path, "w") do stderr_file
+                child = run(pipeline(addenv(command,
+                    "JULIA_PKG_PRECOMPILE_AUTO" => "0");
+                    stdout=stdout_file, stderr=stderr_file); wait=false)
+                wait(child)
+                child_success = success(child)
+            end
+        end
+        if !child_success
+            println("Fresh Phase F replay stdout: ", read(stdout_path, String))
+            println("Fresh Phase F replay stderr: ", read(stderr_path, String))
+        end
+        @test child_success
+    end
+
     mutated_bundle = encode_bundle(TheoryBundle(theory8))
     mutated_bundle[end] = xor(mutated_bundle[end], 0x01)
     @test_throws Exception replay_bundle(mutated_bundle)
     if haskey(ENV, "PHASE_F_BUNDLE_PATH")
-        write(ENV["PHASE_F_BUNDLE_PATH"], encode_bundle(TheoryBundle(theory8)))
+        write(ENV["PHASE_F_BUNDLE_PATH"], encode_bundle(TheoryBundle(theory9)))
     end
 end

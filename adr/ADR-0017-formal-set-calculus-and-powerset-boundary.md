@@ -23,21 +23,34 @@ PowerSet membership combines explicit respectfulness with the core
 within the ambient `X`; it cannot replace global subsethood. Subsets are never
 enumerated or materialized.
 
-`FormalSetFamily` is a sealed wrapper over an index set, explicit index kind,
-ambient set, element kind, and canonical set-valued body. It does not add a
-`FamilyKind`. Indexed union and intersection use bounded existential and
-universal formulas. They do not iterate indices. Core `forall_in` and
-`exists_in` retain atomic membership semantics. The separate `forall_in_set`
-and `exists_in_set` helpers use core quantification for primitive domains and
-elaborate ambient-scoped Phase F domains through their stored ambient and
-`set_membership_formula`. PowerSet has no SetKind ambient for its subsets, so
-it is unsupported as a semantic quantifier domain. An empty index domain
-therefore gives a bottom guard inside the quantifier over its ambient; the
-empty union and intersection identities follow from kernel proofs without
-new axioms. Empty indexed intersection is relative to the supplied family
-ambient.
-For ambient-scoped index expressions, family respectfulness compares indices
-using contextual equality in the index ambient, under semantic index guards.
+Every bounded Phase F set expression denotes a semantic subset of an explicit
+core formation/equality domain. A derived subset does not become a new
+formation or setoid context: for example, `union_set(X, A, B)` is a subset of
+`X`, and its elements are still formed and compared in `X`. Phase F rejects
+semantic set expressions as new bounded-constructor ambients. Nested set
+expressions remain valid operands when they share a core ambient.
+
+Core `forall_in` and `exists_in` retain atomic membership semantics.
+`forall_in_set` and `exists_in_set` use a core domain directly for primitive
+sets. For a bounded Phase F subset `S ⊆ X`, they quantify over `X`, give the
+builder only the formation fact `x ∈ X`, and add the logical guard
+`set_membership_formula(x, S)`. Semantic membership is never promoted to a core
+`FormationContext` qualification. PowerSet semantic quantification remains
+unsupported.
+
+`FormalSetFamily` stores a semantic index set and derives its formation index
+domain from that set. It does not add a `FamilyKind`. The family body is
+formed for every index in the formation domain, even when the semantic index
+subset is empty; family laws and indexed operations use semantic membership
+guards to restrict active indices. `family_value` substitutes any index
+qualified in the formation domain and does not prove that it belongs to the
+semantic index subset. Family contextual equality is relative to the
+formation index domain. Indexed union and intersection use the same semantic
+domain elaboration as bounded quantification and do not iterate indices. An
+empty semantic index set therefore gives a bottom guard inside the quantifier
+over its formation domain; the empty union and intersection identities follow
+from kernel proofs without new axioms. Empty indexed intersection is relative
+to the supplied family ambient.
 
 Comprehension predicate respectfulness and family subset and index
 respectfulness are exposed as formulas. Constructing syntax does not establish
