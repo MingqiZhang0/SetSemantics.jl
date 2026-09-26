@@ -15,6 +15,8 @@ struct _BridgeEqSet
 end
 
 struct _BridgeThrowingSet end
+struct _BridgeForeignTerm <: SetSemantics.FormalTerm end
+struct _BridgeForeignFormula <: SetSemantics.FormalFormula end
 
 SetSemantics.same_context(a::_BridgeEndpointSet, b::_BridgeEndpointSet) =
     a.token === b.token ?
@@ -733,6 +735,70 @@ end
     @test realize_term(i, RuntimeConstantTerm(7)) == 7
     @test realize_term(i, ParameterTerm("p", ObjectKind); parameters=(p=9,)) == 9
     @test realize_term(i, BoundVariableTerm(0, ObjectKind); bound=(11,)) == 11
+end
+
+@testset "Phase E recursive exact formal tree" begin
+    world = _BRIDGE
+    i = _bridge_good_interpretation()
+    ghost = DeclaredConstantTerm("ghost.context", SetKind)
+    product = product_set(ghost, ghost)
+    pair = pair_term(product, world.a_sym, world.a_sym;
+        context=FormationContext(membership_formula(world.a_sym, ghost)))
+    @test_throws RuntimeBindingTheoryError realize_term(i, pair)
+
+    bad_atom = membership_formula(world.a_sym, ghost)
+    for formula in (ImpliesFormula(bad_atom, BottomFormula()),
+            OrFormula(BottomFormula(), bad_atom),
+            AndFormula(BottomFormula(), bad_atom),
+            forall_in(ghost) do x
+                membership_formula(x, ghost)
+            end,
+            exists_in(ghost) do x
+                membership_formula(x, ghost)
+            end)
+        @test_throws RuntimeBindingTheoryError observe(i, formula)
+    end
+    for quantifier in (forall_in(world.X_sym) do x
+            membership_formula(x, ghost)
+        end, exists_in(world.X_sym) do x
+            membership_formula(x, ghost)
+        end)
+        @test_throws RuntimeBindingTheoryError observe(i, quantifier)
+    end
+    nested_ghost_map = FormalMapSymbol("ghost.map", world.X_sym,
+        world.X_sym, world.Y_sym)
+    nested_application = apply_term(nested_ghost_map, world.a_sym;
+        context=FormationContext(membership_formula(world.a_sym, world.X_sym)))
+    @test_throws RuntimeBindingTheoryError observe(i,
+        ImpliesFormula(membership_formula(nested_application,
+            world.Y_sym), BottomFormula()))
+
+    valid_implication = ImpliesFormula(world.p, world.p)
+    unbound = RuntimeInterpretation(world.theory)
+    result = observe(unbound, valid_implication)
+    @test is_unknown(judgment(result))
+    @test observation_operation(result) === :unevaluated
+    @test isempty(observation_bindings(result))
+    for formula in (world.universal, exists_in(world.X_sym) do x
+            membership_formula(x, world.X_sym)
+        end)
+        result = observe(unbound, formula)
+        @test is_unknown(judgment(result))
+        @test isempty(observation_bindings(result))
+    end
+
+    hidden_parameter = ImpliesFormula(
+        membership_formula(ParameterTerm("missing", ObjectKind), world.X_sym),
+        BottomFormula())
+    @test_throws RuntimeEvaluationError observe(i, hidden_parameter)
+    @test observation_operation(observe(i, hidden_parameter;
+        parameters=(missing=1,))) === :unevaluated
+    @test_throws RuntimeEvaluationError realize_term(i, _BridgeForeignTerm())
+    @test_throws RuntimeEvaluationError observe(i, _BridgeForeignFormula())
+    provider_first = AndFormula(
+        membership_formula(RuntimeConstantTerm(1),
+            RuntimeConstantTerm(_BridgeThrowingSet(), SetKind)), bad_atom)
+    @test_throws RuntimeBindingTheoryError observe(i, provider_first)
 end
 
 @testset "Phase E bridge constructor sealing" begin

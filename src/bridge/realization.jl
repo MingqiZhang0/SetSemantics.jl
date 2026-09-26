@@ -60,8 +60,8 @@ function _realize(interpretation::RuntimeInterpretation, term::FormalRelationSym
     return runtime_value(runtime_handle(_binding_for_symbol(interpretation, term, used)))
 end
 
-function _binding_for_symbol(interpretation::RuntimeInterpretation,
-        symbol::Union{DeclaredConstantTerm,FormalMapSymbol,FormalRelationSymbol}, used)
+function _validate_exact_runtime_symbol(interpretation::RuntimeInterpretation,
+        symbol::Union{DeclaredConstantTerm,FormalMapSymbol,FormalRelationSymbol})
     declaration = _resolve_denotation(interpretation, symbol.semantic_id)
     category, canonical = if symbol isa DeclaredConstantTerm
         if declaration isa SetDeclaration
@@ -83,12 +83,103 @@ function _binding_for_symbol(interpretation::RuntimeInterpretation,
     semantic_digest(symbol) == semantic_digest(canonical) ||
         throw(RuntimeBindingTheoryError(symbol.semantic_id,
             theory_digest(interpretation.theory)))
+    return declaration, category
+end
+
+function _binding_for_symbol(interpretation::RuntimeInterpretation,
+        symbol::Union{DeclaredConstantTerm,FormalMapSymbol,FormalRelationSymbol}, used)
+    declaration, category = _validate_exact_runtime_symbol(interpretation, symbol)
     binding = _find_binding(interpretation, declaration_ref(declaration))
     binding === nothing && throw(MissingRuntimeBindingError(symbol.semantic_id))
     binding.category === category || throw(RuntimeBindingKindError(
         category, symbol.semantic_id, declaration))
     used !== nothing && push!(used, binding)
     return binding
+end
+
+# This closed walk checks formal syntax without looking up runtime bindings or
+# invoking semantic providers. Context and qualification fields matter even
+# when realization does not need them to compute a Julia value.
+const _RuntimeFormalNode = Union{FormalTerm,FormalFormula}
+_validate_runtime_tree!(interpretation, node::_RuntimeFormalNode, env, bound_kinds) =
+    throw(RuntimeEvaluationError("unsupported formal node $(typeof(node))"))
+
+_validate_runtime_tree!(interpretation, ::RuntimeConstantTerm, env, bound_kinds) = nothing
+_validate_runtime_tree!(interpretation,
+    node::Union{DeclaredConstantTerm,FormalMapSymbol,FormalRelationSymbol}, env, bound_kinds) =
+    _validate_exact_runtime_symbol(interpretation, node)
+
+function _validate_runtime_tree!(interpretation, node::ParameterTerm, env, bound_kinds)
+    haskey(env, node.semantic_id) || throw(RuntimeEvaluationError(
+        "no runtime realization was supplied for parameter $(node.semantic_id)"))
+    return nothing
+end
+
+function _validate_runtime_tree!(interpretation, node::BoundVariableTerm, env, bound_kinds)
+    position = node.index + 1
+    position <= length(bound_kinds) || throw(RuntimeEvaluationError(
+        "bound variable $(node.index) is not ground in the supplied environment"))
+    expected = bound_kinds[position]
+    (expected === nothing || expected === node.kind) || throw(RuntimeEvaluationError(
+        "bound variable $(node.index) has the wrong formal kind"))
+    return nothing
+end
+
+function _validate_runtime_children!(interpretation, env, bound_kinds, children...)
+    for child in children
+        _validate_runtime_tree!(interpretation, child, env, bound_kinds)
+    end
+    return nothing
+end
+
+function _validate_runtime_tree!(interpretation, node::FormalMapSymbol, env, bound_kinds)
+    _validate_exact_runtime_symbol(interpretation, node)
+    _validate_runtime_children!(interpretation, env, bound_kinds,
+        node.source_set, node.actual_domain, node.target_set)
+end
+
+function _validate_runtime_tree!(interpretation, node::FormalRelationSymbol, env, bound_kinds)
+    _validate_exact_runtime_symbol(interpretation, node)
+    _validate_runtime_children!(interpretation, env, bound_kinds,
+        node.left_set, node.right_set)
+end
+
+_validate_runtime_tree!(interpretation, node::ProductSetTerm, env, bound_kinds) =
+    _validate_runtime_children!(interpretation, env, bound_kinds, node.left_set, node.right_set)
+_validate_runtime_tree!(interpretation, node::MapApplicationTerm, env, bound_kinds) =
+    _validate_runtime_children!(interpretation, env, bound_kinds,
+        node.map, node.argument, node.qualification)
+_validate_runtime_tree!(interpretation, node::PairTerm, env, bound_kinds) =
+    _validate_runtime_children!(interpretation, env, bound_kinds,
+        node.product, node.first, node.second,
+        node.first_qualification, node.second_qualification)
+_validate_runtime_tree!(interpretation, ::BottomFormula, env, bound_kinds) = nothing
+_validate_runtime_tree!(interpretation, node::MembershipFormula, env, bound_kinds) =
+    _validate_runtime_children!(interpretation, env, bound_kinds, node.element, node.set)
+_validate_runtime_tree!(interpretation, node::SubsetFormula, env, bound_kinds) =
+    _validate_runtime_children!(interpretation, env, bound_kinds, node.subset, node.ambient)
+_validate_runtime_tree!(interpretation, node::ElementEqualityFormula, env, bound_kinds) =
+    _validate_runtime_children!(interpretation, env, bound_kinds,
+        node.context, node.left, node.right,
+        node.left_qualification, node.right_qualification)
+_validate_runtime_tree!(interpretation, node::RelationFormula, env, bound_kinds) =
+    _validate_runtime_children!(interpretation, env, bound_kinds,
+        node.relation, node.left, node.right,
+        node.left_qualification, node.right_qualification)
+_validate_runtime_tree!(interpretation, node::AndFormula, env, bound_kinds) =
+    _validate_runtime_children!(interpretation, env, bound_kinds, node.left, node.right)
+_validate_runtime_tree!(interpretation, node::OrFormula, env, bound_kinds) =
+    _validate_runtime_children!(interpretation, env, bound_kinds, node.left, node.right)
+_validate_runtime_tree!(interpretation, node::ImpliesFormula, env, bound_kinds) =
+    _validate_runtime_children!(interpretation, env, bound_kinds,
+        node.antecedent, node.consequent)
+
+function _validate_runtime_tree!(interpretation,
+        node::Union{ForAllInFormula,ExistsInFormula}, env, bound_kinds)
+    _validate_runtime_tree!(interpretation, node.domain, env, bound_kinds)
+    _validate_runtime_tree!(interpretation, node.body, env,
+        (node.binder_kind, bound_kinds...))
+    return nothing
 end
 
 function _realize(interpretation::RuntimeInterpretation, term::MapApplicationTerm,
@@ -146,6 +237,9 @@ environment and bound variables only from an explicit `bound` environment
 function realize_term(interpretation::RuntimeInterpretation, term::FormalTerm;
         parameters=(), bound=())
     used = RuntimeBinding[]
-    return _realize(interpretation, term, _parameter_env(parameters),
-        Tuple(bound), used)
+    env = _parameter_env(parameters)
+    bound_values = Tuple(bound)
+    _validate_runtime_tree!(interpretation, term, env,
+        ntuple(_ -> nothing, length(bound_values)))
+    return _realize(interpretation, term, env, bound_values, used)
 end

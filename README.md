@@ -161,6 +161,10 @@ observation can become a premise, theorem, or obligation proof. In the other
 direction, `formal_judgment` reflects checked proposition status into a
 provenance-aware `Judgment`, and `interpret_theorem` reads a theorem as a
 claim about the bound runtime objects while recording the binding assumptions.
+Before runtime realization or observation, Phase E validates the entire formal
+tree against the exact interpretation theory, including contexts and unused
+branches. Well-formed syntax alone does not imply admission in that theory.
+Valid formulas without a runtime evaluation rule still produce `Unknown`.
 
 ```julia
 interp = RuntimeInterpretation(theory)

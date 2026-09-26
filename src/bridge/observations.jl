@@ -110,8 +110,12 @@ provider exceptions propagate.
 function observe(interpretation::RuntimeInterpretation, formula::FormalFormula;
         parameters=(), bound=())
     used = RuntimeBinding[]
+    env = _parameter_env(parameters)
+    bound_values = Tuple(bound)
+    _validate_runtime_tree!(interpretation, formula, env,
+        ntuple(_ -> nothing, length(bound_values)))
     result, operation = _observe_formula(interpretation, formula,
-        _parameter_env(parameters), Tuple(bound), used)
+        env, bound_values, used)
     return RuntimeObservation(formula, result, interpretation,
         Tuple(used), operation, _BRIDGE_ARTIFACT_SEAL)
 end

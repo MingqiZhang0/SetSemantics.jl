@@ -87,6 +87,12 @@ declaration in the interpretation's exact theory ancestry before consulting a
 runtime binding. A matching semantic ID alone is insufficient. Unknown,
 foreign-branch, and signature-spoofed symbols are rejected as configuration
 errors. `RuntimeConstantTerm` remains session-local and needs no declaration.
+Before `realize_term` or `observe` invokes any runtime provider, Phase E checks
+the complete formal tree against that exact theory, including stored contexts,
+qualifications, logical branches, and quantifier bodies. Well-formed formal
+syntax need not be admitted in a particular interpretation. Signature checking
+does not require runtime bindings: valid unsupported formulas still yield
+`Unknown`, and observation provenance records only bindings actually used.
 
 The trusted construction surface for semantic bridge artifacts is
 `RuntimeInterpretation(theory)`, `assume_*_binding`, `observe`,
