@@ -34,6 +34,8 @@ include("portable/codec.jl")
 include("portable/bundle.jl")
 
 include("bridge/interpretation.jl")
+include("bridge/realization.jl")
+include("bridge/observations.jl")
 
 export Judgment, JudgmentOutcome, EvidenceBasis, Affirmed, Denied, Unknown,
        NotApplicable, Established, AssumptionDependent, assume, is_affirmed,
@@ -119,6 +121,9 @@ export RuntimeInterpretation, RuntimeHandle, RuntimeBinding,
        assume_object_binding, assume_set_binding, assume_map_binding,
        assume_relation_binding, checked_map_binding, checked_relation_binding,
        check_binding, runtime_binding, runtime_handle, runtime_value,
-       formal_ref, binding_category
+       formal_ref, binding_category, realize_term
+export RuntimeObservation, observe, observation_formula,
+       observation_operation, observation_bindings, judgment,
+       runtime_membership_formula
 
 end # module SetSemantics
