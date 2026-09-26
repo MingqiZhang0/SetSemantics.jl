@@ -102,6 +102,9 @@ function _has_free_surface_variables(node::_FormalIRNode, bound=())
     elseif node isa _SurfaceForAllInFormula || node isa _SurfaceExistsInFormula
         _has_free_surface_variables(node.domain, bound) && return true
         return _has_free_surface_variables(node.body, (node.variable.identity, bound...))
+    elseif node isa _PhaseFSetTerm
+        return any(child -> _has_free_surface_variables(child, bound),
+            _phase_f_children(node))
     end
     for i in 1:fieldcount(typeof(node))
         value = getfield(node, i)
@@ -140,6 +143,12 @@ function _canonicalize_term(term::FormalTerm, binders)
     elseif term isa ProductSetTerm
         return ProductSetTerm(_canonicalize_term(term.left_set, binders),
             _canonicalize_term(term.right_set, binders))
+    elseif term isa _PhaseFSetTerm
+        return _phase_f_rebuild(term,
+            (child, depth) -> _canonicalize_term(child,
+                (ntuple(_ -> nothing, depth)..., binders...)),
+            (child, depth) -> _canonicalize_formula(child,
+                (ntuple(_ -> nothing, depth)..., binders...)), 0)
     end
     return term
 end
@@ -182,6 +191,14 @@ function _canonicalize_formula(formula::FormalFormula, binders)
         body = _canonicalize_formula(formula.body,
             (formula.variable.identity, binders...))
         return _make_exists_in(domain, formula.variable.kind, body)
+    elseif formula isa ForAllInFormula
+        return _make_forall_in(_canonicalize_term(formula.domain, binders),
+            formula.binder_kind,
+            _canonicalize_formula(formula.body, (nothing, binders...)))
+    elseif formula isa ExistsInFormula
+        return _make_exists_in(_canonicalize_term(formula.domain, binders),
+            formula.binder_kind,
+            _canonicalize_formula(formula.body, (nothing, binders...)))
     end
     return formula
 end

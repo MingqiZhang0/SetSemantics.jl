@@ -146,6 +146,23 @@ end
 
 _validate_runtime_tree!(interpretation, node::ProductSetTerm, env, bound_kinds) =
     _validate_runtime_children!(interpretation, env, bound_kinds, node.left_set, node.right_set)
+function _validate_runtime_tree!(interpretation, node::_PhaseFSetTerm, env, bound_kinds)
+    if node isa ComprehensionSetTerm
+        _validate_runtime_tree!(interpretation, node.ambient, env, bound_kinds)
+        _validate_runtime_tree!(interpretation, node.body, env,
+            (node.element_kind, bound_kinds...))
+    elseif node isa IndexedUnionSetTerm || node isa IndexedIntersectionSetTerm
+        family = node.family
+        _validate_runtime_tree!(interpretation, family.index_set, env, bound_kinds)
+        _validate_runtime_tree!(interpretation, family.ambient, env, bound_kinds)
+        _validate_runtime_tree!(interpretation, family.body, env,
+            (family.index_kind, bound_kinds...))
+    else
+        _validate_runtime_children!(interpretation, env, bound_kinds,
+            _phase_f_children(node)...)
+    end
+    return nothing
+end
 _validate_runtime_tree!(interpretation, node::MapApplicationTerm, env, bound_kinds) =
     _validate_runtime_children!(interpretation, env, bound_kinds,
         node.map, node.argument, node.qualification)

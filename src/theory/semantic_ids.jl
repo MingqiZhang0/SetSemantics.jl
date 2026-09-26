@@ -81,6 +81,26 @@ function semantic_digest(node::Union{FormalTerm,FormalFormula})
         "SetSemantics/FormalTerm/v1" : "SetSemantics/FormalFormula/v1", take!(io))
 end
 
+function semantic_digest(family::FormalSetFamily)
+    io = IOBuffer()
+    count = Ref(0)
+    _write_formal_node!(io, family.index_set, 0, count)
+    _write_kind!(io, family.index_kind)
+    _write_formal_node!(io, family.ambient, 0, count)
+    _write_kind!(io, family.element_kind)
+    _write_formal_node!(io, family.body, 0, count)
+    return _digest_bytes("SetSemantics/FormalSetFamily/v1", take!(io))
+end
+
+function declaration_ids(family::FormalSetFamily)
+    ids = Set{String}()
+    counter = Ref(0)
+    _collect_declaration_ids!(ids, family.index_set, 0, counter)
+    _collect_declaration_ids!(ids, family.ambient, 0, counter)
+    _collect_declaration_ids!(ids, family.body, 0, counter)
+    return Tuple(sort!(collect(ids)))
+end
+
 const _FORMAL_DIGEST_MAX_DEPTH = 512
 const _FORMAL_DIGEST_MAX_NODES = 1_000_000
 
@@ -628,6 +648,8 @@ function _write_formal_node!(io::IO, node::_FormalIRNode, depth::Int, count::Bas
         _write_tag!(io, "ProductSetTerm/v1")
         _write_formal_node!(io, node.left_set, depth + 1, count)
         _write_formal_node!(io, node.right_set, depth + 1, count)
+    elseif node isa _PhaseFSetTerm
+        _phase_f_write_digest!(io, node, depth, count)
     elseif node isa MapApplicationTerm
         _write_tag!(io, "MapApplicationTerm/v1")
         _write_formal_node!(io, node.map, depth + 1, count)
@@ -716,6 +738,10 @@ function _collect_declaration_ids!(ids::Set{String}, node::_FormalIRNode,
         child(node.left_set); child(node.right_set)
     elseif node isa ProductSetTerm
         child(node.left_set); child(node.right_set)
+    elseif node isa _PhaseFSetTerm
+        for value in _phase_f_children(node)
+            child(value)
+        end
     elseif node isa MapApplicationTerm
         child(node.map); child(node.argument); child(node.qualification)
     elseif node isa PairTerm

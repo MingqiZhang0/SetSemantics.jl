@@ -133,6 +133,9 @@ statements.
 runtime_membership_formula(value, set::FormalTerm) =
     MembershipFormula(RuntimeConstantTerm(value, ObjectKind), set)
 
+runtime_membership_formula(value, set::PowerSetTerm) =
+    MembershipFormula(RuntimeConstantTerm(value, SetKind), set)
+
 """Explain a runtime observation as deterministic structured data."""
 function explain(observation::RuntimeObservation)
     return (formula=observation.formula,

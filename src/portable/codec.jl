@@ -149,6 +149,8 @@ function _wformal(io::IO, node::_FormalIRNode, depth::Int=0)
         child(node.first_qualification); child(node.second_qualification)
     elseif node isa ProductSetTerm
         _wbyte(io, 8); child(node.left_set); child(node.right_set)
+    elseif node isa _PhaseFSetTerm
+        _phase_f_wformal(io, node, depth)
     elseif node isa BottomFormula
         _wbyte(io, 9)
     elseif node isa MembershipFormula
@@ -215,6 +217,7 @@ function _rformal(reader::_PortableReader, depth::Int=0)
     tag == 16 && return ImpliesFormula(formula(), formula())
     tag == 17 && return _make_forall_in(term(), _rkind(reader), formula())
     tag == 18 && return _make_exists_in(term(), _rkind(reader), formula())
+    19 <= tag <= 30 && return _phase_f_rformal(reader, tag, depth)
     throw(PortableArtifactParseError("unknown formal IR tag"))
 end
 

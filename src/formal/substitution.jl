@@ -20,6 +20,10 @@ function _map_term(term::FormalTerm, mapper)
     elseif term isa ProductSetTerm
         return ProductSetTerm(_map_term(term.left_set, mapper),
             _map_term(term.right_set, mapper))
+    elseif term isa _PhaseFSetTerm
+        return _phase_f_rebuild(term,
+            (child, _) -> _map_term(child, mapper),
+            (child, _) -> _map_formula(child, mapper), 0)
     end
     return term
 end
@@ -94,6 +98,8 @@ function _check_bound_term_kinds(term::FormalTerm, kinds)
     elseif term isa ProductSetTerm
         _check_bound_term_kinds(term.left_set, kinds)
         _check_bound_term_kinds(term.right_set, kinds)
+    elseif term isa _PhaseFSetTerm
+        _phase_f_check_bound_kinds(term, kinds)
     end
     return nothing
 end
@@ -160,6 +166,10 @@ function _shift_term(term::FormalTerm, amount::Int, cutoff::Int)
     elseif term isa ProductSetTerm
         return ProductSetTerm(_shift_term(term.left_set, amount, cutoff),
             _shift_term(term.right_set, amount, cutoff))
+    elseif term isa _PhaseFSetTerm
+        return _phase_f_rebuild(term,
+            (child, depth) -> _shift_term(child, amount, cutoff + depth),
+            (child, depth) -> _shift_formula(child, amount, cutoff + depth), 0)
     end
     return term
 end
@@ -247,6 +257,12 @@ function _substitute_bound_term(term::FormalTerm, replacement::FormalTerm,
         return ProductSetTerm(
             _substitute_bound_term(term.left_set, replacement, index, depth),
             _substitute_bound_term(term.right_set, replacement, index, depth))
+    elseif term isa _PhaseFSetTerm
+        return _phase_f_rebuild(term,
+            (child, extra) -> _substitute_bound_term(child, replacement, index,
+                depth + extra),
+            (child, extra) -> _substitute_bound_formula(child, replacement, index,
+                depth + extra), 0)
     end
     return term
 end
@@ -332,6 +348,8 @@ function substitute_parameter(node::_FormalIRNode, semantic_id::AbstractString,
         elseif term isa ProductSetTerm
             return ProductSetTerm(walk_term(term.left_set, depth),
                 walk_term(term.right_set, depth))
+        elseif term isa _PhaseFSetTerm
+            return _phase_f_rebuild(term, walk_term, walk_formula, depth)
         end
         return term
     end
@@ -397,6 +415,8 @@ function substitute_term(node::_FormalIRNode, target::FormalTerm, replacement::F
         elseif term isa ProductSetTerm
             return ProductSetTerm(walk_term(term.left_set, depth),
                 walk_term(term.right_set, depth))
+        elseif term isa _PhaseFSetTerm
+            return _phase_f_rebuild(term, walk_term, walk_formula, depth)
         end
         return term
     end
@@ -478,6 +498,8 @@ function _collect_free_term!(result, term::FormalTerm, depth::Int, binders)
     elseif term isa ProductSetTerm
         _collect_free_term!(result, term.left_set, depth, binders)
         _collect_free_term!(result, term.right_set, depth, binders)
+    elseif term isa _PhaseFSetTerm
+        _phase_f_collect_free!(result, term, depth, binders)
     end
     return result
 end

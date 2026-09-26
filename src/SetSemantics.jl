@@ -18,6 +18,7 @@ include("formal/formulas.jl")
 include("formal/binders.jl")
 include("formal/scoped.jl")
 include("formal/substitution.jl")
+include("formal/set_calculus.jl")
 
 include("theory/semantic_ids.jl")
 include("theory/research_declarations.jl")
@@ -80,6 +81,20 @@ export FormalKind, ObjectKind, SetKind, MapKind, RelationKind, FormulaKind,
        canonicalize, free_variables, is_closed, substitute_bound,
        substitute_parameter, substitute_term, instantiate_bound,
        shift_bound_variables, apply_term, pair_term
+export EmptySetTerm, SingletonSetTerm, FiniteSetTerm, ComprehensionSetTerm,
+       PowerSetTerm, UnionSetTerm, IntersectionSetTerm, DifferenceSetTerm,
+       ComplementSetTerm, SymmetricDifferenceSetTerm, FormalSetFamily,
+       IndexedUnionSetTerm, IndexedIntersectionSetTerm,
+       empty_set, singleton_set, finite_set, comprehension_set, power_set,
+       union_set, intersection_set, difference_set, complement_set,
+       symmetric_difference_set, set_family, indexed_union,
+       indexed_intersection, set_membership_formula, set_inclusion_formula,
+       set_respectfulness_formula, comprehension_respectfulness_formula,
+       formal_subset_formula,
+       set_extensional_equivalence_formula, proper_subset_formula,
+       disjoint_formula, nonempty_formula, set_family_subset_formula,
+       set_family_respectfulness_formula, powerset_element_equivalence_formula,
+       forall_in_set, exists_in_set
 export ProofContext, ProofCertificate, KernelCheckResult, check_certificate,
        proof_accepted, proof_conclusion, proof_rejection_reason,
        HypothesisNode, AndIntroNode, AndElimLeftNode, AndElimRightNode,

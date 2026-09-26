@@ -158,6 +158,12 @@ function _check_signature_symbols!(theory::TheorySnapshot, node::_FormalIRNode,
             parameter.kind === node.kind, parameters) ||
             throw(ArgumentError("undeclared formal parameter"))
     end
+    if node isa _PhaseFSetTerm
+        for child in _phase_f_children(node)
+            _check_signature_symbols!(theory, child, parameters, provisional, cache)
+        end
+        return nothing
+    end
     for i in 1:fieldcount(typeof(node))
         value = getfield(node, i)
         value isa _FormalIRNode &&

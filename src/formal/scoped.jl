@@ -206,6 +206,8 @@ function _check_scoped_term(term::FormalTerm, facts)
     elseif term isa ProductSetTerm
         _check_scoped_term(term.left_set, facts)
         _check_scoped_term(term.right_set, facts)
+    elseif term isa _PhaseFSetTerm
+        _phase_f_check_scoped!(term, facts)
     end
     return nothing
 end

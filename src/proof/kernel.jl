@@ -20,6 +20,7 @@ _kernel_kind(term::PairTerm) = getfield(term, :kind)
 _kernel_kind(term::FormalMapSymbol) = getfield(term, :kind)
 _kernel_kind(term::FormalRelationSymbol) = getfield(term, :kind)
 _kernel_kind(term::ProductSetTerm) = getfield(term, :kind)
+_kernel_kind(term::_PhaseFSetTerm) = getfield(term, :kind)
 
 function _kernel_same_string(left::String, right::String, budget=nothing)
     ncodeunits(left) === ncodeunits(right) || return false
@@ -74,6 +75,8 @@ function _kernel_same_term(left::FormalTerm, right::FormalTerm, depth::Int=0,
     elseif left isa ProductSetTerm
         return _kernel_same_term(getfield(left, :left_set), getfield(right, :left_set), depth + 1, budget) &&
             _kernel_same_term(getfield(left, :right_set), getfield(right, :right_set), depth + 1, budget)
+    elseif left isa _PhaseFSetTerm
+        return _phase_f_kernel_same(left, right, depth, budget)
     end
     return false
 end
@@ -197,6 +200,8 @@ function _kernel_validate_term!(term::FormalTerm, facts, kinds, depth::Int,
         _kernel_kind(getfield(term, :right_set)) === SetKind || throw(_KernelReject())
         _kernel_validate_term!(getfield(term, :left_set), facts, kinds, depth + 1, budget)
         _kernel_validate_term!(getfield(term, :right_set), facts, kinds, depth + 1, budget)
+    elseif term isa _PhaseFSetTerm
+        _phase_f_kernel_validate!(term, facts, kinds, depth, budget)
     else
         # Excludes surface variables and user-defined FormalTerm extensions.
         throw(_KernelReject())
@@ -226,6 +231,8 @@ function _kernel_charge_ir!(term::FormalTerm, budget::_KernelWorkBudget)
     elseif term isa ProductSetTerm
         _kernel_charge_ir!(getfield(term, :left_set), budget)
         _kernel_charge_ir!(getfield(term, :right_set), budget)
+    elseif term isa _PhaseFSetTerm
+        foreach(child -> _kernel_charge_ir!(child, budget), _phase_f_children(term))
     end
     return nothing
 end
@@ -435,6 +442,9 @@ function _kernel_contains_parameter(term::FormalTerm, parameter::ParameterTerm,
     elseif term isa ProductSetTerm
         return _kernel_contains_parameter(getfield(term, :left_set), parameter, budget) ||
             _kernel_contains_parameter(getfield(term, :right_set), parameter, budget)
+    elseif term isa _PhaseFSetTerm
+        return any(child -> _kernel_contains_parameter(child, parameter, budget),
+            _phase_f_children(term))
     end
     return false
 end
