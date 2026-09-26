@@ -20,6 +20,7 @@ include("formal/scoped.jl")
 include("formal/substitution.jl")
 
 include("theory/semantic_ids.jl")
+include("theory/research_declarations.jl")
 
 include("proof/contexts.jl")
 include("proof/certificates.jl")
@@ -81,5 +82,7 @@ export VerificationClass, AdmissionChecked, KernelChecked, DefinitionChecked, As
        display_name, semantic_id, declaration_ref, lookup, extend, declare_object,
        formal_symbol, verification_class, DuplicateSemanticKeyError,
        UnknownDeclarationReferenceError
+export Definition, Axiom, Conjecture, define_object, declare_axiom,
+       declare_conjecture, definition_body, statement
 
 end # module SetSemantics
