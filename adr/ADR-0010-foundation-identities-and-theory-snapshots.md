@@ -38,8 +38,14 @@ digests, so declaration order is part of the environment identity. Existing
 snapshots remain unchanged. There is no mutable global registry.
 
 The current package-owned declaration builder admits only uninterpreted
-`ObjectKind` symbols. Their IDs depend on foundation, exact parent snapshot,
-category, and semantic key; display names are excluded. A raw `SetKind`,
+`ObjectKind` symbols. Their IDs depend on foundation, declaration category,
+semantic key, intrinsic content, and canonical actual dependency references.
+The parent snapshot and display name are excluded. Dependencies are sorted by
+semantic ID and digest before encoding, while ordered intrinsic fields retain
+their mathematical order. The current object declaration has no dependencies.
+The generic identity helper prepares dependency-sensitive identity for later
+categories; admission must separately resolve every dependency in the parent
+ancestry. A raw `SetKind`,
 `FormalMapSymbol`, or `FormalRelationSymbol` remains syntax and cannot enter the
 theory through this builder. Set, map, and relation admission is deferred until
 their mathematical obligations and evidence can be represented explicitly.
@@ -47,10 +53,30 @@ their mathematical obligations and evidence can be represented explicitly.
 ## Consequences
 
 Identities and theory digests are deterministic across Julia processes.
-Display-only renames on sibling branches preserve declaration and theory
-digests. Different parent environments create different symbol IDs. A
+Display-only renames preserve declaration and theory digests. Unrelated parent
+history changes the ordered TheorySnapshot digest, not an intrinsic declaration
+ID. Admission context is recorded by the parent/child snapshot link and remains
+relevant to key freshness, dependency availability, and validation. Duplicate
+semantic keys are rejected within one ancestry; independent branches can carry
+different content under one key with different semantic IDs. A
 declaration reference resolves only when both ID and digest match an entry in
 the snapshot lineage.
+
+`TheorySnapshot` represents only portable formal theory in v0.2. Every admitted
+declaration must be package-owned and portable. Its `Portable` classification
+follows from the sealed constructor and admission invariant; full validation
+checks the invariant recursively. Normal extension checks the new node and
+scans ancestry for key uniqueness without rehashing the whole parent chain.
+That key scan remains linear and is deferred as a P2 optimization.
+
+An admitted object declaration is `AdmissionChecked`: its package-owned builder
+checked the structural admission conditions. This does not claim that any
+mathematical property was kernel-proved. `Unverified` is reserved for an
+unproved proposition. Planned mappings are `DefinitionChecked` for definitions,
+`Assumed` for axioms, `Unverified` for conjectures, and `KernelChecked` for
+theorems. Future set/map/relation admission may record both kernel-checked and
+assumed individual obligations while the admitted declaration is
+`AdmissionChecked`. These classes remain independent of v0.1 evidence basis.
 
 This slice does not yet provide definitions, axioms, conjectures, checked
 theorems, theorem schemas, obligation provenance, portable bundles, or replay.

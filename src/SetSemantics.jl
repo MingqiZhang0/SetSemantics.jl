@@ -72,7 +72,7 @@ export ProofContext, ProofCertificate, KernelCheckResult, check_certificate,
        OrIntroLeftNode, OrIntroRightNode, OrElimNode, ImplicationIntroNode,
        ImplicationElimNode, FalseElimNode, ForAllIntroNode, ForAllElimNode,
        ExistsIntroNode, ExistsElimNode
-export VerificationClass, KernelChecked, DefinitionChecked, Assumed, Unverified,
+export VerificationClass, AdmissionChecked, KernelChecked, DefinitionChecked, Assumed, Unverified,
        SemanticDigest, FoundationProfile, SemanticSetCore, foundation_id,
        foundation_label, SymbolDescriptor, semantic_digest, DeclarationRef,
        declaration_ids, AbstractDeclaration, ObjectDeclaration, TheorySnapshot,

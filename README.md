@@ -81,6 +81,12 @@ evidence basis and the formal syntax portability class.
 
 `TheorySnapshot` values are immutable. Extending one returns a new snapshot
 whose digest includes the exact parent environment and declaration identity.
+The declaration's own ID uses its foundation, semantic key, intrinsic content,
+and actual dependency references; unrelated earlier declarations do not change
+it. Admission remains specific to a parent theory, and lookup resolves only in
+that theory's ancestry. A Phase D snapshot admits only package-owned portable
+declarations. An admitted object is `AdmissionChecked`, meaning its admission
+conditions were checked, without asserting a proof of further properties.
 For example:
 
 ```julia

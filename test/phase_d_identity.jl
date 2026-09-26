@@ -1,7 +1,11 @@
 struct _ForeignPhaseDDeclaration <: AbstractDeclaration end
+struct _SessionLocalPhaseDDeclaration <: AbstractDeclaration end
+SS.portability(::_SessionLocalPhaseDDeclaration) = SessionLocal
+SS.is_portable(::_SessionLocalPhaseDDeclaration) = false
 
 @testset "Phase D trust and semantic identity foundations" begin
     @test VerificationClass !== EvidenceBasis
+    @test AdmissionChecked isa VerificationClass
     @test KernelChecked isa VerificationClass
     @test DefinitionChecked isa VerificationClass
     @test Assumed isa VerificationClass
@@ -87,7 +91,9 @@ struct _ForeignPhaseDDeclaration <: AbstractDeclaration end
     @test semantic_digest(object_x) == semantic_digest(renamed_x)
     @test theory_digest(first) == theory_digest(renamed_first)
     @test display_name(object_x) != display_name(renamed_x)
-    @test semantic_id(object_y) != semantic_id(branch_object)
+    @test semantic_id(object_y) == semantic_id(branch_object)
+    @test semantic_digest(object_y) == semantic_digest(branch_object)
+    @test declaration_ref(object_y) == declaration_ref(branch_object)
     @test theory_digest(second) != theory_digest(other_branch)
     @test lookup(second, declaration_ref(object_x)) === object_x
     @test lookup(second, semantic_id(object_y)) === object_y
@@ -100,15 +106,64 @@ struct _ForeignPhaseDDeclaration <: AbstractDeclaration end
     @test (@inferred theory_digest(first)) isa SemanticDigest
     @test is_portable(first)
     @test portability(object_x) === Portable
-    @test verification_class(object_x) === Unverified
+    @test verification_class(object_x) === AdmissionChecked
     @test dependencies(object_x) == ()
-    @test (@inferred verification_class(object_x)) === Unverified
+    @test (@inferred verification_class(object_x)) === AdmissionChecked
     @test (@inferred portability(object_x)) === Portable
     @test (@inferred SS.foundation(first)) === foundation
     @test (@inferred dependencies(object_x)) == ()
     @test (@inferred declare_object(root, "example.inferred", "z")) isa
         Tuple{TheorySnapshot,ObjectDeclaration}
     @test_throws ArgumentError extend(root, _ForeignPhaseDDeclaration())
+    @test_throws ArgumentError extend(root, _SessionLocalPhaseDDeclaration())
+
+    ta, a_decl = declare_object(root, "branch.A", "A")
+    tb, b_decl = declare_object(root, "branch.B", "B")
+    tax, xa = declare_object(ta, "branch.X", "X")
+    tbx, xb = declare_object(tb, "branch.X", "𝑋")
+    @test semantic_id(xa) == semantic_id(xb)
+    @test semantic_digest(xa) == semantic_digest(xb)
+    @test declaration_ref(xa) == declaration_ref(xb)
+    @test theory_digest(tax) != theory_digest(tbx)
+    @test lookup(tax, declaration_ref(xb)) === xa
+    @test_throws UnknownDeclarationReferenceError lookup(ta, declaration_ref(xb))
+
+    direct, xd = declare_object(root, "chain.X", "X")
+    chain = root
+    for i in 1:7
+        chain, _ = declare_object(chain, "chain.U$(i)", "U$(i)")
+    end
+    indirect, xi = declare_object(chain, "chain.X", "X")
+    @test semantic_id(xd) == semantic_id(xi)
+    @test semantic_digest(xd) == semantic_digest(xi)
+    @test theory_digest(direct) != theory_digest(indirect)
+
+    tab, b_after_a = declare_object(ta, "branch.B", "B")
+    tba, a_after_b = declare_object(tb, "branch.A", "A")
+    @test semantic_id(a_decl) == semantic_id(a_after_b)
+    @test semantic_id(b_decl) == semantic_id(b_after_a)
+    @test theory_digest(tab) != theory_digest(tba)
+
+    a_ref, b_ref = declaration_ref(a_decl), declaration_ref(b_decl)
+    id_a = SS._declaration_identity(foundation, "TestCategory", "D", "content", [a_ref])
+    id_b = SS._declaration_identity(foundation, "TestCategory", "D", "content", [b_ref])
+    @test id_a != id_b
+    @test SS._declaration_semantic_digest(foundation, "TestCategory", "D", "content", [a_ref]) !=
+        SS._declaration_semantic_digest(foundation, "TestCategory", "D", "content", [b_ref])
+    @test SS._declaration_identity(foundation, "TestCategory", "D", "content", [a_ref, b_ref]) ==
+        SS._declaration_identity(foundation, "TestCategory", "D", "content", [b_ref, a_ref])
+    @test SS._declaration_identity(foundation, "TestCategory", "D", "content", [a_ref]) !=
+        SS._declaration_identity(foundation, "TestCategory", "other", "content", [a_ref])
+    @test SS._declaration_identity(foundation, "TestCategory", "D", "content", [a_ref]) !=
+        SS._declaration_identity(foundation, "TestCategory", "D", "other content", [a_ref])
+    @test SS._declaration_identity(foundation, "TestCategory", "D", "content", [a_ref]) !=
+        SS._declaration_identity(foundation, "OtherCategory", "D", "content", [a_ref])
+    @test_throws ArgumentError SS.ObjectDeclaration("forged", "f", "ss2:fake",
+        theory_digest(root), semantic_digest(foundation), SemanticDigest("a"^64),
+        SS._OBJECT_DECLARATION_SEAL)
+    @test_throws ArgumentError SS.TheorySnapshot(foundation, root, object_x,
+        SemanticDigest("a"^64), SS._THEORY_SNAPSHOT_SEAL)
+    @test_throws DuplicateSemanticKeyError declare_object(ta, "branch.A", "different")
 
     raw_map = formal_map("raw-map", X, D, Y)
     @test is_portable(raw_map)

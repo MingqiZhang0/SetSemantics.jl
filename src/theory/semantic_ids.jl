@@ -1,5 +1,6 @@
 """Verification status, independent of runtime judgment evidence and portability."""
 @enum VerificationClass::UInt8 begin
+    AdmissionChecked
     KernelChecked
     DefinitionChecked
     Assumed
@@ -150,7 +151,17 @@ struct ObjectDeclaration <: AbstractDeclaration
     function ObjectDeclaration(semantic_key::String, display_name::String,
             semantic_id::String, parent_theory_digest::SemanticDigest,
             foundation_digest::SemanticDigest, digest::SemanticDigest,
-            ::_ObjectDeclarationSeal)
+            seal::_ObjectDeclarationSeal)
+        seal === _OBJECT_DECLARATION_SEAL || throw(ArgumentError("invalid declaration seal"))
+        !isempty(semantic_key) && !isempty(display_name) &&
+            isvalid(semantic_key) && isvalid(display_name) ||
+            throw(ArgumentError("invalid object declaration text"))
+        foundation_digest == _SEMANTIC_SET_CORE_DIGEST ||
+            throw(ArgumentError("invalid object foundation"))
+        semantic_id == _object_semantic_id(_SEMANTIC_SET_CORE, semantic_key) ||
+            throw(ArgumentError("invalid object semantic id"))
+        digest == _object_declaration_digest(_SEMANTIC_SET_CORE, semantic_key) ||
+            throw(ArgumentError("invalid object declaration digest"))
         return new(semantic_key, display_name, semantic_id, parent_theory_digest,
             foundation_digest, digest)
     end
@@ -169,7 +180,28 @@ struct TheorySnapshot
     function TheorySnapshot(profile::FoundationProfile,
             parent::Union{Nothing,TheorySnapshot},
             added::Union{Nothing,AbstractDeclaration}, digest::SemanticDigest,
-            ::_TheorySnapshotSeal)
+            seal::_TheorySnapshotSeal)
+        seal === _THEORY_SNAPSHOT_SEAL || throw(ArgumentError("invalid theory seal"))
+        profile === _SEMANTIC_SET_CORE || throw(ArgumentError("unknown foundation"))
+        if parent === nothing
+            added === nothing && digest == _theory_digest(profile, nothing, nothing) ||
+                throw(ArgumentError("invalid root theory digest"))
+        else
+            parent.profile === profile || throw(ArgumentError("foundation mismatch"))
+            added isa ObjectDeclaration || throw(ArgumentError("unknown declaration kind"))
+            declaration = added::ObjectDeclaration
+            is_portable(declaration) || throw(ArgumentError("session-local declaration"))
+            _contains_semantic_key(parent, declaration.semantic_key) &&
+                throw(DuplicateSemanticKeyError(declaration.semantic_key))
+            declaration.parent_theory_digest == parent.digest ||
+                throw(ArgumentError("declaration parent mismatch"))
+            declaration.foundation_digest == profile.digest ||
+                throw(ArgumentError("declaration foundation mismatch"))
+            _declaration_digest(declaration) == declaration.digest ||
+                throw(ArgumentError("invalid declaration digest"))
+            digest == _theory_digest(profile, parent.digest, declaration.digest) ||
+                throw(ArgumentError("invalid theory digest"))
+        end
         return new(profile, parent, added, digest)
     end
 end
@@ -204,19 +236,39 @@ function _hash_digests(domain::AbstractString, fields::SemanticDigest...)
     return _digest_bytes(domain, take!(io))
 end
 
-function _object_semantic_id(profile::FoundationProfile, parent_digest::SemanticDigest,
-        semantic_key::String)
-    digest = _hash_fields("SetSemantics/SymbolIdentity/v1", profile.semantic_id,
-        profile.digest.hex, parent_digest.hex, "ObjectDeclaration/v1", semantic_key,
-        "ObjectKind")
-    return "ss1:" * digest.hex
+function _declaration_identity(profile::FoundationProfile, category::String,
+        semantic_key::String, intrinsic_content::String,
+        dependency_refs::AbstractVector{DeclarationRef})
+    io = IOBuffer()
+    for field in (profile.digest.hex, category, semantic_key, intrinsic_content)
+        _write_string!(io, field)
+    end
+    ordered = sort!(unique(collect(dependency_refs)); by=ref ->
+        (ref.semantic_id, ref.digest.hex))
+    _write_string!(io, string(length(ordered)))
+    for ref in ordered
+        _write_string!(io, ref.semantic_id)
+        _write_string!(io, ref.digest.hex)
+    end
+    identity = _digest_bytes("SetSemantics/DeclarationIdentity/v2", take!(io))
+    return "ss2:" * identity.hex
 end
 
-function _object_declaration_digest(profile::FoundationProfile,
-        parent_digest::SemanticDigest, semantic_key::String, semantic_id::String)
-    return _hash_fields("SetSemantics/ObjectDeclaration/v1", profile.digest.hex,
-        parent_digest.hex, semantic_key, semantic_id, "ObjectKind")
+function _declaration_semantic_digest(profile::FoundationProfile, category::String,
+        semantic_key::String, intrinsic_content::String,
+        dependency_refs::AbstractVector{DeclarationRef})
+    id = _declaration_identity(profile, category, semantic_key, intrinsic_content,
+        dependency_refs)
+    return _hash_fields("SetSemantics/DeclarationDigest/v2", id)
 end
+
+_object_semantic_id(profile::FoundationProfile, semantic_key::String) =
+    _declaration_identity(profile, "ObjectDeclaration/v1", semantic_key,
+        "ObjectKind", DeclarationRef[])
+
+_object_declaration_digest(profile::FoundationProfile, semantic_key::String) =
+    _declaration_semantic_digest(profile, "ObjectDeclaration/v1", semantic_key,
+        "ObjectKind", DeclarationRef[])
 
 function _theory_digest(profile::FoundationProfile, parent_digest::Union{Nothing,SemanticDigest},
         declaration_digest::Union{Nothing,SemanticDigest})
@@ -259,11 +311,9 @@ function _declaration_digest(declaration::ObjectDeclaration)
     declaration.foundation_digest == _SEMANTIC_SET_CORE_DIGEST || throw(ArgumentError(
         "declaration foundation digest is not package-owned"))
     declaration.semantic_id == _object_semantic_id(_SEMANTIC_SET_CORE,
-        declaration.parent_theory_digest, declaration.semantic_key) ||
+        declaration.semantic_key) ||
         throw(ArgumentError("declaration semantic id does not match its stable key"))
-    return _object_declaration_digest(_SEMANTIC_SET_CORE,
-        declaration.parent_theory_digest, declaration.semantic_key,
-        declaration.semantic_id)
+    return _object_declaration_digest(_SEMANTIC_SET_CORE, declaration.semantic_key)
 end
 
 semantic_digest(declaration::ObjectDeclaration) = _declaration_digest(declaration)
@@ -271,8 +321,9 @@ semantic_key(declaration::ObjectDeclaration) = declaration.semantic_key
 display_name(declaration::ObjectDeclaration) = declaration.display_name
 semantic_id(declaration::ObjectDeclaration) = declaration.semantic_id
 theory_digest(declaration::ObjectDeclaration) = declaration.parent_theory_digest
-verification_class(::ObjectDeclaration) = Unverified
+verification_class(::ObjectDeclaration) = AdmissionChecked
 portability(::ObjectDeclaration) = Portable
+is_portable(::ObjectDeclaration) = true
 dependencies(::ObjectDeclaration) = ()
 
 """Return the stable reference for an admitted declaration."""
@@ -322,13 +373,14 @@ end
 
 """Persistently add a package-owned declaration after checking its exact parent."""
 function extend(theory::TheorySnapshot, declaration::ObjectDeclaration)
-    _validate_snapshot(theory) || throw(ArgumentError("invalid theory snapshot"))
     _contains_semantic_key(theory, declaration.semantic_key) &&
         throw(DuplicateSemanticKeyError(declaration.semantic_key))
     declaration.parent_theory_digest == theory.digest || throw(ArgumentError(
         "declaration was built for a different parent theory snapshot"))
     declaration.foundation_digest == theory.profile.digest || throw(ArgumentError(
         "declaration belongs to a different foundation profile"))
+    is_portable(declaration) || throw(ArgumentError(
+        "a theory snapshot requires portable declarations"))
     _declaration_digest(declaration) == declaration.digest || throw(ArgumentError(
         "declaration semantic digest is invalid"))
     new_digest = _theory_digest(theory.profile, theory.digest, declaration.digest)
@@ -352,9 +404,8 @@ function declare_object(theory::TheorySnapshot, semantic_key::AbstractString,
     _contains_semantic_key(theory, key) && throw(DuplicateSemanticKeyError(key))
 
     parent_digest = theory.digest
-    object_id = _object_semantic_id(theory.profile, parent_digest, key)
-    declaration_digest = _object_declaration_digest(theory.profile,
-        parent_digest, key, object_id)
+    object_id = _object_semantic_id(theory.profile, key)
+    declaration_digest = _object_declaration_digest(theory.profile, key)
     declaration = ObjectDeclaration(key, label, object_id, parent_digest,
         theory.profile.digest, declaration_digest, _OBJECT_DECLARATION_SEAL)
     extended = extend(theory, declaration)
@@ -374,12 +425,15 @@ function _validate_snapshot(theory::TheorySnapshot)
         _validate_snapshot(theory.parent::TheorySnapshot) || return false
         theory.added isa ObjectDeclaration || return false
         declaration = theory.added::ObjectDeclaration
+        is_portable(declaration) || return false
+        _contains_semantic_key(theory.parent::TheorySnapshot, declaration.semantic_key) &&
+            return false
         declaration.parent_theory_digest == theory.parent.digest || return false
         declaration.foundation_digest == theory.profile.digest || return false
         declaration.semantic_id == _object_semantic_id(theory.profile,
-            theory.parent.digest, declaration.semantic_key) || return false
+            declaration.semantic_key) || return false
         declaration.digest == _object_declaration_digest(theory.profile,
-            theory.parent.digest, declaration.semantic_key, declaration.semantic_id) ||
+            declaration.semantic_key) ||
             return false
         _theory_digest(theory.profile, theory.parent.digest, declaration.digest)
     end
