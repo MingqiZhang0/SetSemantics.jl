@@ -143,6 +143,9 @@ function _canonicalize_term(term::FormalTerm, binders)
     elseif term isa ProductSetTerm
         return ProductSetTerm(_canonicalize_term(term.left_set, binders),
             _canonicalize_term(term.right_set, binders))
+    elseif _is_phase_g_expression(term)
+        return _phase_g_rebuild(term,
+            child -> _canonicalize_term(child, binders))
     elseif term isa _PhaseFSetTerm
         return _phase_f_rebuild(term,
             (child, depth) -> _canonicalize_term(child,

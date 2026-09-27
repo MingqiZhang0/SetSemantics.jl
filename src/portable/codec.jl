@@ -151,6 +151,21 @@ function _wformal(io::IO, node::_FormalIRNode, depth::Int=0)
         _wbyte(io, 8); child(node.left_set); child(node.right_set)
     elseif node isa _PhaseFSetTerm
         _phase_f_wformal(io, node, depth)
+    elseif node isa IdentityMapTerm
+        _wbyte(io, 31); child(node.carrier); _wkind(io, node.element_kind)
+    elseif node isa CompositeMapTerm
+        _wbyte(io, 32); child(node.after); child(node.before)
+    elseif node isa IdentityRelationTerm
+        _wbyte(io, 33); child(node.carrier); _wkind(io, node.element_kind)
+    elseif node isa ConverseRelationTerm
+        _wbyte(io, 34); child(node.relation)
+    elseif node isa CompositeRelationTerm
+        _wbyte(io, 35); child(node.after); child(node.before)
+    elseif node isa RestrictedRelationTerm
+        _wbyte(io, 36); child(node.relation); child(node.left_subset)
+        child(node.right_subset)
+    elseif node isa MapGraphRelationTerm
+        _wbyte(io, 37); child(node.map)
     elseif node isa BottomFormula
         _wbyte(io, 9)
     elseif node isa MembershipFormula
@@ -205,6 +220,13 @@ function _rformal(reader::_PortableReader, depth::Int=0)
     tag == 6 && return _make_map_application(term(), term(), formula())
     tag == 7 && return _make_pair(term(), term(), term(), formula(), formula())
     tag == 8 && return ProductSetTerm(term(), term())
+    tag == 31 && return identity_map(term(); element_kind=_rkind(reader))
+    tag == 32 && return compose_maps(term(), term())
+    tag == 33 && return identity_relation(term(); element_kind=_rkind(reader))
+    tag == 34 && return converse_relation(term())
+    tag == 35 && return compose_relations(term(), term())
+    tag == 36 && return restrict_relation(term(), term(), term())
+    tag == 37 && return map_graph_relation(term())
     tag == 9 && return BottomFormula()
     tag == 10 && return MembershipFormula(term(), term())
     tag == 11 && return SubsetFormula(term(), term())

@@ -206,6 +206,10 @@ function _check_scoped_term(term::FormalTerm, facts)
     elseif term isa ProductSetTerm
         _check_scoped_term(term.left_set, facts)
         _check_scoped_term(term.right_set, facts)
+    elseif _is_phase_g_expression(term)
+        term isa Union{IdentityMapTerm,CompositeMapTerm} ?
+            _formal_map_signature(term) : _formal_relation_signature(term)
+        foreach(child -> _check_scoped_term(child, facts), _phase_g_children(term))
     elseif term isa _PhaseFSetTerm
         _phase_f_check_scoped!(term, facts)
     end

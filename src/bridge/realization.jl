@@ -146,6 +146,19 @@ end
 
 _validate_runtime_tree!(interpretation, node::ProductSetTerm, env, bound_kinds) =
     _validate_runtime_children!(interpretation, env, bound_kinds, node.left_set, node.right_set)
+function _validate_runtime_tree!(interpretation, node::Union{IdentityMapTerm,
+        CompositeMapTerm}, env, bound_kinds)
+    _formal_map_signature(node)
+    _validate_runtime_children!(interpretation, env, bound_kinds,
+        _phase_g_children(node)...)
+end
+function _validate_runtime_tree!(interpretation, node::Union{IdentityRelationTerm,
+        ConverseRelationTerm,CompositeRelationTerm,RestrictedRelationTerm,
+        MapGraphRelationTerm}, env, bound_kinds)
+    _formal_relation_signature(node)
+    _validate_runtime_children!(interpretation, env, bound_kinds,
+        _phase_g_children(node)...)
+end
 function _validate_runtime_tree!(interpretation, node::_PhaseFSetTerm, env, bound_kinds)
     if node isa ComprehensionSetTerm
         _validate_runtime_tree!(interpretation, node.ambient, env, bound_kinds)

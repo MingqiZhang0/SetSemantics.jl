@@ -21,6 +21,13 @@ _kernel_kind(term::FormalMapSymbol) = getfield(term, :kind)
 _kernel_kind(term::FormalRelationSymbol) = getfield(term, :kind)
 _kernel_kind(term::ProductSetTerm) = getfield(term, :kind)
 _kernel_kind(term::_PhaseFSetTerm) = getfield(term, :kind)
+_kernel_kind(::IdentityMapTerm) = MapKind
+_kernel_kind(::CompositeMapTerm) = MapKind
+_kernel_kind(::IdentityRelationTerm) = RelationKind
+_kernel_kind(::ConverseRelationTerm) = RelationKind
+_kernel_kind(::CompositeRelationTerm) = RelationKind
+_kernel_kind(::RestrictedRelationTerm) = RelationKind
+_kernel_kind(::MapGraphRelationTerm) = RelationKind
 
 function _kernel_same_string(left::String, right::String, budget=nothing)
     ncodeunits(left) === ncodeunits(right) || return false
@@ -75,6 +82,37 @@ function _kernel_same_term(left::FormalTerm, right::FormalTerm, depth::Int=0,
     elseif left isa ProductSetTerm
         return _kernel_same_term(getfield(left, :left_set), getfield(right, :left_set), depth + 1, budget) &&
             _kernel_same_term(getfield(left, :right_set), getfield(right, :right_set), depth + 1, budget)
+    elseif left isa IdentityMapTerm
+        return _kernel_same_term(getfield(left, :carrier), getfield(right, :carrier),
+                depth + 1, budget) &&
+            getfield(left, :element_kind) === getfield(right, :element_kind)
+    elseif left isa CompositeMapTerm
+        return _kernel_same_term(getfield(left, :after), getfield(right, :after),
+                depth + 1, budget) &&
+            _kernel_same_term(getfield(left, :before), getfield(right, :before),
+                depth + 1, budget)
+    elseif left isa IdentityRelationTerm
+        return _kernel_same_term(getfield(left, :carrier), getfield(right, :carrier),
+                depth + 1, budget) &&
+            getfield(left, :element_kind) === getfield(right, :element_kind)
+    elseif left isa ConverseRelationTerm
+        return _kernel_same_term(getfield(left, :relation), getfield(right, :relation),
+            depth + 1, budget)
+    elseif left isa CompositeRelationTerm
+        return _kernel_same_term(getfield(left, :after), getfield(right, :after),
+                depth + 1, budget) &&
+            _kernel_same_term(getfield(left, :before), getfield(right, :before),
+                depth + 1, budget)
+    elseif left isa RestrictedRelationTerm
+        return _kernel_same_term(getfield(left, :relation), getfield(right, :relation),
+                depth + 1, budget) &&
+            _kernel_same_term(getfield(left, :left_subset), getfield(right, :left_subset),
+                depth + 1, budget) &&
+            _kernel_same_term(getfield(left, :right_subset), getfield(right, :right_subset),
+                depth + 1, budget)
+    elseif left isa MapGraphRelationTerm
+        return _kernel_same_term(getfield(left, :map), getfield(right, :map),
+            depth + 1, budget)
     elseif left isa _PhaseFSetTerm
         return _phase_f_kernel_same(left, right, depth, budget)
     end
@@ -124,6 +162,115 @@ function _kernel_same_formula(left::FormalFormula, right::FormalFormula, depth::
             _kernel_same_formula(getfield(left, :body), getfield(right, :body), depth + 1, budget)
     end
     return false
+end
+
+function _kernel_core_formation_domain(term::FormalTerm)
+    return _kernel_kind(term) === SetKind && !(term isa _PhaseFSetTerm)
+end
+
+function _kernel_map_signature(term::FormalTerm, budget::_KernelWorkBudget,
+        depth::Int=0)
+    _kernel_tick!(budget)
+    depth <= _KERNEL_MAX_FORMULA_DEPTH || throw(_KernelReject())
+    if term isa FormalMapSymbol
+        source = getfield(term, :source_set)
+        domain = getfield(term, :actual_domain)
+        target = getfield(term, :target_set)
+        _kernel_core_formation_domain(source) || throw(_KernelReject())
+        _kernel_core_formation_domain(domain) || throw(_KernelReject())
+        _kernel_core_formation_domain(target) || throw(_KernelReject())
+        argument_kind = getfield(term, :argument_kind)
+        result_kind = getfield(term, :result_kind)
+        argument_kind !== FormulaKind && result_kind !== FormulaKind ||
+            throw(_KernelReject())
+        return (source=source, domain=domain, target=target,
+            argument_kind=argument_kind, result_kind=result_kind)
+    elseif term isa IdentityMapTerm
+        carrier = getfield(term, :carrier)
+        kind = getfield(term, :element_kind)
+        _kernel_core_formation_domain(carrier) && kind !== FormulaKind ||
+            throw(_KernelReject())
+        return (source=carrier, domain=carrier, target=carrier,
+            argument_kind=kind, result_kind=kind)
+    elseif term isa CompositeMapTerm
+        after = _kernel_map_signature(getfield(term, :after), budget, depth + 1)
+        before = _kernel_map_signature(getfield(term, :before), budget, depth + 1)
+        _kernel_same_term(before.target, after.domain, 0, budget) ||
+            throw(_KernelReject())
+        before.result_kind === after.argument_kind || throw(_KernelReject())
+        return (source=before.source, domain=before.domain, target=after.target,
+            argument_kind=before.argument_kind, result_kind=after.result_kind)
+    end
+    throw(_KernelReject())
+end
+
+function _kernel_semantic_subset_of(set::FormalTerm, ambient::FormalTerm,
+        element_kind::FormalKind, budget::_KernelWorkBudget)
+    _kernel_tick!(budget)
+    _kernel_core_formation_domain(ambient) || throw(_KernelReject())
+    element_kind !== FormulaKind || throw(_KernelReject())
+    if _kernel_same_term(set, ambient, 0, budget)
+        return nothing
+    elseif set isa _BoundedSetTerm
+        stored_ambient = _phase_f_ambient(set)
+        _kernel_core_formation_domain(stored_ambient) || throw(_KernelReject())
+        _phase_f_element_kind(set) === element_kind || throw(_KernelReject())
+        _kernel_same_term(stored_ambient, ambient, 0, budget) ||
+            throw(_KernelReject())
+        return nothing
+    end
+    # PowerSet and unsupported/foreign set expressions are not semantic subsets.
+    throw(_KernelReject())
+end
+
+function _kernel_relation_signature(term::FormalTerm, budget::_KernelWorkBudget,
+        depth::Int=0)
+    _kernel_tick!(budget)
+    depth <= _KERNEL_MAX_FORMULA_DEPTH || throw(_KernelReject())
+    if term isa FormalRelationSymbol
+        left = getfield(term, :left_set)
+        right = getfield(term, :right_set)
+        _kernel_core_formation_domain(left) &&
+            _kernel_core_formation_domain(right) || throw(_KernelReject())
+        left_kind = getfield(term, :left_kind)
+        right_kind = getfield(term, :right_kind)
+        left_kind !== FormulaKind && right_kind !== FormulaKind ||
+            throw(_KernelReject())
+        return (left=left, right=right, left_kind=left_kind,
+            right_kind=right_kind)
+    elseif term isa IdentityRelationTerm
+        carrier = getfield(term, :carrier)
+        kind = getfield(term, :element_kind)
+        _kernel_core_formation_domain(carrier) && kind !== FormulaKind ||
+            throw(_KernelReject())
+        return (left=carrier, right=carrier, left_kind=kind, right_kind=kind)
+    elseif term isa ConverseRelationTerm
+        child = _kernel_relation_signature(getfield(term, :relation), budget,
+            depth + 1)
+        return (left=child.right, right=child.left,
+            left_kind=child.right_kind, right_kind=child.left_kind)
+    elseif term isa CompositeRelationTerm
+        after = _kernel_relation_signature(getfield(term, :after), budget, depth + 1)
+        before = _kernel_relation_signature(getfield(term, :before), budget, depth + 1)
+        _kernel_same_term(before.right, after.left, 0, budget) ||
+            throw(_KernelReject())
+        before.right_kind === after.left_kind || throw(_KernelReject())
+        return (left=before.left, right=after.right,
+            left_kind=before.left_kind, right_kind=after.right_kind)
+    elseif term isa RestrictedRelationTerm
+        child = _kernel_relation_signature(getfield(term, :relation), budget,
+            depth + 1)
+        _kernel_semantic_subset_of(getfield(term, :left_subset), child.left,
+            child.left_kind, budget)
+        _kernel_semantic_subset_of(getfield(term, :right_subset), child.right,
+            child.right_kind, budget)
+        return child
+    elseif term isa MapGraphRelationTerm
+        map = _kernel_map_signature(getfield(term, :map), budget, depth + 1)
+        return (left=map.domain, right=map.target,
+            left_kind=map.argument_kind, right_kind=map.result_kind)
+    end
+    throw(_KernelReject())
 end
 
 function _kernel_validate_term!(term::FormalTerm, facts, kinds, depth::Int,
@@ -200,6 +347,40 @@ function _kernel_validate_term!(term::FormalTerm, facts, kinds, depth::Int,
         _kernel_kind(getfield(term, :right_set)) === SetKind || throw(_KernelReject())
         _kernel_validate_term!(getfield(term, :left_set), facts, kinds, depth + 1, budget)
         _kernel_validate_term!(getfield(term, :right_set), facts, kinds, depth + 1, budget)
+    elseif term isa IdentityMapTerm
+        _kernel_kind(term) === MapKind || throw(_KernelReject())
+        carrier = getfield(term, :carrier)
+        _kernel_validate_term!(carrier, facts, kinds, depth + 1, budget)
+        _kernel_map_signature(term, budget)
+    elseif term isa CompositeMapTerm
+        _kernel_kind(term) === MapKind || throw(_KernelReject())
+        _kernel_validate_term!(getfield(term, :after), facts, kinds, depth + 1, budget)
+        _kernel_validate_term!(getfield(term, :before), facts, kinds, depth + 1, budget)
+        _kernel_map_signature(term, budget)
+    elseif term isa IdentityRelationTerm
+        _kernel_kind(term) === RelationKind || throw(_KernelReject())
+        carrier = getfield(term, :carrier)
+        _kernel_validate_term!(carrier, facts, kinds, depth + 1, budget)
+        _kernel_relation_signature(term, budget)
+    elseif term isa ConverseRelationTerm
+        _kernel_kind(term) === RelationKind || throw(_KernelReject())
+        _kernel_validate_term!(getfield(term, :relation), facts, kinds, depth + 1, budget)
+        _kernel_relation_signature(term, budget)
+    elseif term isa CompositeRelationTerm
+        _kernel_kind(term) === RelationKind || throw(_KernelReject())
+        _kernel_validate_term!(getfield(term, :after), facts, kinds, depth + 1, budget)
+        _kernel_validate_term!(getfield(term, :before), facts, kinds, depth + 1, budget)
+        _kernel_relation_signature(term, budget)
+    elseif term isa RestrictedRelationTerm
+        _kernel_kind(term) === RelationKind || throw(_KernelReject())
+        _kernel_validate_term!(getfield(term, :relation), facts, kinds, depth + 1, budget)
+        _kernel_validate_term!(getfield(term, :left_subset), facts, kinds, depth + 1, budget)
+        _kernel_validate_term!(getfield(term, :right_subset), facts, kinds, depth + 1, budget)
+        _kernel_relation_signature(term, budget)
+    elseif term isa MapGraphRelationTerm
+        _kernel_kind(term) === RelationKind || throw(_KernelReject())
+        _kernel_validate_term!(getfield(term, :map), facts, kinds, depth + 1, budget)
+        _kernel_relation_signature(term, budget)
     elseif term isa _PhaseFSetTerm
         _phase_f_kernel_validate!(term, facts, kinds, depth, budget)
     else
@@ -231,6 +412,8 @@ function _kernel_charge_ir!(term::FormalTerm, budget::_KernelWorkBudget)
     elseif term isa ProductSetTerm
         _kernel_charge_ir!(getfield(term, :left_set), budget)
         _kernel_charge_ir!(getfield(term, :right_set), budget)
+    elseif _is_phase_g_expression(term)
+        foreach(child -> _kernel_charge_ir!(child, budget), _phase_g_children(term))
     elseif term isa _PhaseFSetTerm
         foreach(child -> _kernel_charge_ir!(child, budget), _phase_f_children(term))
     end
@@ -442,6 +625,9 @@ function _kernel_contains_parameter(term::FormalTerm, parameter::ParameterTerm,
     elseif term isa ProductSetTerm
         return _kernel_contains_parameter(getfield(term, :left_set), parameter, budget) ||
             _kernel_contains_parameter(getfield(term, :right_set), parameter, budget)
+    elseif _is_phase_g_expression(term)
+        return any(child -> _kernel_contains_parameter(child, parameter, budget),
+            _phase_g_children(term))
     elseif term isa _PhaseFSetTerm
         return any(child -> _kernel_contains_parameter(child, parameter, budget),
             _phase_f_children(term))
@@ -576,8 +762,12 @@ function _kernel_derive(certificate::ProofCertificate, reference::Int,
         _kernel_kind(argument) === getfield(quantifier, :binder_kind) || throw(_KernelReject())
         _kernel_validate_term!(argument, _kernel_facts(context, budget), (), 0, budget)
         required = MembershipFormula(argument, getfield(quantifier, :domain))
-        _kernel_has_fact(_kernel_facts(context, budget), required, budget) ||
-            throw(_KernelReject())
+        # A map application is structurally qualified in its declared target.
+        # This is a formation side condition, not an inference rule.
+        facts = _kernel_facts(context, budget)
+        (argument isa MapApplicationTerm ?
+            _kernel_has_formation_fact(facts, required, budget) :
+            _kernel_has_fact(facts, required, budget)) || throw(_KernelReject())
         result = substitute_bound(getfield(quantifier, :body), argument)
         _kernel_validate_in_context!(result, context, budget)
         return result
@@ -589,8 +779,10 @@ function _kernel_derive(certificate::ProofCertificate, reference::Int,
         _kernel_validate_in_context!(target, context, budget)
         _kernel_validate_term!(witness, _kernel_facts(context, budget), (), 0, budget)
         required = MembershipFormula(witness, getfield(target, :domain))
-        _kernel_has_fact(_kernel_facts(context, budget), required, budget) ||
-            throw(_KernelReject())
+        facts = _kernel_facts(context, budget)
+        (witness isa MapApplicationTerm ?
+            _kernel_has_formation_fact(facts, required, budget) :
+            _kernel_has_fact(facts, required, budget)) || throw(_KernelReject())
         body = substitute_bound(getfield(target, :body), witness)
         _kernel_validate_in_context!(body, context, budget)
         child = _kernel_derive(certificate, getfield(node, :child),

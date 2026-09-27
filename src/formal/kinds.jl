@@ -63,6 +63,8 @@ function _known_portability(node::_FormalIRNode)
         return _combine_portability(node.left_set, node.right_set)
     elseif node isa ProductSetTerm
         return _combine_portability(node.left_set, node.right_set)
+    elseif _is_phase_g_expression(node)
+        return _combine_portability(_phase_g_children(node)...)
     elseif node isa _PhaseFSetTerm
         return _combine_portability(_phase_f_children(node)...)
     elseif node isa MapApplicationTerm

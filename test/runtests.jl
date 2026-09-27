@@ -129,6 +129,7 @@ include("phase_d_research_declarations.jl")
 include("phase_d_complete.jl")
 include("phase_e_bridge.jl")
 include("phase_f_set_calculus.jl")
+include("phase_g_relation_map_calculus.jl")
 
 @testset "dispatch and inference checks" begin
     ambiguities = Test.detect_ambiguities(SetSemantics; recursive=true)

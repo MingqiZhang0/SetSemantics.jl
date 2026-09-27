@@ -648,6 +648,8 @@ function _write_formal_node!(io::IO, node::_FormalIRNode, depth::Int, count::Bas
         _write_tag!(io, "ProductSetTerm/v1")
         _write_formal_node!(io, node.left_set, depth + 1, count)
         _write_formal_node!(io, node.right_set, depth + 1, count)
+    elseif _is_phase_g_expression(node)
+        _phase_g_write_digest!(io, node, depth, count)
     elseif node isa _PhaseFSetTerm
         _phase_f_write_digest!(io, node, depth, count)
     elseif node isa MapApplicationTerm
@@ -738,6 +740,8 @@ function _collect_declaration_ids!(ids::Set{String}, node::_FormalIRNode,
         child(node.left_set); child(node.right_set)
     elseif node isa ProductSetTerm
         child(node.left_set); child(node.right_set)
+    elseif _is_phase_g_expression(node)
+        foreach(child, _phase_g_children(node))
     elseif node isa _PhaseFSetTerm
         for value in _phase_f_children(node)
             child(value)

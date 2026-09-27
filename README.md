@@ -62,6 +62,48 @@ formation and equality context; they are semantic subsets, not independent
 setoid contexts. A family indexed by a semantic subset `S ⊆ I` is formed over
 `I` and guarded semantically by membership in `S`.
 
+## Phase G formal maps and relations
+
+When `X`, `D`, `Y`, and `Z` are formal set terms and `f` and `g` are
+signature-known formal maps, Phase G builds map and relation expressions in
+the existing formula language:
+
+```julia
+idY = identity_map(Y)
+gf = compose_maps(g, f)                 # requires an exact target/domain match
+left_identity = map_extensional_equivalence_formula(compose_maps(idY, f), f)
+
+preimage = map_preimage_set(f, B)        # B is a Phase-F subset of target(f)
+image = map_image_set(f, A)              # A is a Phase-F subset of domain(f)
+graph = map_graph_relation(f)
+restricted = restrict_relation(R, A, B) # A ⊆ left(R), B ⊆ right(R)
+
+injectivity = map_injective_formula(f)
+bijection = map_bijective_formula(f)
+descent_obligations = map_relation_respectfulness_formula(f, R, S)
+```
+
+Map signatures keep their ambient source, actual application domain, and
+target distinct. Applications and map properties use the actual domain.
+Composition requires the inner target to be exactly the outer map's actual
+domain and requires matching element kinds; it does not transport membership
+along a subset inclusion. Map extensionality requires the complete signatures
+to match. In particular, composing a partial map with the identity on its
+actual domain can produce the same applications while still having a different
+ambient source signature, so the full-signature extensionality formula rejects
+that comparison.
+
+Image, preimage, range, and fibers are Phase-F bounded set expressions and do
+not enumerate elements. Relation restriction keeps the original endpoint
+formation domains and adds semantic subset guards. Map restriction to a
+Phase-F subset remains deferred because a semantic membership guard is not
+formation evidence for a map application. Map and relation syntax does not
+imply respectfulness, injectivity, surjectivity, bijectivity, or descent.
+A bijectivity formula does not construct an inverse map, and runtime behavior
+does not prove any formal map or relation property. Descent formulas state
+explicit hypotheses and respectfulness criteria; the package does not create
+quotient objects or quotient maps.
+
 ## Semantic contracts
 
 - `Judgment` separates outcome (`Affirmed`, `Denied`, `Unknown`, or

@@ -19,6 +19,7 @@ include("formal/binders.jl")
 include("formal/scoped.jl")
 include("formal/substitution.jl")
 include("formal/set_calculus.jl")
+include("formal/relation_map_calculus.jl")
 
 include("theory/semantic_ids.jl")
 include("theory/research_declarations.jl")
@@ -95,6 +96,25 @@ export EmptySetTerm, SingletonSetTerm, FiniteSetTerm, ComprehensionSetTerm,
        disjoint_formula, nonempty_formula, set_family_subset_formula,
        set_family_respectfulness_formula, powerset_element_equivalence_formula,
        forall_in_set, exists_in_set
+export IdentityMapTerm, CompositeMapTerm, IdentityRelationTerm,
+       ConverseRelationTerm, CompositeRelationTerm, RestrictedRelationTerm,
+       MapGraphRelationTerm, identity_map, compose_maps, map_apply_term,
+       map_source, map_domain, map_target, map_argument_kind, map_result_kind,
+       map_extensional_equivalence_formula, map_injective_formula,
+       map_surjective_formula, map_bijective_formula,
+       map_domain_inclusion_formula, map_preimage_set, map_image_set,
+       map_range_set, map_fiber_set, map_graph_relation,
+       identity_relation, converse_relation, compose_relations,
+       restrict_relation, relation_holds_formula, relation_left_domain,
+       relation_right_domain, relation_left_kind, relation_right_kind,
+       relation_extensional_equivalence_formula, relation_reflexive_formula,
+       relation_symmetric_formula, relation_transitive_formula,
+       relation_antisymmetric_formula, equivalence_relation_formula,
+       relation_right_unique_formula, relation_left_total_formula,
+       relation_domain_set, relation_range_set,
+       map_relation_respectfulness_formula,
+       quotient_descent_requirements_formula,
+       map_preimage_respectfulness_formula
 export ProofContext, ProofCertificate, KernelCheckResult, check_certificate,
        proof_accepted, proof_conclusion, proof_rejection_reason,
        HypothesisNode, AndIntroNode, AndElimLeftNode, AndElimRightNode,
