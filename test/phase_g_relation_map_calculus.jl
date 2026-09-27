@@ -339,6 +339,34 @@ end
             forged_relation)
     end
 
+    @testset "Kernel map-result formation and no subset promotion" begin
+        map_result = apply_term(f, x; context=xD)
+        witness_target = exists_in(Y; kind=ObjectKind) do value, _
+            membership_formula(value, Z)
+        end
+        witness_body = membership_formula(map_result, Z)
+        witness_certificate = ProofCertificate((HypothesisNode(1),
+            ExistsIntroNode(witness_target, map_result, 1)), 2)
+        @test proof_accepted(check_certificate(witness_certificate;
+            context=ProofContext((witness_body, membership_formula(x, D))),
+            goal=witness_target))
+
+        unrelated = ParameterTerm("phase-g-unrelated-witness", ObjectKind)
+        unrelated_body = membership_formula(unrelated, Z)
+        @test !proof_accepted(check_certificate(witness_certificate;
+            context=ProofContext((unrelated_body, membership_formula(x, D))),
+            goal=witness_target))
+
+        subset_only_target = forall_in(X; kind=ObjectKind) do value, _
+            membership_formula(value, Z)
+        end
+        subset_only_certificate = ProofCertificate((HypothesisNode(1),
+            ForAllElimNode(1, x)), 2)
+        @test !proof_accepted(check_certificate(subset_only_certificate;
+            context=ProofContext((subset_only_target, membership_formula(x, D),
+                subset_formula(D, X))), goal=membership_formula(x, Z)))
+    end
+
     @testset "map signatures, application, and properties" begin
         idD = identity_map(D)
         idY = identity_map(Y)
