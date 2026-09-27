@@ -87,11 +87,26 @@ Map signatures keep their ambient source, actual application domain, and
 target distinct. Applications and map properties use the actual domain.
 Composition requires the inner target to be exactly the outer map's actual
 domain and requires matching element kinds; it does not transport membership
-along a subset inclusion. Map extensionality requires the complete signatures
-to match. In particular, composing a partial map with the identity on its
-actual domain can produce the same applications while still having a different
-ambient source signature, so the full-signature extensionality formula rejects
-that comparison.
+along a subset inclusion. Atomic map and relation endpoints use core formation
+domains; Phase-F semantic subsets remain semantic subsets. Full map
+extensionality requires the complete signatures to match, including source.
+For partial `f : D ⊆ X → Y`, the right unit changes the composite's source, so
+it is expressed by action equivalence:
+
+```julia
+left = compose_maps(identity_map(Y), f)
+map_extensional_equivalence_formula(left, f) # same complete signature
+
+right = compose_maps(f, identity_map(D))
+map_action_equivalence_formula(right, f)     # same action on D into Y
+map_extensional_equivalence_formula(right, f) # rejected: sources differ
+```
+
+`map_action_equivalence_formula` requires the same actual domain, target, and
+argument/result kinds. It states pointwise agreement and leaves each map's
+complete structural signature intact. General partial-map composition remains
+deferred because its natural domain is a semantic subset that is not
+automatically a formation domain.
 
 Image, preimage, range, and fibers are Phase-F bounded set expressions and do
 not enumerate elements. Relation restriction keeps the original endpoint
@@ -101,8 +116,14 @@ formation evidence for a map application. Map and relation syntax does not
 imply respectfulness, injectivity, surjectivity, bijectivity, or descent.
 A bijectivity formula does not construct an inverse map, and runtime behavior
 does not prove any formal map or relation property. Descent formulas state
-explicit hypotheses and respectfulness criteria; the package does not create
-quotient objects or quotient maps.
+explicit hypotheses and respectfulness criteria. For example,
+`quotient_descent_requirements_formula(f, R, S)` is a proposition to be proved;
+it does not construct a quotient map or quotient object. A complete criterion
+can be KernelChecked from explicit setoid and respectfulness premises.
+
+Canonical `InclusionMap`, `FirstProjection`, `SecondProjection`, and
+`ProductMap` are deferred until certified formation transport and generic
+product elimination are represented honestly.
 
 ## Semantic contracts
 

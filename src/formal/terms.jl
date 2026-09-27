@@ -96,9 +96,9 @@ struct FormalMapSymbol <: FormalTerm
             actual_domain::FormalTerm, target_set::FormalTerm,
             argument_kind::FormalKind=ObjectKind, result_kind::FormalKind=ObjectKind)
         isempty(semantic_id) && throw(ArgumentError("a formal map needs a semantic id"))
-        _require_kind(source_set, SetKind, "map source")
-        _require_kind(actual_domain, SetKind, "map actual domain")
-        _require_kind(target_set, SetKind, "map target")
+        _require_formation_domain(source_set)
+        _require_formation_domain(actual_domain)
+        _require_formation_domain(target_set)
         _require_term_kind(argument_kind)
         _require_term_kind(result_kind)
         return new(String(semantic_id), source_set, actual_domain, target_set,
@@ -119,8 +119,8 @@ struct FormalRelationSymbol <: FormalTerm
             right_set::FormalTerm, left_kind::FormalKind=ObjectKind,
             right_kind::FormalKind=ObjectKind)
         isempty(semantic_id) && throw(ArgumentError("a formal relation needs a semantic id"))
-        _require_kind(left_set, SetKind, "relation left endpoint")
-        _require_kind(right_set, SetKind, "relation right endpoint")
+        _require_formation_domain(left_set)
+        _require_formation_domain(right_set)
         _require_term_kind(left_kind)
         _require_term_kind(right_kind)
         return new(String(semantic_id), left_set, right_set,

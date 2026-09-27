@@ -128,6 +128,7 @@ function _check_signature_symbols!(theory::TheorySnapshot, node::_FormalIRNode,
                 "declared constant kind does not match admitted declaration"))
         end
     elseif node isa FormalMapSymbol
+        _formal_map_signature(node)
         found = get!(cache, node.semantic_id) do
             lookup(theory, node.semantic_id)
         end
@@ -141,6 +142,7 @@ function _check_signature_symbols!(theory::TheorySnapshot, node::_FormalIRNode,
                 throw(ArgumentError("map symbol does not match its admission"))
         end
     elseif node isa FormalRelationSymbol
+        _formal_relation_signature(node)
         found = get!(cache, node.semantic_id) do
             lookup(theory, node.semantic_id)
         end

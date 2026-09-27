@@ -124,10 +124,11 @@ portability(term::PairTerm) = _combine_portability(term.product, term.first,
 """Form `f(x)` only when the current formation context contains `x ∈ domain(f)`."""
 function apply_term(map::FormalMapSymbol, argument::FormalTerm;
         context::FormationContext=FormationContext())
+    signature = _formal_map_signature(map)
     _require_object_term(argument, "map argument")
-    formal_kind(argument) === map.argument_kind || throw(ArgumentError(
+    formal_kind(argument) === signature.argument_kind || throw(ArgumentError(
         "map argument has the wrong formal kind"))
-    required = membership_formula(argument, map.actual_domain)
+    required = membership_formula(argument, signature.domain)
     facts = (context.facts..., formation_context(argument).facts...)
     _has_formation_fact(facts, required) || throw(ArgumentError(
         "formal map application requires membership in the map's actual domain"))
@@ -165,14 +166,15 @@ end
 
 function _form_relation_formula(relation::FormalRelationSymbol, left::FormalTerm,
         right::FormalTerm, explicit_context)
+    signature = _formal_relation_signature(relation)
     _require_object_term(left, "left relation term")
     _require_object_term(right, "right relation term")
-    formal_kind(left) === relation.left_kind || throw(ArgumentError(
+    formal_kind(left) === signature.left_kind || throw(ArgumentError(
         "left relation term has the wrong formal kind"))
-    formal_kind(right) === relation.right_kind || throw(ArgumentError(
+    formal_kind(right) === signature.right_kind || throw(ArgumentError(
         "right relation term has the wrong formal kind"))
-    left_fact = membership_formula(left, relation.left_set)
-    right_fact = membership_formula(right, relation.right_set)
+    left_fact = membership_formula(left, signature.left)
+    right_fact = membership_formula(right, signature.right)
     facts = _available_formation_facts(explicit_context, left, right)
     _check_qualification(facts, left_fact, "relation left endpoint")
     _check_qualification(facts, right_fact, "relation right endpoint")
@@ -197,10 +199,12 @@ function _check_scoped_term(term::FormalTerm, facts)
         _check_scoped_term(term.first, facts)
         _check_scoped_term(term.second, facts)
     elseif term isa FormalMapSymbol
+        _formal_map_signature(term)
         _check_scoped_term(term.source_set, facts)
         _check_scoped_term(term.actual_domain, facts)
         _check_scoped_term(term.target_set, facts)
     elseif term isa FormalRelationSymbol
+        _formal_relation_signature(term)
         _check_scoped_term(term.left_set, facts)
         _check_scoped_term(term.right_set, facts)
     elseif term isa ProductSetTerm
@@ -300,6 +304,7 @@ end
 
 """State that a formal map respects contextual equality on its actual domain."""
 function map_respectfulness_formula(map::FormalMapSymbol)
+    _formal_map_signature(map)
     return forall_in(map.actual_domain; name=:x, kind=map.argument_kind) do x
         forall_in(map.actual_domain; name=:x′, kind=map.argument_kind) do x′
             implies_formula(element_equality_formula(map.actual_domain, x, x′),
@@ -326,6 +331,7 @@ end
 
 """State that a formal relation respects equality in both endpoint contexts."""
 function relation_respectfulness_formula(relation::FormalRelationSymbol)
+    _formal_relation_signature(relation)
     return forall_in(relation.left_set; name=:x, kind=relation.left_kind) do x
         forall_in(relation.left_set; name=:x′, kind=relation.left_kind) do x′
             forall_in(relation.right_set; name=:y, kind=relation.right_kind) do y

@@ -30,12 +30,29 @@ The calculus does not use subset inclusion to transport formation. Thus a map
 whose ambient source contains `target(f)` is not composable with `f` unless its
 actual application domain is exactly that target.
 
+Phase G implements strict formal composition only when the first map's target
+equals the second map's actual formation domain. General partial-map
+composition would require a newly formed semantic composition domain and
+therefore remains deferred pending an honest formation-domain/coercion
+mechanism.
+
 Map extensional equivalence compares the full source, actual domain, target,
 argument kind, and result kind before constructing bounded pointwise target
 equality. Map respectfulness and injective, surjective, bijective, and domain
 inclusion properties are explicit formulas. Constructing a map expression or
 property formula never proves that property. A bijectivity formula does not
 construct an inverse map.
+
+Atomic formal map sources, actual domains, targets, and relation endpoints are
+restricted to Phase F core formation domains. Phase F semantic subsets remain
+semantic sets and cannot be used as raw atomic map or relation contexts.
+`map_action_equivalence_formula` is a separate derived proposition: it requires
+the same actual domain, target, and kinds, and states pointwise agreement while
+allowing different ambient sources. It does not change either map's structural
+identity or declaration dependencies. Consequently, the right identity law
+for a partial map is action equivalence; the left identity law remains full
+map extensional equivalence. For a total map, both unit laws use full map
+extensional equivalence.
 
 Image, preimage, range, and fibers reuse the Phase-F bounded set constructors.
 Images are comprehensions over the target; preimages are comprehensions over
@@ -64,6 +81,20 @@ the relations with that respectfulness formula. It is a criterion only. No
 quotient object, quotient formation domain, quotient map, or automatic descent
 certification is introduced.
 
+The complete descent criterion can be KernelChecked from explicit setoid and
+respectfulness premises. Such a theorem is assumption-dependent when those
+premises are admissions; it remains an ordinary checked theorem and creates no
+quotient map.
+
+## Deferred canonical maps
+
+`InclusionMap` is deferred pending explicit certified formation transport.
+`FirstProjection` and `SecondProjection` are deferred pending generic
+`ProductSet` elimination terms for arbitrary product elements. `ProductMap` is
+deferred because it depends on those projections and generic product
+elimination. No syntax is added that only handles a syntactically constructed
+`PairTerm`.
+
 The existing `ProvenObligation` artifact remains tied to the fixed obligations
 generated for a set, map, or relation declaration. A descent formula over an
 arbitrary map/relation triple is instead admitted as an ordinary checked
@@ -83,17 +114,17 @@ new map/relation expressions; replay never invokes runtime providers.
 ## Proof corpus and boundaries
 
 The Phase-G tests build ordinary checked certificates from existing
-intuitionistic proof nodes for identity and associativity of maps, converse
-involution, a relation identity law, identity-map descent, composition of
-injective maps, composition of relation-respectful maps, and preimage
-composition and intersection preservation. These examples test that the
-existing kernel can reason over the new syntax; they do not add inference
-rules, declaration schemas for higher-kinded maps, or automatic proof search.
+intuitionistic proof nodes for map unit and associativity laws, converse
+involution, identity-relation and declared-relation identity, complete
+identity-map descent, composition of injective maps, composition of
+relation-respectful maps, and preimage composition and intersection
+preservation. These examples test that the existing kernel can reason over
+the new syntax; they do not add inference rules, declaration schemas for
+higher-kinded maps, or automatic proof search.
 
-The checked map right-identity example uses a total declared map whose source
-and actual domain agree. The full-signature comparison described above is the
-current boundary for partial-map identity laws. General category theory,
-inverse maps, semantic map restriction, quotient maps, proof tactics, and
-finite search remain deferred.
+General category theory, inverse maps, semantic map restriction, quotient
+formation, proof tactics, and finite search remain deferred. The original
+research design document remains a roadmap; this ADR records the implemented
+Phase G boundary.
 
 Phase F's constructors and formation boundary remain unchanged.

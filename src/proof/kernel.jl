@@ -164,8 +164,12 @@ function _kernel_same_formula(left::FormalFormula, right::FormalFormula, depth::
     return false
 end
 
-function _kernel_core_formation_domain(term::FormalTerm)
-    return _kernel_kind(term) === SetKind && !(term isa _PhaseFSetTerm)
+function _kernel_formation_domain_valid(term::FormalTerm)
+    try
+        return _is_core_formation_domain(term)
+    catch
+        return false
+    end
 end
 
 function _kernel_map_signature(term::FormalTerm, budget::_KernelWorkBudget,
@@ -176,9 +180,9 @@ function _kernel_map_signature(term::FormalTerm, budget::_KernelWorkBudget,
         source = getfield(term, :source_set)
         domain = getfield(term, :actual_domain)
         target = getfield(term, :target_set)
-        _kernel_core_formation_domain(source) || throw(_KernelReject())
-        _kernel_core_formation_domain(domain) || throw(_KernelReject())
-        _kernel_core_formation_domain(target) || throw(_KernelReject())
+        _kernel_formation_domain_valid(source) || throw(_KernelReject())
+        _kernel_formation_domain_valid(domain) || throw(_KernelReject())
+        _kernel_formation_domain_valid(target) || throw(_KernelReject())
         argument_kind = getfield(term, :argument_kind)
         result_kind = getfield(term, :result_kind)
         argument_kind !== FormulaKind && result_kind !== FormulaKind ||
@@ -188,7 +192,7 @@ function _kernel_map_signature(term::FormalTerm, budget::_KernelWorkBudget,
     elseif term isa IdentityMapTerm
         carrier = getfield(term, :carrier)
         kind = getfield(term, :element_kind)
-        _kernel_core_formation_domain(carrier) && kind !== FormulaKind ||
+        _kernel_formation_domain_valid(carrier) && kind !== FormulaKind ||
             throw(_KernelReject())
         return (source=carrier, domain=carrier, target=carrier,
             argument_kind=kind, result_kind=kind)
@@ -207,13 +211,13 @@ end
 function _kernel_semantic_subset_of(set::FormalTerm, ambient::FormalTerm,
         element_kind::FormalKind, budget::_KernelWorkBudget)
     _kernel_tick!(budget)
-    _kernel_core_formation_domain(ambient) || throw(_KernelReject())
+    _kernel_formation_domain_valid(ambient) || throw(_KernelReject())
     element_kind !== FormulaKind || throw(_KernelReject())
     if _kernel_same_term(set, ambient, 0, budget)
         return nothing
     elseif set isa _BoundedSetTerm
         stored_ambient = _phase_f_ambient(set)
-        _kernel_core_formation_domain(stored_ambient) || throw(_KernelReject())
+        _kernel_formation_domain_valid(stored_ambient) || throw(_KernelReject())
         _phase_f_element_kind(set) === element_kind || throw(_KernelReject())
         _kernel_same_term(stored_ambient, ambient, 0, budget) ||
             throw(_KernelReject())
@@ -230,8 +234,8 @@ function _kernel_relation_signature(term::FormalTerm, budget::_KernelWorkBudget,
     if term isa FormalRelationSymbol
         left = getfield(term, :left_set)
         right = getfield(term, :right_set)
-        _kernel_core_formation_domain(left) &&
-            _kernel_core_formation_domain(right) || throw(_KernelReject())
+        _kernel_formation_domain_valid(left) &&
+            _kernel_formation_domain_valid(right) || throw(_KernelReject())
         left_kind = getfield(term, :left_kind)
         right_kind = getfield(term, :right_kind)
         left_kind !== FormulaKind && right_kind !== FormulaKind ||
@@ -241,7 +245,7 @@ function _kernel_relation_signature(term::FormalTerm, budget::_KernelWorkBudget,
     elseif term isa IdentityRelationTerm
         carrier = getfield(term, :carrier)
         kind = getfield(term, :element_kind)
-        _kernel_core_formation_domain(carrier) && kind !== FormulaKind ||
+        _kernel_formation_domain_valid(carrier) && kind !== FormulaKind ||
             throw(_KernelReject())
         return (left=carrier, right=carrier, left_kind=kind, right_kind=kind)
     elseif term isa ConverseRelationTerm
@@ -333,6 +337,7 @@ function _kernel_validate_term!(term::FormalTerm, facts, kinds, depth::Int,
         _kernel_validate_term!(getfield(term, :source_set), facts, kinds, depth + 1, budget)
         _kernel_validate_term!(getfield(term, :actual_domain), facts, kinds, depth + 1, budget)
         _kernel_validate_term!(getfield(term, :target_set), facts, kinds, depth + 1, budget)
+        _kernel_map_signature(term, budget)
     elseif term isa FormalRelationSymbol
         _kernel_kind(term) === RelationKind || throw(_KernelReject())
         getfield(term, :left_kind) !== FormulaKind || throw(_KernelReject())
@@ -341,6 +346,7 @@ function _kernel_validate_term!(term::FormalTerm, facts, kinds, depth::Int,
         _kernel_kind(getfield(term, :right_set)) === SetKind || throw(_KernelReject())
         _kernel_validate_term!(getfield(term, :left_set), facts, kinds, depth + 1, budget)
         _kernel_validate_term!(getfield(term, :right_set), facts, kinds, depth + 1, budget)
+        _kernel_relation_signature(term, budget)
     elseif term isa ProductSetTerm
         _kernel_kind(term) === SetKind || throw(_KernelReject())
         _kernel_kind(getfield(term, :left_set)) === SetKind || throw(_KernelReject())

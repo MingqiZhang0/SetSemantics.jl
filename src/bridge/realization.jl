@@ -62,6 +62,8 @@ end
 
 function _validate_exact_runtime_symbol(interpretation::RuntimeInterpretation,
         symbol::Union{DeclaredConstantTerm,FormalMapSymbol,FormalRelationSymbol})
+    symbol isa FormalMapSymbol && _formal_map_signature(symbol)
+    symbol isa FormalRelationSymbol && _formal_relation_signature(symbol)
     declaration = _resolve_denotation(interpretation, symbol.semantic_id)
     category, canonical = if symbol isa DeclaredConstantTerm
         if declaration isa SetDeclaration

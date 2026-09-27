@@ -256,6 +256,12 @@ function _same_map_signature(left::FormalTerm, right::FormalTerm)
         _ir_equal(a.target, b.target) && a.argument_kind === b.argument_kind &&
         a.result_kind === b.result_kind
 end
+function _same_map_action_signature(left::FormalTerm, right::FormalTerm)
+    a = _formal_map_signature(left)
+    b = _formal_map_signature(right)
+    return _ir_equal(a.domain, b.domain) && _ir_equal(a.target, b.target) &&
+        a.argument_kind === b.argument_kind && a.result_kind === b.result_kind
+end
 function _same_relation_signature(left::FormalTerm, right::FormalTerm)
     a = _formal_relation_signature(left)
     b = _formal_relation_signature(right)
@@ -296,6 +302,24 @@ function map_extensional_equivalence_formula(left::FormalTerm, right::FormalTerm
         context::FormationContext=FormationContext())
     _same_map_signature(left, right) || throw(ArgumentError(
         "map extensional equivalence requires exact signature compatibility"))
+    sig = _formal_map_signature(left)
+    return forall_in(sig.domain; kind=sig.argument_kind, context) do x, xctx
+        lx = map_apply_term(left, x; context=xctx)
+        rx = map_apply_term(right, x; context=xctx)
+        element_equality_formula(sig.target, lx, rx; formation_context=xctx)
+    end
+end
+
+"""State pointwise agreement for maps with the same domain, target, and kinds.
+
+Unlike full map extensional equivalence, this proposition permits different
+ambient source signatures. The map terms themselves retain their complete
+structural identities.
+"""
+function map_action_equivalence_formula(left::FormalTerm, right::FormalTerm;
+        context::FormationContext=FormationContext())
+    _same_map_action_signature(left, right) || throw(ArgumentError(
+        "map action equivalence requires matching application domains, targets, and kinds"))
     sig = _formal_map_signature(left)
     return forall_in(sig.domain; kind=sig.argument_kind, context) do x, xctx
         lx = map_apply_term(left, x; context=xctx)

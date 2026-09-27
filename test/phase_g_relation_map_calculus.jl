@@ -46,6 +46,33 @@ function _phase_g_raw_expression(tag::Integer, children::Tuple;
     return take!(io)
 end
 
+function _phase_g_raw_atomic_symbol(tag::Integer, semantic_id::AbstractString,
+        children::Tuple, kinds::Tuple)
+    io = IOBuffer()
+    PG._wbyte(io, tag)
+    PG._wstr(io, semantic_id)
+    foreach(child -> PG._wformal(io, child), children)
+    foreach(kind -> PG._wkind(io, kind), kinds)
+    return take!(io)
+end
+
+function _phase_g_forge_map_symbol(semantic_id::String, source::FormalTerm,
+        domain::FormalTerm, target::FormalTerm)
+    fields = Any[semantic_id, source, domain, target, ObjectKind, ObjectKind,
+        MapKind]
+    return GC.@preserve fields ccall(:jl_new_structv, Any,
+        (Any, Ptr{Any}, UInt32), FormalMapSymbol, pointer(fields),
+        UInt32(length(fields)))
+end
+
+function _phase_g_forge_relation_symbol(semantic_id::String, left::FormalTerm,
+        right::FormalTerm)
+    fields = Any[semantic_id, left, right, ObjectKind, ObjectKind, RelationKind]
+    return GC.@preserve fields ccall(:jl_new_structv, Any,
+        (Any, Ptr{Any}, UInt32), FormalRelationSymbol, pointer(fields),
+        UInt32(length(fields)))
+end
+
 function _phase_g_theory()
     theory = TheorySnapshot()
     theory, Xdecl = declare_set(theory, "phase-g-theory-X", "X", ObjectKind,
@@ -215,6 +242,103 @@ end
     gf = compose_maps(g, f)
     ghf = compose_maps(h, gf)
 
+    @testset "Phase G atomic formation-domain sealing" begin
+        product = product_set(X, Y)
+        @test PG._is_core_formation_domain(X)
+        @test PG._is_core_formation_domain(product)
+        @test map_source(formal_map("phase-g-product-map", product, product,
+            product)) == product
+        @test relation_left_domain(formal_relation("phase-g-product-relation",
+            product, product)) == product
+
+        xX = ParameterTerm("phase-g-formation-x", ObjectKind)
+        xX_context = FormationContext(membership_formula(xX, X))
+        empty = empty_set(X)
+        singleton = singleton_set(X, xX; context=xX_context)
+        finite = finite_set(X, xX; context=xX_context)
+        comprehension = comprehension_set(X) do _, _
+            BottomFormula()
+        end
+        union = union_set(X, empty, singleton)
+        intersection = intersection_set(X, singleton, union)
+        difference = difference_set(X, union, empty)
+        complement = complement_set(X, empty)
+        symmetric_difference = symmetric_difference_set(X, singleton, empty)
+        family = set_family(X, X) do _, _
+            empty_set(X)
+        end
+        semantic_sets = (empty, singleton, finite, comprehension, power_set(X),
+            union, intersection, difference, complement, symmetric_difference,
+            indexed_union(family), indexed_intersection(family))
+
+        for (index, semantic_set) in enumerate(semantic_sets)
+            @test !PG._is_core_formation_domain(semantic_set)
+            @test_throws ArgumentError FormalMapSymbol(
+                "phase-g-invalid-source-$index", semantic_set, X, Y)
+            @test_throws ArgumentError FormalMapSymbol(
+                "phase-g-invalid-domain-$index", X, semantic_set, Y)
+            @test_throws ArgumentError FormalMapSymbol(
+                "phase-g-invalid-target-$index", X, X, semantic_set)
+            @test_throws ArgumentError FormalRelationSymbol(
+                "phase-g-invalid-left-$index", semantic_set, Y)
+            @test_throws ArgumentError FormalRelationSymbol(
+                "phase-g-invalid-right-$index", X, semantic_set)
+        end
+        @test_throws ArgumentError formal_map("phase-g-empty-domain", X,
+            empty, Y)
+        @test_throws ArgumentError formal_map("phase-g-union-target", X, D,
+            union_set(Y, empty_set(Y), empty_set(Y)))
+        @test_throws ArgumentError formal_map("phase-g-semantic-source",
+            comprehension, D, Y)
+        @test_throws ArgumentError formal_relation("phase-g-semantic-left",
+            empty, Y)
+        @test_throws ArgumentError formal_relation("phase-g-semantic-right",
+            X, empty)
+
+        theory, Xdecl, Ddecl, Ydecl, _, _, _, _, _, _, _ = _phase_g_theory()
+        @test_throws MethodError map_candidate(theory, "phase-g-invalid-map-decl",
+            "invalid", empty, Ddecl, Ydecl)
+        @test_throws MethodError relation_candidate(theory,
+            "phase-g-invalid-relation-decl", "invalid", empty, Ddecl)
+        @test PG._is_core_formation_domain(formal_symbol(Xdecl))
+
+        bad_map_payload = _phase_g_raw_atomic_symbol(4,
+            "phase-g-decoded-bad-map", (X, empty, Y),
+            (ObjectKind, ObjectKind))
+        bad_relation_payload = _phase_g_raw_atomic_symbol(5,
+            "phase-g-decoded-bad-relation", (empty, Y),
+            (ObjectKind, ObjectKind))
+        @test_throws ArgumentError PG._rformal(
+            PG._reader(bad_map_payload, ReplayLimits()))
+        @test_throws ArgumentError PG._rformal(
+            PG._reader(bad_relation_payload, ReplayLimits()))
+
+        forged_map = _phase_g_forge_map_symbol("phase-g-forged-map",
+            X, empty, Y)
+        forged_relation = _phase_g_forge_relation_symbol(
+            "phase-g-forged-relation", empty, Y)
+        forged_map_formula = membership_formula(forged_map, X)
+        forged_relation_formula = membership_formula(forged_relation, X)
+        trivial_certificate = ProofCertificate((HypothesisNode(1),), 1)
+        @test !proof_accepted(check_certificate(trivial_certificate;
+            context=ProofContext((forged_map_formula,)), goal=forged_map_formula))
+        @test !proof_accepted(check_certificate(trivial_certificate;
+            context=ProofContext((forged_relation_formula,)),
+            goal=forged_relation_formula))
+        @test_throws ArgumentError PG._check_signature_symbols!(
+            TheorySnapshot(), forged_map)
+        @test_throws ArgumentError PG._check_signature_symbols!(
+            TheorySnapshot(), forged_relation)
+        @test_throws ArgumentError apply_term(forged_map, xX;
+            context=xX_context)
+        @test_throws ArgumentError map_respectfulness_formula(forged_map)
+        @test_throws ArgumentError relation_formula(forged_relation, xX, xX;
+            formation_context=FormationContext(membership_formula(xX, empty),
+                membership_formula(xX, Y)))
+        @test_throws ArgumentError relation_respectfulness_formula(
+            forged_relation)
+    end
+
     @testset "map signatures, application, and properties" begin
         idD = identity_map(D)
         idY = identity_map(Y)
@@ -256,6 +380,31 @@ end
         @test identity_law isa ForAllInFormula
         @test PG._validate_canonical_formations(identity_law, nothing) === identity_law
         @test_throws ArgumentError map_extensional_equivalence_formula(f, g)
+
+        same_action_different_source = formal_map("phase-g-action-source", D,
+            D, Y)
+        @test semantic_digest(same_action_different_source) != semantic_digest(f)
+        @test_throws ArgumentError map_extensional_equivalence_formula(
+            same_action_different_source, f)
+        action_agreement = map_action_equivalence_formula(
+            same_action_different_source, f)
+        @test action_agreement isa ForAllInFormula
+        @test PG._validate_canonical_formations(action_agreement, nothing) ===
+            action_agreement
+        @test_throws ArgumentError map_action_equivalence_formula(f,
+            formal_map("phase-g-action-other-domain", X, X, Y))
+        @test_throws ArgumentError map_action_equivalence_formula(f,
+            formal_map("phase-g-action-other-target", X, D, Z))
+        @test_throws ArgumentError map_action_equivalence_formula(f,
+            formal_map("phase-g-action-other-argument-kind", X, D, Y;
+                argument_kind=SetKind))
+        @test_throws ArgumentError map_action_equivalence_formula(f,
+            formal_map("phase-g-action-other-result-kind", X, D, Y;
+                result_kind=SetKind))
+        @test_throws ArgumentError map_extensional_equivalence_formula(f,
+            formal_map("phase-g-full-other-domain", X, X, Y))
+        @test_throws ArgumentError map_extensional_equivalence_formula(f,
+            formal_map("phase-g-full-other-target", X, D, Z))
 
         respectful = map_respectfulness_formula(f)
         injective = map_injective_formula(f)
@@ -542,7 +691,13 @@ end
         gsym = formal_symbol(gdecl)
         hsym = formal_symbol(hdecl)
 
+        @test map_source(fsym) == Xsym
+        @test map_domain(fsym) == Dsym
+        @test map_target(fsym) == Ysym
         left_id = compose_maps(identity_map(Ysym), fsym)
+        @test map_source(left_id) == Xsym
+        @test map_domain(left_id) == Dsym
+        @test map_target(left_id) == Ysym
         left_target = map_extensional_equivalence_formula(left_id, fsym)
         left_proof = _phase_g_reflexive_map_proof(theory, left_target, left_id,
             fsym, Dsym, Ysym, Ydecl, "left-id")
@@ -550,6 +705,30 @@ end
         theory, left_theorem = declare_theorem(theory, "phase-g-left-id",
             "Map left identity", left_target, left_proof)
         @test verification_class(left_theorem) === KernelChecked
+
+        partial_right_id = compose_maps(fsym, identity_map(Dsym))
+        @test map_source(partial_right_id) == Dsym
+        @test map_domain(partial_right_id) == Dsym
+        @test map_target(partial_right_id) == Ysym
+        @test map_source(partial_right_id) != map_source(fsym)
+        @test_throws ArgumentError map_extensional_equivalence_formula(
+            partial_right_id, fsym)
+        partial_action_target = map_action_equivalence_formula(partial_right_id,
+            fsym)
+        partial_action_proof = _phase_g_reflexive_map_proof(theory,
+            partial_action_target, partial_right_id, fsym, Dsym, Ysym, Ydecl,
+            "partial-right-action-id")
+        @test verification_class(partial_action_proof) === KernelChecked
+        theory, partial_action_theorem = declare_theorem(theory,
+            "phase-g-partial-right-action-id", "Partial map right action identity",
+            partial_action_target, partial_action_proof)
+        @test verification_class(partial_action_theorem) === KernelChecked
+        wrong_partial_action_target = map_action_equivalence_formula(
+            partial_right_id, usym)
+        @test_throws ArgumentError declare_theorem(theory,
+            "phase-g-wrong-partial-action-partner",
+            "Wrong partial action partner", wrong_partial_action_target,
+            partial_action_proof)
 
         right_id = compose_maps(usym, identity_map(Dsym))
         right_target = map_extensional_equivalence_formula(right_id, usym)
@@ -559,6 +738,28 @@ end
         theory, right_theorem = declare_theorem(theory, "phase-g-right-id",
             "Map right identity", right_target, right_proof)
         @test verification_class(right_theorem) === KernelChecked
+
+        total_left_id = compose_maps(identity_map(Ysym), usym)
+        total_left_target = map_extensional_equivalence_formula(total_left_id,
+            usym)
+        total_left_proof = _phase_g_reflexive_map_proof(theory,
+            total_left_target, total_left_id, usym, Dsym, Ysym, Ydecl,
+            "total-left-id")
+        @test verification_class(total_left_proof) === KernelChecked
+        theory, total_left_theorem = declare_theorem(theory,
+            "phase-g-total-left-id", "Total map left identity",
+            total_left_target, total_left_proof)
+        @test verification_class(total_left_theorem) === KernelChecked
+
+        action_between_declarations = map_action_equivalence_formula(usym, fsym)
+        action_self_implication, action_self_proof =
+            _phase_g_self_implication_proof(theory, action_between_declarations)
+        theory, action_dependency_theorem = declare_theorem(theory,
+            "phase-g-action-declaration-dependencies",
+            "Map action equivalence declaration dependencies",
+            action_self_implication, action_self_proof)
+        @test declaration_ref(fdecl) in dependencies(action_dependency_theorem)
+        @test declaration_ref(udecl) in dependencies(action_dependency_theorem)
 
         left_assoc = compose_maps(hsym, compose_maps(gsym, fsym))
         right_assoc = compose_maps(compose_maps(hsym, gsym), fsym)
@@ -651,33 +852,181 @@ end
             relation_identity_target, relation_identity_proof)
         @test verification_class(relation_identity_theorem) === KernelChecked
 
+        declared_relation_identity = compose_relations(Rsym, idD)
+        declared_relation_target = relation_extensional_equivalence_formula(
+            declared_relation_identity, Rsym)
+        @test declared_relation_target isa ForAllInFormula
+        declared_relation_x = ParameterTerm("phase-g-declared-relation-x",
+            ObjectKind)
+        declared_relation_y = ParameterTerm("phase-g-declared-relation-y",
+            ObjectKind)
+        declared_relation_middle = ParameterTerm(
+            "phase-g-declared-relation-middle", ObjectKind)
+        declared_relation_inner = substitute_bound(declared_relation_target.body,
+            declared_relation_x)
+        declared_relation_point = substitute_bound(declared_relation_inner.body,
+            declared_relation_y)
+        @test declared_relation_point isa AndFormula
+        @test declared_relation_point.left isa ImpliesFormula
+        @test declared_relation_point.right isa ImpliesFormula
+        @test declared_relation_point.left.antecedent isa ExistsInFormula
+        @test declared_relation_point.right.consequent isa ExistsInFormula
+        @test declared_relation_point.left.antecedent.body isa AndFormula
+        @test declared_relation_point.left.antecedent.body.left isa
+            ElementEqualityFormula
+        @test declared_relation_point.left.antecedent.body.right.relation == Rsym
+        @test declared_relation_point.left.consequent.relation == Rsym
+        relation_respectfulness_ref = only(filter(ref ->
+            ref.label == "relation.respectfulness",
+            admission_assumption_refs(theory, Rdecl)))
+        relation_reflexivity_ref = only(filter(ref ->
+            ref.label == "setoid.reflexivity",
+            admission_assumption_refs(theory, Ddecl)))
+        declared_relation_certificate = ProofCertificate((
+            HypothesisNode(1),
+            ForAllElimNode(1, declared_relation_x),
+            ForAllElimNode(2, declared_relation_middle),
+            ForAllElimNode(3, declared_relation_y),
+            ForAllElimNode(4, declared_relation_y),
+            HypothesisNode(2),
+            ForAllElimNode(6, declared_relation_y),
+            HypothesisNode(7),
+            AndElimLeftNode(8),
+            AndElimRightNode(8),
+            AndIntroNode(9, 7),
+            ImplicationElimNode(5, 11),
+            AndElimRightNode(12),
+            ImplicationElimNode(13, 10),
+            HypothesisNode(5),
+            ExistsElimNode(15, declared_relation_middle, 14),
+            ImplicationIntroNode(declared_relation_point.left.antecedent, 16),
+            HypothesisNode(5),
+            ForAllElimNode(6, declared_relation_x),
+            AndIntroNode(19, 18),
+            ExistsIntroNode(declared_relation_point.right.consequent,
+                declared_relation_x, 20),
+            ImplicationIntroNode(declared_relation_point.right.antecedent, 21),
+            AndIntroNode(17, 22),
+            ForAllIntroNode(declared_relation_inner, declared_relation_y, 23),
+            ForAllIntroNode(declared_relation_target, declared_relation_x, 24)), 25)
+        declared_relation_proof = checked_proof(theory,
+            declared_relation_target,
+            (AdmissionAssumptionPremise(relation_respectfulness_ref),
+                AdmissionAssumptionPremise(relation_reflexivity_ref)),
+            declared_relation_certificate)
+        @test verification_class(declared_relation_proof) === KernelChecked
+        theory, declared_relation_theorem = declare_theorem(theory,
+            "phase-g-declared-relation-identity",
+            "Declared relation right identity", declared_relation_target,
+            declared_relation_proof)
+        @test verification_class(declared_relation_theorem) === KernelChecked
+        @test declaration_ref(Rdecl) in dependencies(declared_relation_theorem)
+        declared_relation_provenance = explain(theory, declared_relation_theorem)
+        @test issubset(Set(("relation.respectfulness", "setoid.reflexivity")),
+            Set(ref.label for ref in
+                declared_relation_provenance.admission_assumptions))
+        wrong_declared_relation_target = relation_extensional_equivalence_formula(
+            declared_relation_identity,
+            formal_relation("phase-g-wrong-declared-R", Dsym, Dsym))
+        @test_throws ArgumentError declare_theorem(theory,
+            "phase-g-wrong-declared-relation-target",
+            "Wrong declared relation target", wrong_declared_relation_target,
+            declared_relation_proof)
+
         identity_map_on_D = identity_map(Dsym)
         identity_relation_on_D = identity_relation(Dsym)
-        descent_target = map_relation_respectfulness_formula(identity_map_on_D,
+        descent_respectfulness_target = map_relation_respectfulness_formula(identity_map_on_D,
             identity_relation_on_D, identity_relation_on_D)
         descent_x = ParameterTerm("phase-g-descent-x", ObjectKind)
         descent_y = ParameterTerm("phase-g-descent-y", ObjectKind)
-        descent_inner = substitute_bound(descent_target.body, descent_x)
+        descent_inner = substitute_bound(descent_respectfulness_target.body,
+            descent_x)
         descent_point = substitute_bound(descent_inner.body, descent_y)
         descent_certificate = ProofCertificate((HypothesisNode(3),
             ImplicationIntroNode(descent_point.antecedent, 1),
             ForAllIntroNode(descent_inner, descent_y, 2),
-            ForAllIntroNode(descent_target, descent_x, 3)), 4)
-        descent_proof = checked_proof(theory, descent_target, (),
+            ForAllIntroNode(descent_respectfulness_target, descent_x, 3)), 4)
+        descent_proof = checked_proof(theory, descent_respectfulness_target, (),
             descent_certificate)
         @test verification_class(descent_proof) === KernelChecked
         @test_throws ArgumentError declare_theorem(theory,
             "phase-g-wrong-descent-target-proof", "Wrong target proof",
             relation_reflexive_formula(Rsym), descent_proof)
         theory, descent_theorem = declare_theorem(theory,
-            "phase-g-identity-descent", "Identity map respects identity relation",
-            descent_target, descent_proof)
+            "phase-g-identity-respectfulness",
+            "Identity map respects identity relation",
+            descent_respectfulness_target, descent_proof)
         @test verification_class(descent_theorem) === KernelChecked
-        @test quotient_descent_requirements_formula(identity_map_on_D,
-            identity_relation_on_D, identity_relation_on_D) isa AndFormula
+
+        descent_target = quotient_descent_requirements_formula(
+            identity_map_on_D, identity_relation_on_D, identity_relation_on_D)
+        descent_equivalence = equivalence_relation_formula(identity_relation_on_D)
+        @test descent_target isa AndFormula
+        @test semantic_digest(descent_target.left) ==
+            semantic_digest(descent_equivalence)
+        @test descent_target.right isa AndFormula
+        @test semantic_digest(descent_target.right.left) ==
+            semantic_digest(descent_equivalence)
+        @test semantic_digest(descent_target.right.right) ==
+            semantic_digest(descent_respectfulness_target)
+
+        d_setoid_refs = admission_assumption_refs(theory, Ddecl)
+        d_reflexivity_ref = only(filter(ref -> ref.label == "setoid.reflexivity",
+            d_setoid_refs))
+        d_symmetry_ref = only(filter(ref -> ref.label == "setoid.symmetry",
+            d_setoid_refs))
+        d_transitivity_ref = only(filter(ref -> ref.label == "setoid.transitivity",
+            d_setoid_refs))
+        full_descent_x = ParameterTerm("phase-g-full-descent-x", ObjectKind)
+        full_descent_y = ParameterTerm("phase-g-full-descent-y", ObjectKind)
+        full_descent_inner = substitute_bound(descent_respectfulness_target.body,
+            full_descent_x)
+        full_descent_point = substitute_bound(full_descent_inner.body,
+            full_descent_y)
+        full_descent_certificate = ProofCertificate((
+            HypothesisNode(1),
+            HypothesisNode(2),
+            HypothesisNode(3),
+            AndIntroNode(2, 3),
+            AndIntroNode(1, 4),
+            HypothesisNode(6),
+            ImplicationIntroNode(full_descent_point.antecedent, 6),
+            ForAllIntroNode(full_descent_inner, full_descent_y, 7),
+            ForAllIntroNode(descent_respectfulness_target, full_descent_x, 8),
+            AndIntroNode(5, 9),
+            AndIntroNode(5, 10)), 11)
+        full_descent_proof = checked_proof(theory, descent_target,
+            (AdmissionAssumptionPremise(d_reflexivity_ref),
+                AdmissionAssumptionPremise(d_symmetry_ref),
+                AdmissionAssumptionPremise(d_transitivity_ref)),
+            full_descent_certificate)
+        @test verification_class(full_descent_proof) === KernelChecked
+        theory, full_descent_theorem = declare_theorem(theory,
+            "phase-g-identity-descent", "Identity map descent criterion",
+            descent_target, full_descent_proof)
+        @test verification_class(full_descent_theorem) === KernelChecked
+        descent_provenance = explain(theory, full_descent_theorem)
+        @test declaration_ref(Ddecl) in dependencies(full_descent_theorem)
+        @test issubset(Set(("setoid.reflexivity", "setoid.symmetry",
+            "setoid.transitivity")),
+            Set(ref.label for ref in descent_provenance.admission_assumptions))
         @test_throws ArgumentError map_relation_respectfulness_formula(
             identity_map_on_D, identity_relation_on_D,
             formal_relation("phase-g-wrong-descent-target", Ysym, Ysym))
+        alternate_identity_relation = converse_relation(identity_relation_on_D)
+        wrong_descent_source_target = quotient_descent_requirements_formula(
+            identity_map_on_D, alternate_identity_relation, identity_relation_on_D)
+        @test_throws ArgumentError declare_theorem(theory,
+            "phase-g-wrong-descent-source-reuse",
+            "Wrong descent source relation", wrong_descent_source_target,
+            full_descent_proof)
+        wrong_descent_target_relation = quotient_descent_requirements_formula(
+            identity_map_on_D, identity_relation_on_D,
+            alternate_identity_relation)
+        @test_throws ArgumentError declare_theorem(theory,
+            "phase-g-wrong-descent-target-reuse",
+            "Wrong descent target relation", wrong_descent_target_relation,
+            full_descent_proof)
 
         inj_target, inj_proof = _phase_g_injective_composition_proof(theory,
             fsym, gsym)
@@ -787,7 +1136,10 @@ end
         @test encode_bundle(replayed) == bundle_bytes
         replay_ids = (semantic_id(left_theorem), semantic_id(assoc_theorem),
             semantic_id(converse_theorem), semantic_id(relation_identity_theorem),
-            semantic_id(descent_theorem), semantic_id(inj_theorem),
+            semantic_id(declared_relation_theorem), semantic_id(descent_theorem),
+            semantic_id(full_descent_theorem), semantic_id(partial_action_theorem),
+            semantic_id(total_left_theorem), semantic_id(action_dependency_theorem),
+            semantic_id(inj_theorem),
             semantic_id(respects_theorem), semantic_id(preimage_composition_theorem),
             semantic_id(preimage_intersection_theorem),
             semantic_id(map_syntax_theorem), semantic_id(relation_syntax_theorem))
@@ -797,7 +1149,11 @@ end
             @test restored !== nothing
             @test verification_class(restored) === KernelChecked
             @test semantic_digest(restored) == semantic_digest(original)
+            @test semantic_digest(statement(restored)) ==
+                semantic_digest(statement(original))
             @test dependencies(restored) == dependencies(original)
+            @test explain(replayed.theory, restored).admission_assumptions ==
+                explain(theory, original).admission_assumptions
         end
         composite_bytes = IOBuffer()
         PG._wformal(composite_bytes, compose_maps(gsym, fsym))
@@ -815,14 +1171,23 @@ end
             write(artifact_path, bundle_bytes)
             depot = joinpath(directory, "depot")
             expected_theory = string(theory_digest(theory))
-            expected_ids = join(replay_ids, ",")
+            expected_metadata = join((begin
+                declaration = lookup(theory, id)
+                direct_refs = sort([ref.semantic_id for ref in
+                    dependencies(declaration)])
+                join((id, string(semantic_digest(statement(declaration))),
+                    join(direct_refs, ",")), "|")
+            end for id in replay_ids), ";")
             script = "using SetSemantics; bytes=read(ARGS[1]); result=replay_bundle(bytes); " *
                 "string(theory_digest(result.theory))==ARGS[2] || error(\"theory digest mismatch\"); " *
-                "ids=split(ARGS[3], ','); all(id -> begin d=lookup(result.theory,id); " *
-                "d !== nothing && verification_class(d) === KernelChecked end, ids) || " *
+                "items=split(ARGS[3], ';'); all(item -> begin fields=split(item, '|'; keepempty=true); " *
+                "d=lookup(result.theory,fields[1]); d !== nothing && " *
+                "verification_class(d) === KernelChecked && " *
+                "string(semantic_digest(statement(d)))==fields[2] && " *
+                "join(sort([r.semantic_id for r in dependencies(d)]), ',')==fields[3] end, items) || " *
                 "error(\"G theorem replay mismatch\"); encode_bundle(result)==bytes || " *
                 "error(\"noncanonical replay\")"
-            command = `$(Base.julia_cmd()) --project=$(dirname(@__DIR__)) --startup-file=no -e $script $artifact_path $expected_theory $expected_ids`
+            command = `$(Base.julia_cmd()) --project=$(dirname(@__DIR__)) --startup-file=no -e $script $artifact_path $expected_theory $expected_metadata`
             isolated = addenv(command, "JULIA_DEPOT_PATH" => depot,
                 "JULIA_PKG_PRECOMPILE_AUTO" => "0")
             @test success(isolated)
