@@ -41,6 +41,8 @@ include("bridge/observations.jl")
 include("bridge/formal_support.jl")
 include("bridge/comparison.jl")
 
+include("reasoning/finite_reasoning.jl")
+
 export Judgment, JudgmentOutcome, EvidenceBasis, Affirmed, Denied, Unknown,
        NotApplicable, Established, AssumptionDependent, assume, is_affirmed,
        is_denied, is_unknown, is_not_applicable, is_established,
@@ -166,5 +168,22 @@ export RuntimeObservation, observe, observation_formula,
        InterpretedFormalSupport, interpret_theorem, support_bindings,
        BridgeStatus, Agreement, Conflict, Undetermined, NotComparable,
        BridgeComparison, compare, comparison_status
+export CertifiedFinitePresentation, certify_finite_presentation,
+       finite_presentation_formula, certify_structural_finite_set,
+       FinitePredicateSchema, finite_predicate_schema,
+       finite_predicate_case_formula, finite_predicate_case_obligations,
+       finite_predicate_respectfulness_formula,
+       finite_compile_exists, finite_compile_forall_refutation,
+       finite_compile_forall_exhaustive,
+       finite_compile_exists_refutation,
+       FiniteAtomicEvidence, FiniteDecisionEnvironment,
+       FiniteDecisionResult, FiniteDecisionTrace, FiniteTraceEvent,
+       FiniteReasoningBudget, finite_decide_formula, finite_decide_forall,
+       finite_decide_exists, finite_witness, finite_counterexample,
+       finite_decide_map_injective, finite_decide_map_surjective,
+       finite_decide_map_bijective, finite_decide_relation_reflexive,
+       finite_decide_relation_symmetric, finite_decide_relation_transitive,
+       finite_decide_equivalence_relation, finite_decide_quotient_descent
+export finite_declare_theorem
 
 end # module SetSemantics
