@@ -35,6 +35,11 @@ owner marker rejects goal handles from another session. IDs and names do not
 enter formal syntax, semantic digests, theorem identity, or snapshot identity.
 Name shadowing is rejected across the entire session.
 
+There is no public cross-session fact handle. Local fact names and the
+`(name, formula)` summaries shown on a goal describe only that session's
+context; copying either value does not transfer its proof evidence. A
+`StructuredGoal` is a navigation handle and remains owner-checked.
+
 ### Elaboration and trust
 
 Structured steps elaborate only to the existing kernel nodes:
@@ -77,6 +82,14 @@ raw formulas, strings, and arbitrary values cannot close goals. A proposition
 proof never becomes formation evidence. Assumption search inspects only exact
 visible local evidence and explicit root premises.
 
+Bounded universal specialization and existential introduction prevalidate
+formation with the existing kernel term validator and formation predicates.
+Root membership premises and actual local membership hypotheses count as
+kernel-context facts. Derived structured facts remain inline proof expressions
+and do not change that context. Map applications retain the kernel's structural
+qualification in their declared target. A rejected operation leaves the open
+goal and proof tree unchanged.
+
 ### Navigation and diagnostics
 
 Goal IDs are monotonically assigned within a session. Open goals render in
@@ -87,11 +100,14 @@ parsed or used for formula matching.
 
 ### Research corpus
 
-The public-API corpus contains logic and set proofs, a partial-map action law,
-a declared-relation theorem, a respectfulness-dependent theorem, a quotient
-descent criterion, a theorem dependency chain, and positive and negative
-Phase H artifacts. Assumptions remain explicit in each proof's dependency and
-provenance data. The corpus does not claim external-paper reproduction.
+The public-API corpus contains logic proofs, bounded membership identity, the
+Phase F intersection-inclusion law, a partial-map action law, a declared
+relation theorem and double-converse law, map respectfulness, identity-map
+respectfulness, a quotient-descent criterion assembled from checked component
+evidence and explicit setoid assumptions, a theorem dependency chain, and
+positive and negative Phase H artifacts. Assumptions remain explicit in each
+proof's dependency and provenance data. The corpus does not claim
+external-paper reproduction.
 Representative bundles are replayed in a fresh Julia process and checked for
 canonical byte stability.
 
@@ -111,9 +127,11 @@ or runtime bridge is intended.
 ## Validation
 
 The Phase I suite checks each structured rule, exact evidence and theory
-binding, invalid evidence, goal ordering and ownership, branch scopes,
-eigenvariable freshness, `have!` context lifting and reuse, kernel rejection,
-theorem identity, corpus dependencies, portable bundle replay, and fresh
-process replay. The final implementation is subject to the Phase A–H
+binding, invalid evidence, formation prevalidation and non-promotion, goal
+ordering and ownership, branch scopes, eigenvariable freshness, `have!`
+context lifting and reuse across both branches, 12 nested context-introducing
+levels, kernel rejection, theorem identity, corpus dependencies, portable
+bundle replay, and fresh-process replay of the Phase F set theorem. The final
+implementation is subject to the Phase A–H
 regression matrix, package workflow, ambiguity and inference checks, trust
 boundary diff review, and external Phase I audit.

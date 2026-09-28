@@ -378,11 +378,18 @@ Names and goal IDs are display/navigation metadata. Exact formula matching,
 theory binding, formation checks, respectfulness, and eigenvariable freshness
 remain in force.
 
+Bounded specialization and witness introduction prevalidate formation against
+the existing kernel rules. Root membership premises, local kernel hypotheses,
+and structurally qualified map results are recognized; derived proof facts do
+not become formation facts. Local fact names and displayed summaries belong to
+one session and cannot transfer evidence to another.
+
 The end-to-end examples are in
 [Phase I Research Corpus](docs/PhaseI_Research_Corpus.md), with the runnable
 corpus source at [phase_i_research_corpus.jl](examples/phase_i_research_corpus.jl).
-It covers logic, sets, maps, relations, descent criteria, and Phase H proof and
-refutation artifacts. Admission and axiom assumptions stay explicit in
-provenance. General rewriting, `simp`, classical automation, fuzzy theorem
+It covers logic, a Phase F intersection-inclusion law, maps, a relation
+double-converse law, a descent criterion assembled from checked components,
+and Phase H proof and refutation artifacts. Admission and axiom assumptions
+stay explicit in provenance. General rewriting, `simp`, classical automation, fuzzy theorem
 search, proof holes, formation transport, and generalized partial-map
 composition remain deferred.
