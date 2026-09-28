@@ -42,6 +42,7 @@ include("bridge/formal_support.jl")
 include("bridge/comparison.jl")
 
 include("reasoning/finite_reasoning.jl")
+include("proof/structured.jl")
 
 export Judgment, JudgmentOutcome, EvidenceBasis, Affirmed, Denied, Unknown,
        NotApplicable, Established, AssumptionDependent, assume, is_affirmed,
@@ -185,5 +186,13 @@ export CertifiedFinitePresentation, certify_finite_presentation,
        finite_decide_relation_symmetric, finite_decide_relation_transitive,
        finite_decide_equivalence_relation, finite_decide_quotient_descent
 export finite_declare_theorem
+export StructuredProofSession, StructuredProofResult, StructuredGoal,
+       StructuredProofError, begin_structured_proof, structured_proof,
+       open_goals, current_goal, focus_goal!, next_goal!, exact!, assumption!,
+       intro!, fix!, and_intro!, or_left!, or_right!, and_left!, and_right!,
+       and_elim_left!, and_elim_right!, and_elim!, cases!, apply!, specialize!,
+       exists_intro!, exists_cases!, exfalso!, false_elim!, contradiction!,
+       have!, finish_structured_proof, declare_structured_theorem,
+       render_goal, render_context, render_proof_state, proof_summary
 
 end # module SetSemantics
