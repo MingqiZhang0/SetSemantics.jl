@@ -303,3 +303,53 @@ not that the theory is inconsistent. Two interpretations of one theory may
 disagree while the theory digest is unchanged. All bridge artifacts are
 `SessionLocal`: they never enter `TheoryBundle`, semantic digests, or portable
 proof identity, and formal replay in a fresh process is unaffected.
+
+## Phase H certified finite reasoning
+
+Phase H keeps mathematical finiteness separate from Julia collections. A
+`Vector`, `Tuple`, `Set`, or iterator is only operational data; it does not
+prove that a formal set has exactly those elements. A
+`CertifiedFinitePresentation` refers to an existing set and a direct Phase F
+finite enumerator, together with checked evidence for both listed-member
+soundness and coverage. Duplicate representatives are allowed. Their stored
+order controls deterministic search only.
+
+Finite predicate cases are obligations, not evidence. A witness proof or a
+universal counterexample needs checked membership and checked case evidence.
+Exhaustive universal proofs and existential refutations additionally need the
+complete presentation and an explicit predicate-respectfulness proof. Coverage
+uses contextual equality; it does not grant unrestricted substitution for an
+arbitrary predicate.
+
+```julia
+presentation = certify_finite_presentation(
+    theory, X, enumerator, presentation_proof;
+    qualification_evidence=(a_membership_proof, b_membership_proof),
+)
+schema = finite_predicate_schema((x, ctx) -> predicate_formula(x), X)
+env = FiniteDecisionEnvironment(theory;
+    presentations=(presentation,),
+    atomic_evidence=(FiniteAtomicEvidence(case_a_proof),
+        FiniteAtomicEvidence(case_b_proof)),
+    respectfulness_evidence=(respectfulness_proof,),
+)
+result = finite_decide_forall(presentation, schema, env)
+result.proof       # checked positive artifact, or nothing
+result.refutation  # checked proof of the negation, or nothing
+finite_counterexample(result)
+```
+
+The constructive decision layer supports positive and negative evidence at
+once, so inconsistent theories can produce a `:both` state. Unknown atoms stay
+unknown even on a completely enumerated set. Budget exhaustion and completed
+search are reported separately from proof status. In particular, “search
+completed without finding a counterexample” is not a proof of the theorem.
+Only the checked `proof` and `refutation` artifacts carry mathematical
+authority; traces and search metadata do not. These artifacts can be admitted
+as ordinary theorems with `finite_declare_theorem` and use the existing
+portable proof format.
+
+Phase H property wrappers consume the exact Phase G map and relation formulas.
+They do not infer a formal function table or relation truth table from Julia
+values. Every used atomic fact still needs exact checked formal evidence.
+Finite coverage also does not make an arbitrary predicate decidable.
