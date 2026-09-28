@@ -832,6 +832,11 @@ function specialize!(session::StructuredProofSession, universal_name,
     _kernel_kind(argument) === getfield(universal, :binder_kind) ||
         _structured_error(:invalid_specialization,
             "the specialization term has the wrong formal kind", frame.goal.id)
+    _structured_has_formation(session, frame, argument,
+        getfield(universal, :domain)) || _structured_error(
+        :invalid_specialization,
+        "the specialization term is not structurally formation-qualified in the exact quantified domain",
+        frame.goal.id)
     result = substitute_bound(getfield(universal, :body), argument)
     _structured_same(result, frame.goal.target) || _structured_error(
         :goal_target_mismatch,
@@ -852,6 +857,11 @@ function specialize!(session::StructuredProofSession, name, universal_name,
     _kernel_kind(argument) === getfield(universal, :binder_kind) ||
         _structured_error(:invalid_specialization,
             "the specialization term has the wrong formal kind", frame.goal.id)
+    _structured_has_formation(session, frame, argument,
+        getfield(universal, :domain)) || _structured_error(
+        :invalid_specialization,
+        "the specialization term is not structurally formation-qualified in the exact quantified domain",
+        frame.goal.id)
     result = substitute_bound(getfield(universal, :body), argument)
     entry = _StructuredDerivedFact(symbol, result,
         _StructuredSpecializationEvidence(evidence, argument), frame.entries)
@@ -872,13 +882,9 @@ function exists_intro!(session::StructuredProofSession, witness::FormalTerm)
     _kernel_kind(witness) === getfield(target, :binder_kind) ||
         _structured_error(:invalid_witness,
             "the witness has the wrong formal kind", frame.goal.id)
-    required_membership = MembershipFormula(witness, getfield(target, :domain))
-    has_membership = any(formula -> _structured_same(formula, required_membership),
-        session.premise_formulas) || any(entry ->
-            (entry isa _StructuredHypothesis || entry isa _StructuredDerivedFact) &&
-                _structured_same(entry.formula, required_membership), frame.entries)
-    has_membership || _structured_error(:invalid_witness,
-        "the witness lacks explicit membership evidence in the quantified domain",
+    _structured_has_formation(session, frame, witness,
+        getfield(target, :domain)) || _structured_error(:invalid_witness,
+        "the witness is not structurally formation-qualified in the exact quantified domain",
         frame.goal.id)
     body = substitute_bound(getfield(target, :body), witness)
     child = _structured_new_child!(session, frame, body, frame.entries,
@@ -933,6 +939,36 @@ function _structured_context_has(session::StructuredProofSession,
         session.premise_formulas) && return true
     return any(entry -> entry isa _StructuredHypothesis &&
         _structured_same(entry.formula, formula), frame.entries)
+end
+
+"""Mirror the kernel's bounded-quantifier formation side condition.
+
+Only root proof premises and actual local hypotheses are kernel context facts.
+Derived structured facts are proof expressions that are inlined at finalization;
+they do not mutate the kernel formation context. Term validation and structural
+qualification use the same private kernel predicates as `ForAllElimNode` and
+`ExistsIntroNode`, including map-application target qualification.
+"""
+function _structured_has_formation(session::StructuredProofSession,
+        frame::_StructuredFrame, term::FormalTerm, domain::FormalTerm)
+    facts = MembershipFormula[formula for formula in session.premise_formulas
+        if formula isa MembershipFormula]
+    for entry in frame.entries
+        entry isa _StructuredHypothesis && entry.formula isa MembershipFormula &&
+            push!(facts, entry.formula)
+    end
+    expected = MembershipFormula(term, domain)
+    budget = _KernelWorkBudget(_KERNEL_MAX_WORK)
+    try
+        _kernel_validate_term!(term, Tuple(facts), (), 0, budget)
+        if term isa MapApplicationTerm
+            return _kernel_has_formation_fact(Tuple(facts), expected, budget)
+        end
+        return _kernel_has_fact(Tuple(facts), expected, budget)
+    catch error
+        error isa _KernelReject && return false
+        rethrow()
+    end
 end
 
 function contradiction!(session::StructuredProofSession, positive_name,
