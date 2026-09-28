@@ -68,6 +68,20 @@ function build_corpus()
     theory, set_theorem, set_result = declare_structured_theorem(set_session,
         "corpus-bounded-membership", "Bounded membership identity")
 
+    # A Phase F set-calculus law proved by unpacking semantic intersection
+    # membership through the public structured proof API.
+    intersection_subset_target = set_inclusion_formula(
+        intersection_set(X, D, Y), D, X)
+    intersection_subset = begin_structured_proof(theory,
+        intersection_subset_target)
+    fix!(intersection_subset, :x)
+    intro!(intersection_subset, :both_memberships)
+    and_left!(intersection_subset, :both_memberships)
+    theory, intersection_subset_theorem, intersection_subset_result =
+        declare_structured_theorem(intersection_subset,
+            "corpus-intersection-subset-left",
+            "Intersection is contained in its left factor")
+
     # A theorem assembled with named implication application.
     P, Q, R = bottom, identity, or_formula(identity, bottom)
     theory, pq = declare_axiom(theory, "corpus-P-implies-Q", "P implies Q",
@@ -125,6 +139,23 @@ function build_corpus()
         "Declared relation reflexivity", relation_reflexivity,
         :reflexivity, relation_axiom)
 
+    # Double converse is the identity for relation extensional equivalence.
+    double_converse_target = relation_extensional_equivalence_formula(
+        converse_relation(converse_relation(relation)), relation)
+    double_converse = begin_structured_proof(theory, double_converse_target)
+    fix!(double_converse, :x)
+    fix!(double_converse, :y)
+    and_intro!(double_converse)
+    intro!(double_converse, :forward)
+    exact!(double_converse, :forward)
+    next_goal!(double_converse)
+    intro!(double_converse, :backward)
+    exact!(double_converse, :backward)
+    theory, double_converse_theorem, double_converse_result =
+        declare_structured_theorem(double_converse,
+            "corpus-double-converse-identity",
+            "Double converse preserves a relation")
+
     # Respectfulness is retained as an explicit admission assumption.
     map_respectfulness = map_respectfulness_formula(f)
     respectfulness_ref = only(filter(ref -> ref.label === "map.respectfulness",
@@ -137,16 +168,54 @@ function build_corpus()
         declare_structured_theorem(respectfulness_session,
             "corpus-map-respectfulness", "Map respectfulness obligation")
 
-    # The descent criterion is stated and named as an explicit research axiom.
+    # Assemble descent from checked identity-map respectfulness and the set's
+    # explicit setoid assumptions.
     identity_on_D = identity_map(D)
     identity_relation_on_D = identity_relation(D)
+    identity_respectfulness_target = map_relation_respectfulness_formula(
+        identity_on_D, identity_relation_on_D, identity_relation_on_D)
+    identity_respectfulness = begin_structured_proof(theory,
+        identity_respectfulness_target)
+    fix!(identity_respectfulness, :x)
+    fix!(identity_respectfulness, :y)
+    intro!(identity_respectfulness, :related)
+    exact!(identity_respectfulness, :related)
+    theory, identity_respectfulness_theorem, identity_respectfulness_result =
+        declare_structured_theorem(identity_respectfulness,
+            "corpus-identity-map-respectfulness",
+            "Identity map respects the identity relation")
+
     descent = quotient_descent_requirements_formula(identity_on_D,
         identity_relation_on_D, identity_relation_on_D)
-    theory, descent_axiom = declare_axiom(theory, "corpus-descent-criterion",
-        "Identity map descent criterion", descent)
-    theory, descent_theorem, descent_result = _proved_from(theory,
-        "corpus-descent-theorem", "Quotient descent criterion", descent,
-        :descent_criterion, descent_axiom)
+    d_setoid_refs = admission_assumption_refs(theory, D_decl)
+    d_reflexivity = only(filter(ref -> ref.label === "setoid.reflexivity",
+        d_setoid_refs))
+    d_symmetry = only(filter(ref -> ref.label === "setoid.symmetry",
+        d_setoid_refs))
+    d_transitivity = only(filter(ref -> ref.label === "setoid.transitivity",
+        d_setoid_refs))
+    descent_session = begin_structured_proof(theory, descent;
+        premises=(
+            :setoid_reflexivity => AdmissionAssumptionPremise(d_reflexivity),
+            :setoid_symmetry => AdmissionAssumptionPremise(d_symmetry),
+            :setoid_transitivity => AdmissionAssumptionPremise(d_transitivity),
+            :identity_respectfulness => identity_respectfulness_theorem))
+    and_intro!(descent_session)
+    and_intro!(descent_session)
+    exact!(descent_session, :setoid_reflexivity)
+    and_intro!(descent_session)
+    exact!(descent_session, :setoid_symmetry)
+    exact!(descent_session, :setoid_transitivity)
+    and_intro!(descent_session)
+    and_intro!(descent_session)
+    exact!(descent_session, :setoid_reflexivity)
+    and_intro!(descent_session)
+    exact!(descent_session, :setoid_symmetry)
+    exact!(descent_session, :setoid_transitivity)
+    exact!(descent_session, :identity_respectfulness)
+    theory, descent_theorem, descent_result =
+        declare_structured_theorem(descent_session,
+            "corpus-descent-theorem", "Identity map descent criterion")
 
     # Phase H produces two checked artifacts. The UX accepts each artifact only
     # after rechecking and inlines its existing certificate and dependencies.
@@ -175,26 +244,30 @@ function build_corpus()
     return (
         theory=theory,
         logic=(identity_theorem, identity_alias, identity_alias_2, chain_theorem),
-        set=(set_theorem,),
+        set=(set_theorem, intersection_subset_theorem),
+        meaningful_set_target=intersection_subset_target,
         map=(action_theorem, respectfulness_theorem),
-        relation=(relation_theorem,),
-        descent=(descent_theorem,),
+        relation=(relation_theorem, double_converse_theorem),
+        descent=(identity_respectfulness_theorem, descent_theorem),
         finite=(positive=(positive_theory, positive_theorem, positive_result),
             negative=(negative_theory, negative_theorem, negative_result),
             decision=finite_result),
         partial_map_full_right_identity=full_right_identity,
         provenance=(
             logic=explain(theory, chain_theorem),
-            set=explain(theory, set_theorem),
+            set=explain(theory, intersection_subset_theorem),
             map=explain(theory, action_theorem),
             relation=explain(theory, relation_theorem),
             respectfulness=explain(theory, respectfulness_theorem),
+            identity_respectfulness=explain(theory,
+                identity_respectfulness_theorem),
             descent=explain(theory, descent_theorem),
             finite_positive=explain(positive_theory, positive_theorem),
             finite_negative=explain(negative_theory, negative_theorem)),
         results=(identity_result, identity_alias_result,
-            identity_alias_2_result, set_result, chain_result, action_result,
-            relation_result, respectfulness_result, descent_result))
+            identity_alias_2_result, set_result, intersection_subset_result,
+            chain_result, action_result, relation_result, double_converse_result,
+            respectfulness_result, identity_respectfulness_result, descent_result))
 end
 
 end # module PhaseIResearchCorpus

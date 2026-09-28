@@ -11,6 +11,14 @@ function _phase_i_assumed_set(theory::TheorySnapshot, key::String)
     return admit_mathematical(theory, candidate, obligations)
 end
 
+function _phase_i_assumed_map(theory::TheorySnapshot, key::String,
+        source::SetDeclaration, domain::SetDeclaration, target::SetDeclaration)
+    candidate = map_candidate(theory, key, key, source, domain, target)
+    obligations = Tuple(assume_obligation(theory, candidate, label)
+        for (label, _) in required_obligations(theory, candidate))
+    return declare_map(theory, key, key, source, domain, target, obligations)
+end
+
 function _phase_i_error(f::Function, code::Symbol)
     caught = try
         f()
@@ -48,12 +56,20 @@ function _phase_i_fresh_replay(corpus)
         end
         script_path = joinpath(directory, "replay.jl")
         paths_literal = repr(paths)
+        set_theorem_id = repr(semantic_id(corpus.set[2]))
+        set_theorem_statement = repr(string(semantic_digest(
+            statement(corpus.set[2]))))
         write(script_path, "using SetSemantics\n" *
             "for path in $(paths_literal)\n" *
             "    bytes = read(path)\n" *
             "    bundle = replay_bundle(bytes)\n" *
             "    @assert encode_bundle(bundle) == bytes\n" *
-            "end\n")
+            "end\n" *
+            "theory_bundle = replay_bundle(read($(repr(paths[1]))))\n" *
+            "set_theorem = lookup(theory_bundle.theory, $(set_theorem_id))\n" *
+            "@assert set_theorem isa Theorem\n" *
+            "@assert verification_class(set_theorem) === KernelChecked\n" *
+            "@assert string(semantic_digest(statement(set_theorem))) == $(set_theorem_statement)\n")
         project = dirname(@__DIR__)
         depot = joinpath(directory, "depot")
         mkpath(depot)
@@ -224,6 +240,15 @@ end
         _phase_i_error(() -> finish_structured_proof(begin_structured_proof(
             theory, identity_false)), :unfinished_goals)
         @test next_goal!(begin_structured_proof(theory, falsehood)).id == 1
+
+        fact_source = begin_structured_proof(theory, identity_false)
+        intro!(fact_source, :session_only)
+        copied_fact_summary = only(current_goal(fact_source).hypotheses)
+        fact_destination = begin_structured_proof(theory, falsehood)
+        _phase_i_error(() -> exact!(fact_destination, :session_only),
+            :unknown_hypothesis)
+        _phase_i_error(() -> exact!(fact_destination, copied_fact_summary),
+            :invalid_evidence)
     end
 
     @testset "conjunction, disjunction, application, and Bottom" begin
@@ -254,6 +279,24 @@ end
         exact!(cases, :right_q)
         @test proof_accepted(check_certificate(finish_structured_proof(cases).artifact.certificate;
             goal=swap_or))
+
+        have_across_cases_target = implies_formula(falsehood,
+            implies_formula(or_formula(falsehood, q), falsehood))
+        have_across_cases = begin_structured_proof(theory,
+            have_across_cases_target)
+        intro!(have_across_cases, :source)
+        have!(have_across_cases, :saved_before_cases, falsehood)
+        exact!(have_across_cases, :source)
+        intro!(have_across_cases, :split)
+        cases!(have_across_cases, :split; left_name=:left_case,
+            right_name=:right_case)
+        exact!(have_across_cases, :saved_before_cases)
+        focus_goal!(have_across_cases, open_goals(have_across_cases)[1])
+        _phase_i_error(() -> exact!(have_across_cases, :left_case),
+            :unknown_hypothesis)
+        exact!(have_across_cases, :saved_before_cases)
+        @test PSI._structured_same(_phase_i_checked(have_across_cases).target,
+            have_across_cases_target)
 
         or_theory, bottom_axiom = declare_axiom(theory,
             "phase-i-or-bottom", "Bottom premise", falsehood)
@@ -351,6 +394,10 @@ end
             member; premises=[:all => all_axiom, :member => membership_axiom]),
             :all, DeclaredConstantTerm("phase-i-wrong-kind", SetKind)),
             :invalid_specialization)
+        _phase_i_error(() -> exists_intro!(begin_structured_proof(point_theory,
+            existential; premises=[:member => membership_axiom]),
+            DeclaredConstantTerm("phase-i-wrong-witness-kind", SetKind)),
+            :invalid_witness)
 
         ex_bottom = exists_in(X) do x
             BottomFormula()
@@ -364,6 +411,173 @@ end
         exact!(elim, :body)
         @test proof_accepted(check_certificate(finish_structured_proof(elim).artifact.certificate;
             goal=ex_elim_target))
+    end
+
+    @testset "kernel-faithful bounded formation prevalidation" begin
+        formation_theory, domain_decl = _phase_i_assumed_set(theory,
+            "phase-i-formation-D")
+        formation_theory, other_decl = _phase_i_assumed_set(formation_theory,
+            "phase-i-formation-other")
+        D, Other = formal_symbol(domain_decl), formal_symbol(other_decl)
+        formation_theory, point_decl = declare_object(formation_theory,
+            "phase-i-formation-a", "a")
+        a = formal_symbol(point_decl)
+        member = membership_formula(a, D)
+        other_member = membership_formula(a, Other)
+        formation_theory, member_axiom = declare_axiom(formation_theory,
+            "phase-i-formation-member", "a belongs to D", member)
+        formation_theory, other_member_axiom = declare_axiom(formation_theory,
+            "phase-i-formation-other-member", "a belongs to Other", other_member)
+        all_D = forall_in(D) do x
+            membership_formula(x, D)
+        end
+        formation_theory, all_D_axiom = declare_axiom(formation_theory,
+            "phase-i-formation-all-D", "Every member of D belongs to D", all_D)
+        formation_theory, bottom_axiom = declare_axiom(formation_theory,
+            "phase-i-formation-bottom", "Bottom", BottomFormula())
+        existential = exists_in(D) do x
+            membership_formula(x, D)
+        end
+        unqualified = begin_structured_proof(formation_theory, member;
+            premises=[:all => all_D_axiom])
+        unqualified_before = (current_goal(unqualified).id,
+            length(open_goals(unqualified)), unqualified.step_count,
+            render_goal(unqualified))
+        _phase_i_error(() -> specialize!(unqualified, :all, a),
+            :invalid_specialization)
+        @test (current_goal(unqualified).id, length(open_goals(unqualified)),
+            unqualified.step_count, render_goal(unqualified)) == unqualified_before
+
+        wrong_domain_specialize = begin_structured_proof(formation_theory,
+            BottomFormula(); premises=[:all => all_D_axiom,
+                :member_of_other => other_member_axiom])
+        before_wrong_domain_specialize = (current_goal(wrong_domain_specialize).id,
+            wrong_domain_specialize.step_count,
+            length(open_goals(wrong_domain_specialize)))
+        _phase_i_error(() -> specialize!(wrong_domain_specialize, :qualified,
+            :all, a),
+            :invalid_specialization)
+        @test (current_goal(wrong_domain_specialize).id,
+            wrong_domain_specialize.step_count,
+            length(open_goals(wrong_domain_specialize))) ==
+                before_wrong_domain_specialize
+
+        wrong_domain_witness = begin_structured_proof(formation_theory,
+            existential; premises=[:member_of_other => other_member_axiom])
+        before_wrong_domain_witness = (current_goal(wrong_domain_witness).id,
+            wrong_domain_witness.step_count,
+            length(open_goals(wrong_domain_witness)))
+        _phase_i_error(() -> exists_intro!(wrong_domain_witness, a),
+            :invalid_witness)
+        @test (current_goal(wrong_domain_witness).id,
+            wrong_domain_witness.step_count,
+            length(open_goals(wrong_domain_witness))) == before_wrong_domain_witness
+
+        root_specialize = begin_structured_proof(formation_theory, member;
+            premises=[:all => all_D_axiom, :member => member_axiom])
+        specialize!(root_specialize, :all, a)
+        @test PSI._structured_same(_phase_i_checked(root_specialize).target, member)
+
+        root_witness = begin_structured_proof(formation_theory, existential;
+            premises=[:member => member_axiom])
+        exists_intro!(root_witness, a)
+        exact!(root_witness, :member)
+        @test PSI._structured_same(_phase_i_checked(root_witness).target,
+            existential)
+
+        bounded_specialize = begin_structured_proof(formation_theory, all_D;
+            premises=[:all => all_D_axiom])
+        fix!(bounded_specialize, :x)
+        x = only(current_goal(bounded_specialize).eigenvariables).second
+        specialize!(bounded_specialize, :result, :all, x)
+        exact!(bounded_specialize, :result)
+        @test PSI._structured_same(_phase_i_checked(bounded_specialize).target,
+            all_D)
+
+        bounded_witness_target = forall_in(D) do _x
+            exists_in(D) do _y
+                BottomFormula()
+            end
+        end
+        bounded_witness = begin_structured_proof(formation_theory,
+            bounded_witness_target; premises=[:absurd => bottom_axiom])
+        fix!(bounded_witness, :x)
+        bounded_x = only(current_goal(bounded_witness).eigenvariables).second
+        exists_intro!(bounded_witness, bounded_x)
+        exact!(bounded_witness, :absurd)
+        @test PSI._structured_same(_phase_i_checked(bounded_witness).target,
+            bounded_witness_target)
+
+        derived_specialize = begin_structured_proof(formation_theory, member;
+            premises=[:all => all_D_axiom, :absurd => bottom_axiom])
+        have!(derived_specialize, :derived_member, member)
+        exfalso!(derived_specialize, :absurd)
+        before_derived_specialize = (current_goal(derived_specialize).id,
+            derived_specialize.step_count, length(open_goals(derived_specialize)))
+        _phase_i_error(() -> specialize!(derived_specialize, :all, a),
+            :invalid_specialization)
+        @test (current_goal(derived_specialize).id, derived_specialize.step_count,
+            length(open_goals(derived_specialize))) == before_derived_specialize
+        exact!(derived_specialize, :derived_member)
+        @test PSI._structured_same(_phase_i_checked(derived_specialize).target,
+            member)
+
+        formation_theory, existential_axiom = declare_axiom(formation_theory,
+            "phase-i-formation-exists", "An existential proposition", existential)
+        derived_witness = begin_structured_proof(formation_theory, existential;
+            premises=[:absurd => bottom_axiom, :target => existential_axiom])
+        have!(derived_witness, :derived_member, member)
+        exfalso!(derived_witness, :absurd)
+        before_derived_witness = (current_goal(derived_witness).id,
+            derived_witness.step_count, length(open_goals(derived_witness)))
+        _phase_i_error(() -> exists_intro!(derived_witness, a), :invalid_witness)
+        @test (current_goal(derived_witness).id, derived_witness.step_count,
+            length(open_goals(derived_witness))) == before_derived_witness
+        exact!(derived_witness, :target)
+        @test PSI._structured_same(_phase_i_checked(derived_witness).target,
+            existential)
+
+        formation_theory, source_decl = _phase_i_assumed_set(formation_theory,
+            "phase-i-formation-source")
+        formation_theory, target_decl = _phase_i_assumed_set(formation_theory,
+            "phase-i-formation-target")
+        formation_theory, map_decl = _phase_i_assumed_map(formation_theory,
+            "phase-i-formation-map", source_decl, domain_decl, target_decl)
+        f, Y = formal_symbol(map_decl), formal_symbol(target_decl)
+        all_Y = forall_in(Y) do y
+            membership_formula(y, Y)
+        end
+        formation_theory, all_Y_axiom = declare_axiom(formation_theory,
+            "phase-i-formation-all-Y", "Every member of Y belongs to Y", all_Y)
+        map_specialize_target = forall_in(D) do x, context
+            membership_formula(map_apply_term(f, x; context), Y)
+        end
+        map_specialize = begin_structured_proof(formation_theory,
+            map_specialize_target; premises=[:all_Y => all_Y_axiom])
+        fix!(map_specialize, :x)
+        map_x = only(current_goal(map_specialize).eigenvariables).second
+        map_x_value = map_apply_term(f, map_x;
+            context=FormationContext(membership_formula(map_x, D)))
+        specialize!(map_specialize, :map_result_member, :all_Y, map_x_value)
+        exact!(map_specialize, :map_result_member)
+        @test PSI._structured_same(_phase_i_checked(map_specialize).target,
+            map_specialize_target)
+
+        map_witness_target = forall_in(D) do _x
+            exists_in(Y) do _y
+                BottomFormula()
+            end
+        end
+        map_witness = begin_structured_proof(formation_theory,
+            map_witness_target; premises=[:absurd => bottom_axiom])
+        fix!(map_witness, :x)
+        map_witness_x = only(current_goal(map_witness).eigenvariables).second
+        map_witness_value = map_apply_term(f, map_witness_x;
+            context=FormationContext(membership_formula(map_witness_x, D)))
+        exists_intro!(map_witness, map_witness_value)
+        exact!(map_witness, :absurd)
+        @test PSI._structured_same(_phase_i_checked(map_witness).target,
+            map_witness_target)
     end
 
     @testset "named have proofs and deep context lifting" begin
@@ -400,6 +614,23 @@ end
         exact!(nested, :outer_fact)
         @test proof_accepted(check_certificate(finish_structured_proof(nested).artifact.certificate;
             goal=nested_target))
+
+        deep_tail = falsehood
+        for _ in 1:11
+            deep_tail = implies_formula(falsehood, deep_tail)
+        end
+        deep_target = implies_formula(falsehood, deep_tail)
+        deep = begin_structured_proof(theory, deep_target)
+        intro!(deep, :outer)
+        have!(deep, :outer_fact, falsehood)
+        exact!(deep, :outer)
+        for index in 1:11
+            intro!(deep, Symbol("deep_", index))
+        end
+        @test count(==(:implication), current_goal(deep).path) == 12
+        @test length(current_goal(deep).hypotheses) == 13
+        exact!(deep, :outer_fact)
+        @test PSI._structured_same(_phase_i_checked(deep).target, deep_target)
 
         duplicate = begin_structured_proof(theory, identity_false)
         intro!(duplicate, :h)
@@ -443,11 +674,27 @@ end
         all_theorems = (corpus.logic..., corpus.set..., corpus.map...,
             corpus.relation..., corpus.descent...,
             corpus.finite.positive[2], corpus.finite.negative[2])
-        @test length(all_theorems) == 11
+        @test length(all_theorems) == 14
         @test all(theorem -> theorem isa Theorem, all_theorems)
         @test all(theorem -> verification_class(theorem) === KernelChecked,
             all_theorems)
         @test all(theorem -> is_portable(theorem), all_theorems)
+        @test PSI._structured_same(statement(corpus.set[2]),
+            corpus.meaningful_set_target)
+        @test corpus.meaningful_set_target isa ForAllInFormula
+        @test corpus.meaningful_set_target.body isa ImpliesFormula
+        @test corpus.meaningful_set_target.body.antecedent isa AndFormula
+        @test corpus.relation[2] isa Theorem
+        @test corpus.descent[1] isa Theorem
+        @test declaration_ref(corpus.descent[1]) in
+            PSI.theorem_dependencies(corpus.theory, corpus.descent[2])
+        @test any(ref -> ref.label === "setoid.reflexivity",
+            explain(corpus.theory, corpus.descent[2]).admission_assumptions)
+        corpus_source = read(joinpath(@__DIR__, "..", "examples",
+            "phase_i_research_corpus.jl"), String)
+        @test !any(token -> occursin(token, corpus_source),
+            ("ProofCertificate(", "HypothesisNode(", "ForAllIntroNode(",
+                "ExistsIntroNode(", "checked_proof("))
         @test corpus.partial_map_full_right_identity ===
             :rejected_for_different_full_sources
         @test corpus.finite.decision.search_complete
@@ -459,7 +706,10 @@ end
             explain(corpus.theory, corpus.map[1]).admission_assumptions)
         @test any(entry -> entry.declaration isa Theorem,
             theory_entries(corpus.theory))
-        @test PhaseIResearchCorpus.build_corpus().theory.digest == corpus.theory.digest
+        rebuilt = PhaseIResearchCorpus.build_corpus()
+        @test rebuilt.theory.digest == corpus.theory.digest
+        @test PSI._structured_same(statement(rebuilt.set[2]),
+            corpus.meaningful_set_target)
         @test _phase_i_fresh_replay(corpus)
     end
 end
