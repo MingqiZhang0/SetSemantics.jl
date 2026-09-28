@@ -353,3 +353,36 @@ Phase H property wrappers consume the exact Phase G map and relation formulas.
 They do not infer a formal function table or relation truth table from Julia
 values. Every used atomic fact still needs exact checked formal evidence.
 Finite coverage also does not make an arbitrary predicate decidable.
+
+## Phase I structured proof UX
+
+Phase I adds a named, goal-oriented front end over the existing natural-
+deduction proof kernel. The session is local editing state; only its ordinary
+`CheckedProofArtifact` returned after finalization carries checked proof
+authority.
+
+```julia
+target = implies_formula(P, P)
+proof = begin_structured_proof(theory, target)
+intro!(proof, :h)
+exact!(proof, :h)
+result = finish_structured_proof(proof)
+result.artifact # rechecked by the existing kernel
+```
+
+Sessions also support bounded universal introduction, conjunction and
+disjunction rules, implication application, bounded specialization,
+existential introduction and elimination, Bottom elimination, named local
+`have!` proofs, deterministic subgoal navigation, and structured diagnostics.
+Names and goal IDs are display/navigation metadata. Exact formula matching,
+theory binding, formation checks, respectfulness, and eigenvariable freshness
+remain in force.
+
+The end-to-end examples are in
+[Phase I Research Corpus](docs/PhaseI_Research_Corpus.md), with the runnable
+corpus source at [phase_i_research_corpus.jl](examples/phase_i_research_corpus.jl).
+It covers logic, sets, maps, relations, descent criteria, and Phase H proof and
+refutation artifacts. Admission and axiom assumptions stay explicit in
+provenance. General rewriting, `simp`, classical automation, fuzzy theorem
+search, proof holes, formation transport, and generalized partial-map
+composition remain deferred.
