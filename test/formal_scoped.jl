@@ -1,17 +1,3 @@
-struct _FormalEqualityTrap end
-Base.:(==)(::_FormalEqualityTrap, ::_FormalEqualityTrap) =
-    error("runtime equality must not decide contextual mathematical equality")
-Base.isequal(::_FormalEqualityTrap, ::_FormalEqualityTrap) =
-    error("runtime isequal must not decide contextual mathematical equality")
-
-struct _ForeignFormalTerm <: SS.FormalTerm
-    kind::FormalKind
-end
-struct _ForeignFormalFormula <: SS.FormalFormula end
-struct _ForeignFormalRelation <: SS.FormalTerm
-    kind::FormalKind
-end
-
 @testset "formal map application requires actual-domain qualification" begin
     source_set = DeclaredConstantTerm("map_source", SetKind)
     actual_domain = DeclaredConstantTerm("map_domain", SetKind)

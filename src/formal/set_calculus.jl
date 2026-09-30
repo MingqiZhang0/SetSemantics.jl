@@ -740,7 +740,18 @@ function set_membership_formula(element::FormalTerm, set::FormalTerm;
         return isempty(formulas) ? BottomFormula() :
             foldl(OrFormula, formulas)
     elseif set isa ComprehensionSetTerm
-        return substitute_bound(set.body, element)
+        replacement = element
+        if element isa _SurfaceVariableTerm
+            # The enclosing surface binder is canonicalized only after this
+            # body is returned. Substitute its current index so nested core
+            # quantifiers can be rebuilt without retaining surface nodes.
+            binders = _surface_context_binders(local_context)
+            position = findfirst(identity -> identity === element.identity,
+                binders)
+            position === nothing || (replacement = BoundVariableTerm(
+                position - 1, element.kind))
+        end
+        return substitute_bound(set.body, replacement)
     elseif set isa UnionSetTerm
         return OrFormula(set_membership_formula(element, set.left;
                 context=local_context),

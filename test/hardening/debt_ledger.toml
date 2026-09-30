@@ -1,0 +1,401 @@
+baseline_commit = "bc46a49"
+hardening_branch = "codex/v0.2-hardening-campaign"
+
+[[item]]
+id = "G-COMP-01"
+origin_phase = "G"
+historical_source = ["src/formal/set_calculus.jl", "G-THM-02 preimage-union candidate"]
+priority = "P1"
+category = "B"
+description = "Nested comprehension membership could not substitute an active outer surface variable through an inner canonical quantifier."
+current_reproducibility = "Reproduced during G theorem-target construction before the fix; the formula builder raised ArgumentError."
+soundness_impact = "No invalid proof was accepted; proof trust authority was not affected."
+architecture_impact = "A supported compositional set-membership path failed to construct a formula."
+api_impact = "No public signature change; the existing context binder is lowered at the substitution boundary."
+test_gap = "No nested comprehension and outer-surface-binder composition regression."
+fix_cost = "Low; use the active formation-context binder index and existing depth-aware substitution."
+dependencies = ["Phase B scoped formation", "Phase F bounded comprehension", "Phase G map preimage"]
+proposed_disposition = "FIXED_IN_HARDENING"
+status = "FINALIZED"
+tests_required = ["Phase G preimage-union target construction", "constitutional composition", "mutation restoring original substitution fails"]
+final_resolution = "Fixed in src/formal/set_calculus.jl; Phase G and constitutional suites pass, and the controlled mutant was killed by the Phase G regression."
+
+[[item]]
+id = "FG-FORM-01"
+origin_phase = "F/G"
+historical_source = ["ADR-0008", "ADR-0017", "ADR-0018", "test/formal_scoped.jl"]
+priority = "P2"
+category = "C"
+description = "Verify recursive formation closure through nested products and set-valued map results."
+current_reproducibility = "No defect found in the sealed suite; coverage gap remains."
+soundness_impact = "None observed; kernel remains the final authority."
+architecture_impact = "No architecture change proposed."
+api_impact = "None."
+test_gap = "Nested product/map-result positive and semantic-subset negative cases."
+fix_cost = "Low."
+dependencies = ["Phase A IR", "Phase B formation", "Phase G signatures"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["nested core formation accepted", "semantic subset rejected as formation domain", "set-valued map result traversed recursively"]
+final_resolution = "Focused B, F, and G tests preserve recursive formation closure and reject semantic subsets as core formation domains."
+
+[[item]]
+id = "G-THM-01"
+origin_phase = "G"
+historical_source = ["ADR-0018", "test/phase_g_relation_map_calculus.jl"]
+priority = "P2"
+category = "C"
+description = "Relation composition associativity theorem coverage."
+current_reproducibility = "No theorem regression found."
+soundness_impact = "None observed."
+architecture_impact = "Current relation syntax and kernel are expected to suffice."
+api_impact = "None proposed."
+test_gap = "Checked theorem and exact intermediate-signature rejection."
+fix_cost = "Medium."
+dependencies = ["Phase G relation composition", "setoid evidence"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["portable relation associativity target", "wrong intermediate domain rejects"]
+final_resolution = "Phase G constructs the exact portable relation-associativity target and rejects wrong intermediate signatures; it does not claim a proof-library theorem."
+
+[[item]]
+id = "G-THM-02"
+origin_phase = "G"
+historical_source = ["ADR-0018", "test/phase_g_relation_map_calculus.jl"]
+priority = "P2"
+category = "C"
+description = "Preimage of union theorem coverage."
+current_reproducibility = "No theorem regression found."
+soundness_impact = "None observed."
+architecture_impact = "Existing Phase F/G syntax only."
+api_impact = "None proposed."
+test_gap = "Exact bounded formula and checked theorem."
+fix_cost = "Medium."
+dependencies = ["Phase F union", "Phase G preimage"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["portable preimage-union target", "nested comprehension substitution", "wrong map signature rejection"]
+final_resolution = "Phase G constructs the exact portable target; its nested comprehension case exposed and now guards G-COMP-01. No proof derivation is claimed."
+
+[[item]]
+id = "G-THM-03"
+origin_phase = "G"
+historical_source = ["ADR-0018", "test/phase_g_relation_map_calculus.jl"]
+priority = "P2"
+category = "C"
+description = "Image of union theorem coverage."
+current_reproducibility = "No theorem regression found."
+soundness_impact = "None observed."
+architecture_impact = "Existing Phase F/G syntax only."
+api_impact = "None proposed."
+test_gap = "Exact bounded formula and checked theorem."
+fix_cost = "Medium."
+dependencies = ["Phase F union", "Phase G image"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["portable image-union target", "mismatched ambient rejection"]
+final_resolution = "Phase G constructs the exact portable image-union target and preserves the bounded ambient. No proof derivation is claimed."
+
+[[item]]
+id = "G-THM-04"
+origin_phase = "G"
+historical_source = ["ADR-0018", "test/phase_g_relation_map_calculus.jl"]
+priority = "P2"
+category = "C"
+description = "Surjective composition theorem coverage."
+current_reproducibility = "No theorem regression found."
+soundness_impact = "None observed."
+architecture_impact = "Existing strict composition and explicit property formulas only."
+api_impact = "None proposed."
+test_gap = "Checked implication from exact surjectivity hypotheses."
+fix_cost = "Medium."
+dependencies = ["Phase G map signatures", "surjectivity formula"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["portable implication from exact surjectivity targets", "wrong target/domain rejects"]
+final_resolution = "Phase G constructs the exact portable implication and keeps composition signature checks. No proof derivation is claimed."
+
+[[item]]
+id = "G-THM-05"
+origin_phase = "G"
+historical_source = ["ADR-0018", "test/phase_g_relation_map_calculus.jl"]
+priority = "P2"
+category = "C"
+description = "Map-graph right-uniqueness theorem coverage beyond formula shape."
+current_reproducibility = "Formula shape exists; checked theorem coverage was not found."
+soundness_impact = "None observed."
+architecture_impact = "Existing map application and contextual equality only."
+api_impact = "None proposed."
+test_gap = "Kernel-checked theorem with explicit signature/setoid assumptions."
+fix_cost = "Medium."
+dependencies = ["Phase G graph", "Phase D admission", "setoid evidence"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["portable graph right-uniqueness target", "exact graph endpoints"]
+final_resolution = "Phase G checks the exact portable graph-property formula and endpoints. No theorem proof or provenance is claimed."
+
+[[item]]
+id = "G-THM-06"
+origin_phase = "G"
+historical_source = ["ADR-0018", "test/phase_g_relation_map_calculus.jl"]
+priority = "P2"
+category = "C"
+description = "Map-graph left-totality theorem coverage beyond formula shape."
+current_reproducibility = "Formula shape exists; checked theorem coverage was not found."
+soundness_impact = "None observed."
+architecture_impact = "Existing total/partial signatures only."
+api_impact = "None proposed."
+test_gap = "Kernel-checked total map theorem and partial-domain boundary."
+fix_cost = "Medium."
+dependencies = ["Phase G graph", "map totality", "Phase D admission"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["portable graph left-totality target", "partial map actual-domain boundary"]
+final_resolution = "Phase G checks the exact portable graph-property formula and partial-map domain boundary. No theorem proof is claimed."
+
+[[item]]
+id = "H-STRESS-01"
+origin_phase = "H"
+historical_source = ["ADR-0019", "test/phase_h_finite_reasoning.jl"]
+priority = "P2"
+category = "C"
+description = "3+ and 8+ representative exhaustive proof/refutation stress."
+current_reproducibility = "Small finite cases exist; requested 8-representative compiler stress was not found."
+soundness_impact = "No defect observed."
+architecture_impact = "No new rule or IR node."
+api_impact = "None."
+test_gap = "All four compiler directions at representative scale."
+fix_cost = "Medium."
+dependencies = ["Certified finite presentation", "explicit respectfulness"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["8 representatives", "positive and negative compiler paths", "proof replay"]
+final_resolution = "The focused H suite exercises all four compiler directions on eight representatives with replayed proof/refutation artifacts."
+
+[[item]]
+id = "H-NEG-01"
+origin_phase = "H"
+historical_source = ["ADR-0019", "test/phase_h_finite_reasoning.jl"]
+priority = "P2"
+category = "C"
+description = "Explicit finite non-surjectivity negative case."
+current_reproducibility = "Identity surjectivity is covered; a negative surjectivity wrapper result was not found."
+soundness_impact = "No defect observed."
+architecture_impact = "Existing map wrapper only."
+api_impact = "None."
+test_gap = "Checked refutation and target-bound trace."
+fix_cost = "Medium."
+dependencies = ["Phase H exact map atoms", "finite presentation"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["non-surjective finite map", "checked refutation", "counterexample target"]
+final_resolution = "The focused H suite returns a kernel-checked refutation for an explicitly non-surjective two-point map and checks the target-bound counterexample."
+
+[[item]]
+id = "H-NEG-02"
+origin_phase = "H"
+historical_source = ["ADR-0019", "test/phase_h_finite_reasoning.jl"]
+priority = "P2"
+category = "C"
+description = "Three-variable relation non-transitivity counterexample."
+current_reproducibility = "No three-variable counterexample was found."
+soundness_impact = "No defect observed."
+architecture_impact = "Existing relation wrapper only."
+api_impact = "None."
+test_gap = "Exact R(a,b), R(b,c), not R(a,c) trace and proof."
+fix_cost = "Medium."
+dependencies = ["Phase H relation atoms", "finite presentation"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["three distinct representative roles", "checked refutation"]
+final_resolution = "The focused H suite returns a kernel-checked refutation for a three-representative non-transitive relation and checks the counterexample target."
+
+[[item]]
+id = "H-DOGFOOD-01"
+origin_phase = "H"
+historical_source = ["ADR-0019", "ADR-0018"]
+priority = "P2"
+category = "C"
+description = "Finite wrapper dogfood for an explicit quotient-descent criterion."
+current_reproducibility = "G theorem and H map/relation wrappers exist separately; combined wrapper coverage was not found."
+soundness_impact = "No defect observed."
+architecture_impact = "Must not construct quotient objects or maps."
+api_impact = "None proposed."
+test_gap = "Finite decision with exact descent obligations and replay."
+fix_cost = "Medium."
+dependencies = ["Phase G descent formula", "Phase H finite wrappers"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["finite criterion wrapper", "complete-but-undecided result with exact target", "no quotient construction"]
+final_resolution = "The finite quotient-descent wrapper completes with the exact target and neither proof nor refutation. This records finite-but-undecided behavior; it does not claim a descent theorem."
+
+[[item]]
+id = "H-WRAP-01"
+origin_phase = "H"
+historical_source = ["ADR-0019", "test/phase_h_finite_reasoning.jl"]
+priority = "P2"
+category = "C"
+description = "Finite bijectivity wrapper smoke and evidence binding."
+current_reproducibility = "The bijectivity formula exists; wrapper smoke coverage was not found."
+soundness_impact = "No defect observed."
+architecture_impact = "No new search rule."
+api_impact = "None."
+test_gap = "Exact checked wrapper result."
+fix_cost = "Low."
+dependencies = ["map injectivity wrapper", "map surjectivity wrapper"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["positive bijection", "wrong map evidence rejected"]
+final_resolution = "The focused H suite produces and replays a checked positive bijectivity result for the identity map with its exact target."
+
+[[item]]
+id = "H-WRAP-02"
+origin_phase = "H"
+historical_source = ["ADR-0019", "test/phase_h_finite_reasoning.jl"]
+priority = "P2"
+category = "C"
+description = "Finite relation reflexivity wrapper smoke coverage."
+current_reproducibility = "Reflexivity formula exists; direct wrapper coverage was not found."
+soundness_impact = "No defect observed."
+architecture_impact = "No new search rule."
+api_impact = "None."
+test_gap = "Positive and counterexample path under exact evidence."
+fix_cost = "Low."
+dependencies = ["Phase H relation atoms", "finite presentation"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["reflexive relation", "non-reflexive relation refutation"]
+final_resolution = "The focused H suite exercises the finite reflexivity wrapper, replays its checked proof, and verifies its exact target."
+
+[[item]]
+id = "H-TRACE-01"
+origin_phase = "H"
+historical_source = ["src/reasoning/finite_reasoning.jl", "test/phase_h_finite_reasoning.jl"]
+priority = "P2"
+category = "D"
+description = "Bind witness and counterexample trace extraction to the exact top-level target."
+current_reproducibility = "Reproducible by inspection: first matching event is selected from the shared recursive trace without matching event.formula to result.target."
+soundness_impact = "Diagnostic only; no proof authority impact."
+architecture_impact = "Trace output can identify a child formula for a parent query."
+api_impact = "finite_witness and finite_counterexample may return misleading paths."
+test_gap = "Parent compound query with nested witness/refutation events."
+fix_cost = "Low."
+dependencies = ["Phase H result.target and trace events"]
+proposed_disposition = "FIXED_IN_HARDENING"
+status = "FINALIZED"
+tests_required = ["nested witness does not escape target", "top-level existential still reports witness", "top-level universal refutation still reports counterexample"]
+final_resolution = "A parent/child trace reproducer confirmed the wrong-path bug. Witness and counterexample helpers now require exact target identity; the H suite and mutant regression pass."
+
+[[item]]
+id = "H-FORM-01"
+origin_phase = "H"
+historical_source = ["ADR-0008", "ADR-0019", "test/phase_h_finite_reasoning.jl"]
+priority = "P2"
+category = "F"
+description = "Derived checked membership is not automatically a structural formation premise."
+current_reproducibility = "An intentional sealed boundary, not a defect."
+soundness_impact = "Promoting proposition proof to formation would be unsafe."
+architecture_impact = "A future explicit transport design would be required."
+api_impact = "No automatic reuse path exists."
+test_gap = "Permanent cross-phase no-promotion regression remains useful."
+fix_cost = "New formation-transport design is outside test-only hardening."
+dependencies = ["Explicit v0.3 mathematical formation-transport design"]
+proposed_disposition = "DOCUMENTED_AND_DEFERRED_TO_V0.3"
+status = "FINALIZED"
+tests_required = ["proved membership does not automatically qualify map application", "runtime observation does not become proof"]
+final_resolution = "The constitutional suite keeps theorem membership out of FormationContext and verifies that runtime observations cannot form portable checked proofs. Capability remains deferred to v0.3."
+
+[[item]]
+id = "I-COVER-01"
+origin_phase = "I"
+historical_source = ["ADR-0020", "test/phase_i_structured_proof_ux.jl"]
+priority = "P2"
+category = "C"
+description = "Increase depth, nested branch/context reuse, and transactional-failure combinations."
+current_reproducibility = "Twelve context levels and isolated branch cases exist; requested combinations/depth remain untested."
+soundness_impact = "No defect observed; kernel remains final checker."
+architecture_impact = "No API redesign."
+api_impact = "None."
+test_gap = "Twenty-plus nesting and nested branch-local context regressions."
+fix_cost = "Medium."
+dependencies = ["Structured proof public API", "Phase C kernel"]
+proposed_disposition = "TEST_CLOSED"
+status = "FINALIZED"
+tests_required = ["20+ contexts", "nested Or/Exists branch scope", "failed operation leaves state unchanged"]
+final_resolution = "The focused I suite passes 24 nested implication contexts through depth 36, nested Or/Exists branch scoping, external H artifact reuse, and transactional failure snapshots."
+
+[[item]]
+id = "DOC-STATUS-01"
+origin_phase = "H/I"
+historical_source = ["adr/ADR-0019-certified-finite-reasoning-and-refutation.md", "adr/ADR-0020-structured-proof-ux-and-research-corpus.md", "bc46a49"]
+priority = "P2"
+category = "D"
+description = "ADR status metadata still says Phase H/I external audits are pending despite the supplied sealed baseline."
+current_reproducibility = "Confirmed by text search."
+soundness_impact = "None."
+architecture_impact = "Release documentation is stale."
+api_impact = "None."
+test_gap = "Documentation consistency check."
+fix_cost = "Low."
+dependencies = ["Supplied sealed phase status"]
+proposed_disposition = "FIXED_IN_HARDENING"
+status = "FINALIZED"
+tests_required = ["ADR status consistency search", "diff review"]
+final_resolution = "ADR-0019 and ADR-0020 now state that their phases were externally sealed before bc46a49; the documentation audit found no pending-seal wording."
+
+[[item]]
+id = "D-OPT-01"
+origin_phase = "D"
+historical_source = ["adr/ADR-0010-foundation-identities-and-theory-snapshots.md"]
+priority = "P2"
+category = "E"
+description = "Theory extension key scan is linear in ancestry length."
+current_reproducibility = "Explicitly documented."
+soundness_impact = "None; uniqueness is checked."
+architecture_impact = "Performance optimization only."
+api_impact = "None."
+test_gap = "None for correctness; benchmark/index design belongs later."
+fix_cost = "Broad theory-index design."
+dependencies = ["v0.4 global optimization"]
+proposed_disposition = "DOCUMENTED_AND_DEFERRED_TO_V0.4"
+status = "FINALIZED"
+tests_required = ["Preserve current key uniqueness regressions"]
+final_resolution = "The deferred-capability register records ancestry indexing as v0.4 optimization; correctness and uniqueness regressions remain."
+
+[[item]]
+id = "I-CLEAN-01"
+origin_phase = "I"
+historical_source = ["src/proof/structured.jl", "Phase I sealing history"]
+priority = "P3"
+category = "E"
+description = "Structured elaboration uses private kernel formation helpers directly."
+current_reproducibility = "Confirmed as an implementation coupling; no incorrect acceptance found."
+soundness_impact = "None found."
+architecture_impact = "Future private-helper refactor may clarify subsystem boundaries."
+api_impact = "Would require a stable internal boundary, not user API."
+test_gap = "No correctness test missing."
+fix_cost = "Broad refactor."
+dependencies = ["v0.4 engineering cleanup"]
+proposed_disposition = "DOCUMENTED_AND_DEFERRED_TO_V0.4"
+status = "FINALIZED"
+tests_required = ["Keep Phase I formation parity regressions"]
+final_resolution = "The deferred-capability register records this broad private-helper cleanup as v0.4 engineering work; Phase I parity regressions remain."
+
+[[item]]
+id = "I-REDUNDANT-01"
+origin_phase = "I"
+historical_source = ["hardening prompt seed"]
+priority = "P3"
+category = "C"
+description = "Small redundant test statements were suggested without a named assertion."
+current_reproducibility = "Not reproducible: audit found no specific duplicate to identify as debt."
+soundness_impact = "None."
+architecture_impact = "None."
+api_impact = "None."
+test_gap = "No substantiated gap."
+fix_cost = "Not applicable."
+dependencies = []
+proposed_disposition = "NOT_REPRODUCIBLE"
+status = "FINALIZED"
+tests_required = []
+final_resolution = "No implementation change."

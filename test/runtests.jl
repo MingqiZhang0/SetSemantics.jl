@@ -3,6 +3,20 @@ using Test
 
 const SS = SetSemantics
 
+struct _FormalEqualityTrap end
+Base.:(==)(::_FormalEqualityTrap, ::_FormalEqualityTrap) =
+    error("runtime equality must not decide contextual mathematical equality")
+Base.isequal(::_FormalEqualityTrap, ::_FormalEqualityTrap) =
+    error("runtime isequal must not decide contextual mathematical equality")
+
+struct _ForeignFormalTerm <: SS.FormalTerm
+    kind::FormalKind
+end
+struct _ForeignFormalFormula <: SS.FormalFormula end
+struct _ForeignFormalRelation <: SS.FormalTerm
+    kind::FormalKind
+end
+
 struct _TestEndpoint
     name::Symbol
 end
@@ -113,26 +127,35 @@ SS.membership(::Int, ::_ExplicitNotApplicableSet) =
     Judgment(NotApplicable; provenance="provider says this membership question does not apply")
 SS.membership(x, ::_ThrowingMembershipContext) = SS.membership(:internal, :no_provider)
 
-include("evidence_sets.jl")
-include("relations.jl")
-include("subsets.jl")
-include("maps.jl")
-include("derived_sets.jl")
-include("families.jl")
-include("quotients.jl")
-include("julia_semantics.jl")
-include("formal_ir.jl")
-include("formal_scoped.jl")
-include("proof_kernel.jl")
-include("phase_d_identity.jl")
-include("phase_d_research_declarations.jl")
-include("phase_d_complete.jl")
-include("phase_e_bridge.jl")
-include("phase_f_set_calculus.jl")
-include("phase_g_relation_map_calculus.jl")
-include("phase_h_finite_reasoning.jl")
-include("phase_i_structured_proof_ux.jl")
+const _FOUNDATION_TEST_FILES = (
+    "evidence_sets.jl", "relations.jl", "subsets.jl", "maps.jl",
+    "derived_sets.jl", "families.jl", "quotients.jl", "julia_semantics.jl")
+const _PHASE_TEST_FILES = Dict(
+    "A" => ("formal_ir.jl", "hardening/phase_a.jl"),
+    "B" => ("formal_scoped.jl", "hardening/phase_b.jl"),
+    "C" => ("proof_kernel.jl", "hardening/phase_c.jl"),
+    "D" => ("phase_d_identity.jl", "phase_d_research_declarations.jl",
+        "phase_d_complete.jl", "hardening/phase_d.jl"),
+    "E" => ("phase_e_bridge.jl", "hardening/phase_e.jl"),
+    "F" => ("phase_f_set_calculus.jl", "hardening/phase_f.jl"),
+    "G" => ("phase_g_relation_map_calculus.jl", "hardening/phase_g.jl"),
+    "H" => ("phase_h_finite_reasoning.jl", "hardening/phase_h.jl"),
+    "I" => ("phase_i_structured_proof_ux.jl", "hardening/phase_i.jl"))
+const _PHASE_ORDER = ("A", "B", "C", "D", "E", "F", "G", "H", "I")
 
+const _FOCUSED_PHASE = uppercase(get(ENV, "SETSEMANTICS_FOCUSED_PHASE", ""))
+if isempty(_FOCUSED_PHASE)
+    foreach(include, _FOUNDATION_TEST_FILES)
+    foreach(phase -> foreach(include, _PHASE_TEST_FILES[phase]), _PHASE_ORDER)
+elseif haskey(_PHASE_TEST_FILES, _FOCUSED_PHASE)
+    foreach(include, _PHASE_TEST_FILES[_FOCUSED_PHASE])
+else
+    error("SETSEMANTICS_FOCUSED_PHASE must be A through I or unset")
+end
+
+if isempty(_FOCUSED_PHASE)
+    include("hardening/property_fuzz.jl")
+    include("hardening/constitutional.jl")
 @testset "dispatch and inference checks" begin
     ambiguities = Test.detect_ambiguities(SetSemantics; recursive=true)
     @test isempty(ambiguities)
@@ -180,4 +203,5 @@ include("phase_i_structured_proof_ux.jl")
     quotient = QuotientSet(equivalence)
     @test (@inferred same_class(EquivalenceClass(quotient, 1),
         EquivalenceClass(quotient, 3))) isa Judgment
+end
 end

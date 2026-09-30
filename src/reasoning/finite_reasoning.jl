@@ -1245,12 +1245,16 @@ _finite_status(result::FiniteDecisionResult) =
     result.refutation !== nothing ? :refuted : :unknown
 
 function finite_witness(result::FiniteDecisionResult)
-    event = findfirst(event -> event.kind === :witness, result.trace.events)
+    event = findfirst(result.trace.events) do event
+        event.kind === :witness && _ir_equal(event.formula, result.target)
+    end
     return event === nothing ? nothing : result.trace.events[event].path
 end
 
 function finite_counterexample(result::FiniteDecisionResult)
-    event = findfirst(event -> event.kind === :counterexample, result.trace.events)
+    event = findfirst(result.trace.events) do event
+        event.kind === :counterexample && _ir_equal(event.formula, result.target)
+    end
     return event === nothing ? nothing : result.trace.events[event].path
 end
 

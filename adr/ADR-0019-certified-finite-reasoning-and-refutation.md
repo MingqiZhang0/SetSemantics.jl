@@ -2,8 +2,8 @@
 
 ## Status
 
-Proposed implementation for SetSemantics.jl v0.2 Phase H; pending external
-Phase H audit.
+Accepted for Phase H; externally sealed before the v0.2 hardening baseline
+`bc46a49`.
 
 ## Context
 
