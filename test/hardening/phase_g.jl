@@ -523,3 +523,5 @@ end
     @test is_portable(relation_holds_formula(restricted, restricted_x,
         restricted_y; context=restricted_context))
 end
+
+include("final_integration.jl")

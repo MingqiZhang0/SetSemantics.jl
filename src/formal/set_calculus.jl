@@ -640,6 +640,14 @@ function _surface_context_binders(context::FormationContext)
     return Tuple(reverse(identities))
 end
 
+function _lower_substitution_replacement(term::FormalTerm,
+        context::FormationContext)
+    _has_free_surface_variables(term) || return term
+    facts = _available_formation_facts(context, term)
+    binders = _surface_context_binders(FormationContext(facts))
+    return _canonicalize_term(term, binders)
+end
+
 function comprehension_set(body_builder::Function, ambient::FormalTerm;
         name::Symbol=:x, element_kind::FormalKind=ObjectKind,
         context::FormationContext=FormationContext())
@@ -706,15 +714,7 @@ function family_value(family::FormalSetFamily, index::FormalTerm;
     required = membership_formula(index, index_domain.formation_domain)
     _check_qualification(_available_formation_facts(context, index), required,
         "family index")
-    replacement = index
-    if index isa _SurfaceVariableTerm
-        facts = (context.facts..., formation_context(index).facts...)
-        binders = _surface_context_binders(FormationContext(facts))
-        position = findfirst(identity -> identity === index.identity, binders)
-        position === nothing && throw(ArgumentError(
-            "surface family index is not enclosed by its formation context"))
-        replacement = BoundVariableTerm(position - 1, family.index_kind)
-    end
+    replacement = _lower_substitution_replacement(index, context)
     return substitute_bound(family.body, replacement)
 end
 
@@ -756,17 +756,9 @@ function set_membership_formula(element::FormalTerm, set::FormalTerm;
         return isempty(formulas) ? BottomFormula() :
             foldl(OrFormula, formulas)
     elseif set isa ComprehensionSetTerm
-        replacement = element
-        if element isa _SurfaceVariableTerm
-            # The enclosing surface binder is canonicalized only after this
-            # body is returned. Substitute its current index so nested core
-            # quantifiers can be rebuilt without retaining surface nodes.
-            binders = _surface_context_binders(local_context)
-            position = findfirst(identity -> identity === element.identity,
-                binders)
-            position === nothing || (replacement = BoundVariableTerm(
-                position - 1, element.kind))
-        end
+        # Lower the whole replacement, including compound term children and
+        # their qualifications, before rebuilding canonical inner binders.
+        replacement = _lower_substitution_replacement(element, local_context)
         return substitute_bound(set.body, replacement)
     elseif set isa UnionSetTerm
         return OrFormula(set_membership_formula(element, set.left;

@@ -402,3 +402,60 @@ proposed_disposition = "NOT_REPRODUCIBLE"
 status = "FINALIZED"
 tests_required = []
 final_resolution = "No implementation change."
+
+[[item]]
+id = "EXT-BIND-01"
+origin_phase = "External audit"
+historical_source = ["docs/V0.2_Final_Integration_Audit.md"]
+priority = "P1"
+category = "B"
+description = "Compound replacements containing active surface variables failed under canonical binders."
+current_reproducibility = "Independently reproduced or inspected at f264590."
+soundness_impact = "No invalid proof acceptance observed."
+architecture_impact = "Existing v0.2 integration and qualification boundary."
+api_impact = "No public signature or export change."
+test_gap = "See external audit evidence and owner regressions."
+fix_cost = "Narrow responsible-abstraction repair."
+dependencies = ["Phase F/G", "qualification"]
+proposed_disposition = "FIXED_IN_EXTERNAL_AUDIT"
+status = "FINALIZED"
+tests_required = ["final integration regression", "complete qualification stack"]
+final_resolution = "Whole-term lowering before comprehension and family substitution; eight hand-specified assertions."
+
+[[item]]
+id = "EXT-MUT-01"
+origin_phase = "External audit"
+historical_source = ["docs/V0.2_Final_Integration_Audit.md"]
+priority = "P2"
+category = "B"
+description = "Mutation attribution accepted test setup errors and lacked pristine controls and source-path verification."
+current_reproducibility = "Independently reproduced or inspected at f264590."
+soundness_impact = "No invalid proof acceptance observed."
+architecture_impact = "Existing v0.2 integration and qualification boundary."
+api_impact = "No public signature or export change."
+test_gap = "See external audit evidence and owner regressions."
+fix_cost = "Narrow responsible-abstraction repair."
+dependencies = ["Phase F/G", "qualification"]
+proposed_disposition = "FIXED_IN_EXTERNAL_AUDIT"
+status = "FINALIZED"
+tests_required = ["final integration regression", "complete qualification stack"]
+final_resolution = "Pristine control, realpath(pathof) assertion, no compiled modules, assertion-only kills."
+
+[[item]]
+id = "EXT-DOC-01"
+origin_phase = "External audit"
+historical_source = ["docs/V0.2_Final_Integration_Audit.md"]
+priority = "P3"
+category = "B"
+description = "Historical qualification count rows and G mutation attribution were inaccurate."
+current_reproducibility = "Independently reproduced or inspected at f264590."
+soundness_impact = "No invalid proof acceptance observed."
+architecture_impact = "Existing v0.2 integration and qualification boundary."
+api_impact = "No public signature or export change."
+test_gap = "See external audit evidence and owner regressions."
+fix_cost = "Narrow responsible-abstraction repair."
+dependencies = ["Phase F/G", "qualification"]
+proposed_disposition = "FIXED_IN_EXTERNAL_AUDIT"
+status = "FINALIZED"
+tests_required = ["final integration regression", "complete qualification stack"]
+final_resolution = "Restore missing count cells and distinguish parameter substitution from compound lowering."

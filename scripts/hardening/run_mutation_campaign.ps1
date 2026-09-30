@@ -32,13 +32,30 @@ function Invoke-Mutant(
     [string]$expectedTestset) {
     $destination = Join-Path $tempRoot $name
     Copy-CampaignTree $destination
+    $loader = 'using SetSemantics; @assert realpath(pathof(SetSemantics)) == realpath(joinpath(pwd(), "src", "SetSemantics.jl")); println("SOURCE VERIFIED: ", pathof(SetSemantics)); include(ARGS[1])'
+    $loaderPath = Join-Path $destination 'audit_loader.jl'
+    [IO.File]::WriteAllText($loaderPath, $loader, [Text.UTF8Encoding]::new($false))
+    $controlErrorPreference = $ErrorActionPreference
+    Push-Location $destination
+    try {
+        $ErrorActionPreference = 'Continue'
+        $control = & julia --compiled-modules=no --project=. --startup-file=no $loaderPath $runner 2>&1
+        $controlExit = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $controlErrorPreference
+        Pop-Location
+    }
+    if ($controlExit -ne 0 -or ($control -join "`n").Contains('Error During Test')) {
+        throw "INVALID CONTROL: $name pristine owner failed`n$($control -join "`n")"
+    }
     Replace-First (Join-Path $destination $relativeSource) $oldText $newText
 
     Push-Location $destination
     $savedErrorPreference = $ErrorActionPreference
     try {
         $ErrorActionPreference = 'Continue'
-        $output = & julia --compiled-modules=no --project=. --startup-file=no $runner 2>&1
+        $output = & julia --compiled-modules=no --project=. --startup-file=no $loaderPath $runner 2>&1
         $exitCode = $LASTEXITCODE
     }
     finally {
@@ -50,12 +67,14 @@ function Invoke-Mutant(
     if ($exitCode -eq 0) {
         throw "SURVIVED: $name passed its isolated owning regression"
     }
-    if (-not $report.Contains('Test Summary:') -or
+    if (-not $report.Contains('SOURCE VERIFIED:') -or
+            -not $report.Contains('Test Summary:') -or
             -not $report.Contains($expectedTestset) -or
-            $report -notmatch '(?i)Test Failed|Fail\s+[1-9]|Error During Test') {
+            -not $report.Contains('Test Failed at') -or
+            $report.Contains('Error During Test')) {
         throw "INVALID MUTATION RESULT: $name did not fail in its isolated owning testset`n$report"
     }
-    Write-Output "KILLED: $name by isolated testset '$expectedTestset'"
+    Write-Output "KILLED: $name by isolated testset '$expectedTestset' (pristine control passed; disposable source verified; assertion failure)"
 }
 
 New-Item -ItemType Directory -Path $tempRoot | Out-Null
@@ -94,6 +113,10 @@ try {
         'return set.body' `
         'test/hardening/mutation/mut_g_substitution.jl' `
         'MUTATION KILLER G-SURFACE-SUBSTITUTION'
+    Invoke-Mutant 'G-compound-lowering' 'src/formal/set_calculus.jl' `
+        'return _canonicalize_term(term, binders)' 'return term' `
+        'test/hardening/final_integration.jl' `
+        'External audit compound substitution boundaries'
     Invoke-Mutant 'H-trace-target-binding' 'src/reasoning/finite_reasoning.jl' `
         'event.kind === :witness && _ir_equal(event.formula, result.target)' `
         'event.kind === :witness' `
