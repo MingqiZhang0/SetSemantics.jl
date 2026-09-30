@@ -5,6 +5,15 @@
     @test_throws ArgumentError empty_set(powerset)
     @test_throws ArgumentError formal_map("constitutional.bad-domain",
         powerset, _BRIDGE.X_sym, _BRIDGE.X_sym)
+    wrapped_semantic = product_set(powerset, _BRIDGE.X_sym)
+    @test !SetSemantics._is_core_formation_domain(wrapped_semantic)
+    @test_throws ArgumentError empty_set(wrapped_semantic)
+    @test_throws ArgumentError formal_map("constitutional.wrapped-domain",
+        wrapped_semantic, _BRIDGE.X_sym, _BRIDGE.X_sym)
+    core_product = product_set(_BRIDGE.X_sym, _BRIDGE.Y_sym)
+    @test SetSemantics._is_core_formation_domain(core_product)
+    @test formal_map("constitutional.core-product", core_product,
+        core_product, core_product) isa FormalMapSymbol
 
     # Runtime observations carry judgments, but they are not proofs or portable.
     observation = observe(_bridge_good_interpretation(), _BRIDGE.p)

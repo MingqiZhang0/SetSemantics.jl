@@ -132,6 +132,7 @@ ordering and ownership, branch scopes, eigenvariable freshness, `have!`
 context lifting and reuse across both branches, 12 nested context-introducing
 levels, kernel rejection, theorem identity, corpus dependencies, portable
 bundle replay, and fresh-process replay of the Phase F set theorem. The final
-implementation is subject to the Phase A–H
-regression matrix, package workflow, ambiguity and inference checks, trust
-boundary diff review, and external Phase I audit.
+implementation passed the Phase A–H regression matrix, package workflow,
+ambiguity and inference checks, and trust-boundary diff review before external
+sealing. Phase I was externally sealed before the v0.2 hardening baseline
+`bc46a49`.

@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$tempRoot = Join-Path ([IO.Path]::GetTempPath()) `
-    ("setsemantics-mutants-" + [Guid]::NewGuid().ToString('N'))
 $tempPrefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
+$tempRoot = Join-Path $tempPrefix `
+    ("setsemantics-mutants-" + [Guid]::NewGuid().ToString('N'))
 
 function Copy-CampaignTree([string]$destination) {
     New-Item -ItemType Directory -Path $destination | Out-Null
@@ -28,7 +28,7 @@ function Invoke-Mutant(
     [string]$relativeSource,
     [string]$oldText,
     [string]$newText,
-    [string]$phase,
+    [string]$runner,
     [string]$expectedTestset) {
     $destination = Join-Path $tempRoot $name
     Copy-CampaignTree $destination
@@ -37,11 +37,8 @@ function Invoke-Mutant(
     Push-Location $destination
     $savedErrorPreference = $ErrorActionPreference
     try {
-        # A failing suite is the expected mutant-kill signal, so capture native
-        # Julia stderr without treating the nonzero process exit as a script error.
         $ErrorActionPreference = 'Continue'
-        $output = & julia --project=. --startup-file=no `
-            test/hardening/phase_runner.jl $phase 2>&1
+        $output = & julia --compiled-modules=no --project=. --startup-file=no $runner 2>&1
         $exitCode = $LASTEXITCODE
     }
     finally {
@@ -51,38 +48,57 @@ function Invoke-Mutant(
 
     $report = $output -join "`n"
     if ($exitCode -eq 0) {
-        throw "SURVIVED: $name produced a passing Phase $phase suite"
+        throw "SURVIVED: $name passed its isolated owning regression"
     }
-    if (-not $report.Contains($expectedTestset) -or
-            $report -notmatch '(?i)Test Failed|Fail|Test Error|Error During Test') {
-        throw "INVALID MUTATION RESULT: $name failed outside its expected regression testset`n$report"
+    if (-not $report.Contains('Test Summary:') -or
+            -not $report.Contains($expectedTestset) -or
+            $report -notmatch '(?i)Test Failed|Fail\s+[1-9]|Error During Test') {
+        throw "INVALID MUTATION RESULT: $name did not fail in its isolated owning testset`n$report"
     }
-    Write-Output "KILLED: $name by Phase $phase regression"
+    Write-Output "KILLED: $name by isolated testset '$expectedTestset'"
 }
 
 New-Item -ItemType Directory -Path $tempRoot | Out-Null
 try {
     Invoke-Mutant 'A-binder-kind' 'src/formal/binders.jl' `
-        '_check_bound_kinds(body, (binder_kind,))' 'nothing' 'A' `
-        'Phase A hardening: IR identity, kinds, and nesting'
+        '_check_bound_kinds(body, (binder_kind,))' 'nothing' `
+        'test/hardening/mutation/mut_a_binder_kind.jl' `
+        'MUTATION KILLER A-BINDER-KIND'
     Invoke-Mutant 'B-formation-qualification' 'src/formal/scoped.jl' `
-        '(_has_formation_fact(facts, fact) || structurally_qualified) || throw(ArgumentError(' `
-        'true || throw(ArgumentError(' 'B' `
-        'formal map application requires actual-domain qualification'
+        '_has_formation_fact(facts, required) || throw(ArgumentError(' `
+        'true || throw(ArgumentError(' `
+        'test/hardening/mutation/mut_b_formation.jl' `
+        'MUTATION KILLER B-FORMATION-QUALIFICATION'
     Invoke-Mutant 'C-exact-kernel-target' 'src/proof/kernel.jl' `
         '_kernel_same_formula(conclusion, goal, 0, budget) || throw(_KernelReject())' `
-        'nothing' 'C' 'closed-world natural-deduction proof kernel'
+        'nothing' `
+        'test/hardening/mutation/mut_c_kernel_target.jl' `
+        'MUTATION KILLER C-KERNEL-TARGET'
     Invoke-Mutant 'D-unknown-portable-tag' 'src/portable/codec.jl' `
         'throw(PortableArtifactParseError("unknown formal IR tag"))' `
-        'return BottomFormula()' 'D' 'Phase D hardening: exact identity, proof basis, and replay'
+        'return BottomFormula()' `
+        'test/hardening/mutation/mut_d_codec_tag.jl' `
+        'MUTATION KILLER D-UNKNOWN-CODEC-TAG'
+    Invoke-Mutant 'F-product-recursion' 'src/formal/set_calculus.jl' `
+        'return _is_core_formation_domain(term.left_set) &&`n            _is_core_formation_domain(term.right_set)' `
+        'return formal_kind(term.left_set) === SetKind &&`n            formal_kind(term.right_set) === SetKind' `
+        'test/hardening/mutation/mut_f_product_formation.jl' `
+        'MUTATION KILLER F-PRODUCT-FORMATION'
+    Invoke-Mutant 'F-set-map-result-domain' 'src/formal/set_calculus.jl' `
+        'return term isa Union{BoundVariableTerm,ParameterTerm,DeclaredConstantTerm,`n        RuntimeConstantTerm,_SurfaceVariableTerm}' `
+        'return term isa Union{BoundVariableTerm,ParameterTerm,DeclaredConstantTerm,`n        RuntimeConstantTerm,_SurfaceVariableTerm} || term isa MapApplicationTerm' `
+        'test/hardening/mutation/mut_f_map_result_domain.jl' `
+        'MUTATION KILLER F-SETKIND-MAP-RESULT'
     Invoke-Mutant 'G-surface-substitution' 'src/formal/set_calculus.jl' `
         'return substitute_bound(set.body, replacement)' `
-        '        return substitute_bound(set.body, element)' 'G' `
-        'Phase G deterministic signature, calculus, and theorem-target hardening'
+        'return set.body' `
+        'test/hardening/mutation/mut_g_substitution.jl' `
+        'MUTATION KILLER G-SURFACE-SUBSTITUTION'
     Invoke-Mutant 'H-trace-target-binding' 'src/reasoning/finite_reasoning.jl' `
         'event.kind === :witness && _ir_equal(event.formula, result.target)' `
-        'event.kind === :witness' 'H' `
-        'Phase H trace extraction is bound to the top-level target'
+        'event.kind === :witness' `
+        'test/hardening/mutation/mut_h_trace_target.jl' `
+        'MUTATION KILLER H-TRACE-TARGET'
 }
 finally {
     $resolvedTempRoot = [IO.Path]::GetFullPath($tempRoot)

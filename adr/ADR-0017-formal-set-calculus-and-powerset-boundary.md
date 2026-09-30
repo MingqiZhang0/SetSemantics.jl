@@ -2,7 +2,8 @@
 
 ## Status
 
-Proposed for external Phase F audit.
+Accepted for Phase F; externally sealed before the v0.2 hardening baseline
+`bc46a49`.
 
 ## Decision
 
@@ -29,6 +30,13 @@ formation or setoid context: for example, `union_set(X, A, B)` is a subset of
 `X`, and its elements are still formed and compared in `X`. Phase F rejects
 semantic set expressions as new bounded-constructor ambients. Nested set
 expressions remain valid operands when they share a core ambient.
+
+Core formation domains are SetKind atomic contexts or recursively formed
+products. `ProductSetTerm(A, B)` is a core formation domain exactly when both
+`A` and `B` are core formation domains; a semantic Phase F subset cannot gain
+formation authority by appearing in either factor or at any nested product
+depth. `PowerSetTerm` and bounded semantic sets remain terms and predicates,
+not formation domains.
 
 Core `forall_in` and `exists_in` retain atomic membership semantics.
 `forall_in_set` and `exists_in_set` use a core domain directly for primitive

@@ -129,9 +129,8 @@ existing kernel remain the authority for every mathematical conclusion.
 
 ## Verification
 
-The implementation is expected to pass a focused Phase H corpus, the full
-direct test runner, Phase D–G regressions, ambiguity checks, package
-instantiation/precompilation/tests, and fresh-process portable bundle replay.
-Final reports must distinguish executed checks from unimplemented or deferred
-cases. Phase H is not sealed by this ADR; external audit determines whether it
-is ready to proceed.
+The Phase H implementation passed its focused corpus, the full direct runner,
+Phase D–G regressions, ambiguity checks, package workflow, and fresh-process
+portable replay before external sealing. Reports distinguish executed checks
+from deferred cases. Phase H was externally sealed before the v0.2 hardening
+baseline `bc46a49`.

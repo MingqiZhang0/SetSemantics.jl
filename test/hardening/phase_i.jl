@@ -139,3 +139,191 @@
     @test branch_result.artifact.checking_theory_digest == theory_digest(corpus.theory)
     @test PSI._structured_same(branch_result.target, branch_target)
 end
+
+@testset "Phase I composed quantifier, application, and branch workflows" begin
+    set_theory, set_declaration = _phase_i_assumed_set(TheorySnapshot(),
+        "hardening.I.composed-domain")
+    X = formal_symbol(set_declaration)
+    point_theory, point_declaration = declare_object(set_theory,
+        "hardening.I.composed-point", "a")
+    a = formal_symbol(point_declaration)
+    member = membership_formula(a, X)
+    point_theory, member_axiom = declare_axiom(point_theory,
+        "hardening.I.composed-member", "a belongs to X", member)
+
+    all_members = forall_in(X) do x
+        membership_formula(x, X)
+    end
+    universal = begin_structured_proof(point_theory, all_members)
+    fix!(universal, :x)
+    @test only(current_goal(universal).eigenvariables).first === :x
+    @test current_goal(universal).hypotheses[1].first === :x
+    @test current_goal(universal).hypotheses[1].second == membership_formula(
+        only(current_goal(universal).eigenvariables).second, X)
+    exact!(universal, :x)
+    universal_result = _phase_i_checked(universal)
+    @test universal_result.target == all_members
+    @test universal_result.artifact.certificate.nodes[end] isa ForAllIntroNode
+    @test theory_digest(universal_result.artifact.checking_theory) ==
+        theory_digest(point_theory)
+
+    some_member = exists_in(X) do x
+        membership_formula(x, X)
+    end
+    quantified = begin_structured_proof(point_theory, some_member;
+        premises=[:all_members => universal_result.artifact,
+            :a_member => member_axiom])
+    specialize!(quantified, :specialized, :all_members, a)
+    @test current_goal(quantified).target == some_member
+    @test :specialized in Tuple(first(pair) for pair in
+        current_goal(quantified).hypotheses)
+    exists_intro!(quantified, a)
+    @test current_goal(quantified).target == member
+    exact!(quantified, :specialized)
+    quantified_result = _phase_i_checked(quantified)
+    @test quantified_result.target == some_member
+    @test quantified_result.artifact.checking_theory_digest ==
+        theory_digest(point_theory)
+
+    invalid_witness = begin_structured_proof(point_theory, some_member;
+        premises=[:all_members => universal_result.artifact,
+            :a_member => member_axiom])
+    specialize!(invalid_witness, :specialized, :all_members, a)
+    invalid_snapshot = (current_goal(invalid_witness).id,
+        invalid_witness.step_count, length(open_goals(invalid_witness)),
+        render_goal(invalid_witness), render_context(invalid_witness))
+    _phase_i_error(() -> exists_intro!(invalid_witness,
+        ParameterTerm("hardening.I.unqualified-witness", ObjectKind)),
+        :invalid_witness)
+    @test (current_goal(invalid_witness).id, invalid_witness.step_count,
+        length(open_goals(invalid_witness)), render_goal(invalid_witness),
+        render_context(invalid_witness)) == invalid_snapshot
+    exists_intro!(invalid_witness, a)
+    exact!(invalid_witness, :specialized)
+    @test _phase_i_checked(invalid_witness).target == some_member
+
+    invalid_specialization = begin_structured_proof(point_theory, member;
+        premises=[:all_members => universal_result.artifact,
+            :a_member => member_axiom])
+    invalid_specialization_snapshot = (current_goal(invalid_specialization).id,
+        invalid_specialization.step_count, length(open_goals(invalid_specialization)),
+        render_goal(invalid_specialization), render_context(invalid_specialization))
+    _phase_i_error(() -> specialize!(invalid_specialization, :all_members,
+        ParameterTerm("hardening.I.unqualified-specialization", ObjectKind)),
+        :invalid_specialization)
+    @test (current_goal(invalid_specialization).id,
+        invalid_specialization.step_count, length(open_goals(invalid_specialization)),
+        render_goal(invalid_specialization), render_context(invalid_specialization)) ==
+            invalid_specialization_snapshot
+    specialize!(invalid_specialization, :all_members, a)
+    @test _phase_i_checked(invalid_specialization).target == member
+end
+
+@testset "Phase I failed application recovery and nested Or/Exists elimination" begin
+    P = BottomFormula()
+    Q = implies_formula(P, P)
+    theory, p_axiom = declare_axiom(TheorySnapshot(),
+        "hardening.I.apply-P", "P", P)
+    theory, q_axiom = declare_axiom(theory,
+        "hardening.I.apply-Q", "Q", Q)
+    theory, implication_axiom = declare_axiom(theory,
+        "hardening.I.apply-P-implies-Q", "P implies Q", implies_formula(P, Q))
+
+    recovered = begin_structured_proof(theory, Q;
+        premises=[:implication => implication_axiom, :wrong => q_axiom,
+            :p => p_axiom])
+    recovered_snapshot = (current_goal(recovered).id, recovered.step_count,
+        length(open_goals(recovered)), render_goal(recovered),
+        render_context(recovered))
+    _phase_i_error(() -> apply!(recovered, :implication, :wrong),
+        :goal_target_mismatch)
+    @test (current_goal(recovered).id, recovered.step_count,
+        length(open_goals(recovered)), render_goal(recovered),
+        render_context(recovered)) == recovered_snapshot
+    apply!(recovered, :implication, :p)
+    recovered_result = _phase_i_checked(recovered)
+    @test recovered_result.target == Q
+    @test recovered_result.artifact.checking_theory_digest == theory_digest(theory)
+
+    derived = begin_structured_proof(theory, Q;
+        premises=[:implication => implication_axiom, :p => p_axiom])
+    apply!(derived, :derived_q, :implication, :p)
+    @test :derived_q in Tuple(first(pair) for pair in
+        current_goal(derived).hypotheses)
+    exact!(derived, :derived_q)
+    @test _phase_i_checked(derived).target == Q
+
+    set_theory, set_declaration = _phase_i_assumed_set(TheorySnapshot(),
+        "hardening.I.or-exists-domain")
+    X = formal_symbol(set_declaration)
+    existential_bottom = exists_in(X) do _
+        BottomFormula()
+    end
+    left_exists_target = implies_formula(or_formula(existential_bottom, P), P)
+    left_exists = begin_structured_proof(set_theory, left_exists_target)
+    intro!(left_exists, :split)
+    cases!(left_exists, :split; left_name=:exists_case, right_name=:right_case)
+    @test length(open_goals(left_exists)) == 2
+    exists_cases!(left_exists, :exists_case; eigen_name=:witness,
+        membership_name=:witness_member, body_name=:witness_body)
+    have!(left_exists, :left_local, BottomFormula())
+    exact!(left_exists, :witness_body)
+    exact!(left_exists, :left_local)
+    @test length(open_goals(left_exists)) == 1
+    leakage_snapshot = (current_goal(left_exists).id, left_exists.step_count,
+        length(open_goals(left_exists)), render_goal(left_exists),
+        render_context(left_exists))
+    _phase_i_error(() -> exact!(left_exists, :left_local), :unknown_hypothesis)
+    @test (current_goal(left_exists).id, left_exists.step_count,
+        length(open_goals(left_exists)), render_goal(left_exists),
+        render_context(left_exists)) == leakage_snapshot
+    exact!(left_exists, :right_case)
+    @test _phase_i_checked(left_exists).target == left_exists_target
+
+    right_exists_target = implies_formula(or_formula(P, existential_bottom), P)
+    right_exists = begin_structured_proof(set_theory, right_exists_target)
+    intro!(right_exists, :split)
+    cases!(right_exists, :split; left_name=:left_case,
+        right_name=:exists_case)
+    exact!(right_exists, :left_case)
+    @test length(open_goals(right_exists)) == 1
+    exists_cases!(right_exists, :exists_case; eigen_name=:witness,
+        membership_name=:witness_member, body_name=:witness_body)
+    @test current_goal(right_exists).path[end] === :exists_case
+    exact!(right_exists, :witness_body)
+    @test isempty(open_goals(right_exists))
+    right_exists_result = _phase_i_checked(right_exists)
+    @test right_exists_result.target == right_exists_target
+    @test right_exists_result.artifact.checking_theory_digest ==
+        theory_digest(set_theory)
+
+    closed_session = begin_structured_proof(theory, implies_formula(P, P))
+    intro!(closed_session, :h)
+    exact!(closed_session, :h)
+    @test isempty(open_goals(closed_session))
+    finish_structured_proof(closed_session)
+    closed_steps = closed_session.step_count
+    _phase_i_error(() -> intro!(closed_session, :late), :closed_session)
+    @test closed_session.step_count == closed_steps
+end
+
+@testset "Phase I checked theorem reuse under nested assumptions" begin
+    corpus = PhaseIResearchCorpus.build_corpus()
+    external = corpus.finite.decision.proof
+    inner = external.target
+    target = implies_formula(BottomFormula(), implies_formula(inner, inner))
+    session = begin_structured_proof(corpus.theory, target;
+        premises=[:external => external])
+    intro!(session, :irrelevant_outer)
+    intro!(session, :nested_copy)
+    @test current_goal(session).target == inner
+    @test :nested_copy in Tuple(first(pair) for pair in
+        current_goal(session).hypotheses)
+    exact!(session, :external)
+    result = _phase_i_checked(session)
+    @test result.target == target
+    @test result.artifact.checking_theory_digest == theory_digest(corpus.theory)
+    @test !isempty(result.artifact.premises)
+    @test all(premise -> premise isa TopLevelAxiomPremise,
+        result.artifact.premises)
+end

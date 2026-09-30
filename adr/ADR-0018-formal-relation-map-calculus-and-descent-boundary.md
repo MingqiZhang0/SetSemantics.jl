@@ -2,7 +2,8 @@
 
 ## Status
 
-Proposed for external Phase G audit.
+Accepted for Phase G; externally sealed before the v0.2 hardening baseline
+`bc46a49`.
 
 ## Decision
 
@@ -46,6 +47,10 @@ construct an inverse map.
 Atomic formal map sources, actual domains, targets, and relation endpoints are
 restricted to Phase F core formation domains. Phase F semantic subsets remain
 semantic sets and cannot be used as raw atomic map or relation contexts.
+Product formation is recursive: both factors must be core domains, so a
+semantic subset cannot be hidden in a product. A SetKind `MapApplicationTerm`
+remains a valid term qualified in its declared target, but its result kind does
+not make it a core formation domain or authorize product-factor use.
 `map_action_equivalence_formula` is a separate derived proposition: it requires
 the same actual domain, target, and kinds, and states pointwise agreement while
 allowing different ambient sources. It does not change either map's structural

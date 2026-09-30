@@ -62,6 +62,14 @@ formation and equality context; they are semantic subsets, not independent
 setoid contexts. A family indexed by a semantic subset `S ⊆ I` is formed over
 `I` and guarded semantically by membership in `S`.
 
+Core formation domains are SetKind atomic contexts and recursively formed
+products: both factors of a product must themselves be core domains. A
+semantic Phase-F set cannot become a formation domain by appearing inside a
+product, including at a nested depth. A SetKind map application remains a
+well-formed term qualified in its declared target, but does not automatically
+become a formation domain or a valid product factor. Ordinary ObjectKind map
+applications keep their target-membership qualification.
+
 ## Phase G formal maps and relations
 
 When `X`, `D`, `Y`, and `Z` are formal set terms and `f` and `g` are

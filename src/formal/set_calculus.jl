@@ -286,13 +286,29 @@ portability(term::_PhaseFSetTerm) = _combine_portability(_phase_f_children(term)
 
 _is_phase_f_semantic_set(term::FormalTerm) = term isa _PhaseFSetTerm
 
-_is_core_formation_domain(term::FormalTerm) =
-    formal_kind(term) === SetKind && !_is_phase_f_semantic_set(term)
+function _is_core_formation_domain(term::FormalTerm)
+    formal_kind(term) === SetKind || return false
+    if term isa ProductSetTerm
+        return _is_core_formation_domain(term.left_set) &&
+            _is_core_formation_domain(term.right_set)
+    end
+    # Formation authority belongs to the core atomic domains. A product gets
+    # that authority only by recursively inheriting it from both factors.
+    # Semantic Phase-F sets and SetKind map results remain terms, not domains.
+    return term isa Union{BoundVariableTerm,ParameterTerm,DeclaredConstantTerm,
+        RuntimeConstantTerm,_SurfaceVariableTerm}
+end
 
 function _require_formation_domain(term::FormalTerm)
     _require_kind(term, SetKind, "formation domain")
     _is_phase_f_semantic_set(term) && throw(ArgumentError(
         "a Phase-F semantic set cannot be used as a formation domain; use its core ambient"))
+    term isa MapApplicationTerm && throw(ArgumentError(
+        "a SetKind map application is a term, not a core formation domain"))
+    term isa ProductSetTerm && !_is_core_formation_domain(term) && throw(ArgumentError(
+        "every product factor must recursively be a core formation domain"))
+    _is_core_formation_domain(term) || throw(ArgumentError(
+        "term is not a core formation domain"))
     return term
 end
 

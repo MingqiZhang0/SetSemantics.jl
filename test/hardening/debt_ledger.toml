@@ -24,20 +24,20 @@ final_resolution = "Fixed in src/formal/set_calculus.jl; Phase G and constitutio
 id = "FG-FORM-01"
 origin_phase = "F/G"
 historical_source = ["ADR-0008", "ADR-0017", "ADR-0018", "test/formal_scoped.jl"]
-priority = "P2"
-category = "C"
-description = "Verify recursive formation closure through nested products and set-valued map results."
-current_reproducibility = "No defect found in the sealed suite; coverage gap remains."
-soundness_impact = "None observed; kernel remains the final authority."
-architecture_impact = "No architecture change proposed."
+priority = "P1"
+category = "B"
+description = "Resolve recursive product formation and the structural status of SetKind map-application results."
+current_reproducibility = "The classifier accepted a ProductSetTerm with Phase-F semantic factors and accepted SetKind MapApplicationTerm results by kind alone."
+soundness_impact = "No theorem-soundness defect was confirmed; the shallow classifier could bypass the sealed semantic-subset/formation-domain boundary."
+architecture_impact = "Core formation is recursive for products; SetKind map results remain terms but are not core domains without an explicit set-family node."
 api_impact = "None."
-test_gap = "Nested product/map-result positive and semantic-subset negative cases."
-fix_cost = "Low."
+test_gap = "Recursive product matrix, dynamic map-result policy, public formation consumers, and ordinary map-result target qualification."
+fix_cost = "Low; classifier correction in set_calculus.jl and focused adversarial regressions."
 dependencies = ["Phase A IR", "Phase B formation", "Phase G signatures"]
-proposed_disposition = "TEST_CLOSED"
+proposed_disposition = "FIXED_IN_HARDENING"
 status = "FINALIZED"
-tests_required = ["nested core formation accepted", "semantic subset rejected as formation domain", "set-valued map result traversed recursively"]
-final_resolution = "Focused B, F, and G tests preserve recursive formation closure and reject semantic subsets as core formation domains."
+tests_required = ["core × core is core", "semantic × core and core × semantic reject", "nested products cannot hide semantic factors", "SetKind map result is a valid term but not a domain", "ObjectKind map result remains target-qualified", "public domain consumers reject invalid products"]
+final_resolution = "Fixed in src/formal/set_calculus.jl. Products inherit core formation status only when both factors recursively qualify; bounded Phase-F sets and SetKind map applications cannot acquire domain authority by wrapping. Public formal-map consumers and ObjectKind target qualification are covered in focused F/G and constitutional tests."
 
 [[item]]
 id = "G-THM-01"
@@ -53,10 +53,10 @@ api_impact = "None proposed."
 test_gap = "Checked theorem and exact intermediate-signature rejection."
 fix_cost = "Medium."
 dependencies = ["Phase G relation composition", "setoid evidence"]
-proposed_disposition = "TEST_CLOSED"
+proposed_disposition = "PROVED_KERNELCHECKED_IN_HARDENING"
 status = "FINALIZED"
-tests_required = ["portable relation associativity target", "wrong intermediate domain rejects"]
-final_resolution = "Phase G constructs the exact portable relation-associativity target and rejects wrong intermediate signatures; it does not claim a proof-library theorem."
+tests_required = ["portable relation associativity target", "wrong intermediate domain rejects", "structured existential-witness reassociation proof"]
+final_resolution = "The exact relation_extensional_equivalence_formula target is proved through structured existential/conjunction steps and accepted by the existing kernel. The regression also retains exact intermediate-signature rejection."
 
 [[item]]
 id = "G-THM-02"
@@ -72,10 +72,10 @@ api_impact = "None proposed."
 test_gap = "Exact bounded formula and checked theorem."
 fix_cost = "Medium."
 dependencies = ["Phase F union", "Phase G preimage"]
-proposed_disposition = "TEST_CLOSED"
+proposed_disposition = "PROVED_KERNELCHECKED_IN_HARDENING"
 status = "FINALIZED"
-tests_required = ["portable preimage-union target", "nested comprehension substitution", "wrong map signature rejection"]
-final_resolution = "Phase G constructs the exact portable target; its nested comprehension case exposed and now guards G-COMP-01. No proof derivation is claimed."
+tests_required = ["portable preimage-union target", "nested comprehension substitution", "wrong map signature rejection", "structured proof of exact helper target"]
+final_resolution = "The exact set_extensional_equivalence_formula target is proved with the structured UX and checked by the existing kernel. Its nested comprehension case also guards G-COMP-01."
 
 [[item]]
 id = "G-THM-03"
@@ -91,10 +91,10 @@ api_impact = "None proposed."
 test_gap = "Exact bounded formula and checked theorem."
 fix_cost = "Medium."
 dependencies = ["Phase F union", "Phase G image"]
-proposed_disposition = "TEST_CLOSED"
+proposed_disposition = "PROVED_KERNELCHECKED_IN_HARDENING"
 status = "FINALIZED"
-tests_required = ["portable image-union target", "mismatched ambient rejection"]
-final_resolution = "Phase G constructs the exact portable image-union target and preserves the bounded ambient. No proof derivation is claimed."
+tests_required = ["portable image-union target", "mismatched ambient rejection", "structured existential/disjunction proof"]
+final_resolution = "The exact set_extensional_equivalence_formula target is proved through the existing existential, conjunction, and disjunction UX and accepted by the existing kernel."
 
 [[item]]
 id = "G-THM-04"
@@ -110,10 +110,11 @@ api_impact = "None proposed."
 test_gap = "Checked implication from exact surjectivity hypotheses."
 fix_cost = "Medium."
 dependencies = ["Phase G map signatures", "surjectivity formula"]
-proposed_disposition = "TEST_CLOSED"
+proposed_disposition = "STATEMENT_COVERAGE_TEST_CLOSED"
+proof_disposition = "PROOF_LIBRARY_DEFERRED"
 status = "FINALIZED"
 tests_required = ["portable implication from exact surjectivity targets", "wrong target/domain rejects"]
-final_resolution = "Phase G constructs the exact portable implication and keeps composition signature checks. No proof derivation is claimed."
+final_resolution = "Statement construction is covered and portable. A kernel proof is deferred because the existing target needs explicit map respectfulness and target-set equality transitivity premises; no theorem proof is claimed."
 
 [[item]]
 id = "G-THM-05"
@@ -129,10 +130,11 @@ api_impact = "None proposed."
 test_gap = "Kernel-checked theorem with explicit signature/setoid assumptions."
 fix_cost = "Medium."
 dependencies = ["Phase G graph", "Phase D admission", "setoid evidence"]
-proposed_disposition = "TEST_CLOSED"
+proposed_disposition = "STATEMENT_COVERAGE_TEST_CLOSED"
+proof_disposition = "PROOF_LIBRARY_DEFERRED"
 status = "FINALIZED"
 tests_required = ["portable graph right-uniqueness target", "exact graph endpoints"]
-final_resolution = "Phase G checks the exact portable graph-property formula and endpoints. No theorem proof or provenance is claimed."
+final_resolution = "Statement construction and exact endpoints are covered. A kernel proof is deferred because contextual equality symmetry/transitivity must be supplied explicitly; no theorem proof is claimed."
 
 [[item]]
 id = "G-THM-06"
@@ -148,10 +150,11 @@ api_impact = "None proposed."
 test_gap = "Kernel-checked total map theorem and partial-domain boundary."
 fix_cost = "Medium."
 dependencies = ["Phase G graph", "map totality", "Phase D admission"]
-proposed_disposition = "TEST_CLOSED"
+proposed_disposition = "STATEMENT_COVERAGE_TEST_CLOSED"
+proof_disposition = "PROOF_LIBRARY_DEFERRED"
 status = "FINALIZED"
 tests_required = ["portable graph left-totality target", "partial map actual-domain boundary"]
-final_resolution = "Phase G checks the exact portable graph-property formula and partial-map domain boundary. No theorem proof is claimed."
+final_resolution = "Statement construction and the partial-map actual-domain boundary are covered. A kernel proof is deferred pending a constructive map-result equality path; no theorem proof is claimed."
 
 [[item]]
 id = "H-STRESS-01"
