@@ -31,10 +31,18 @@ function injection_fixture()
         f, g, hypothesis, conclusion, target=ImpliesFormula(hypothesis, conclusion))
 end
 
+function assumed_relation(theory, key, carrier)
+    candidate = relation_candidate(theory, key, key, carrier, carrier)
+    evidence = Tuple(assume_obligation(theory, candidate, label)
+        for (label, _) in required_obligations(theory, candidate))
+    admit_mathematical(theory, candidate, evidence)
+end
+
 function relation_fixture()
-    I = DeclaredConstantTerm("PC002.I", SetKind)
-    R = formal_relation("PC002.R", I, I)
-    S = formal_relation("PC002.S", I, I)
+    theory, carrier = assumed_set(TheorySnapshot(), "PC002.I")
+    theory, rd = assumed_relation(theory, "PC002.R", carrier)
+    theory, sd = assumed_relation(theory, "PC002.S", carrier)
+    I, R, S = formal_symbol(carrier), formal_symbol(rd), formal_symbol(sd)
     inclusion = forall_in(I) do a, ac
         forall_in(I; context=ac) do b, bc
             implies_formula(relation_holds_formula(R, a, b; context=bc),
@@ -56,12 +64,12 @@ function relation_fixture()
     end
     assumptions = AndFormula(inclusion,
         AndFormula(relation_reflexive_formula(R), relation_transitive_formula(S)))
-    (; I, R, S, inclusion, conclusion=target,
+    (; theory, carrier, rd, sd, I, R, S, inclusion, hypothesis=assumptions, conclusion=target,
         target=ImpliesFormula(assumptions, target))
 end
 
 "Fresh child process rechecks the portable theorem and exact target digest."
-function verify_replay(theory, theorem)
+function verify_replay(theory, theorem; expected_axiom=nothing)
     bytes = encode_bundle(TheoryBundle(theory))
     restored = replay_bundle(bytes)
     @test encode_bundle(restored) == bytes
@@ -74,8 +82,14 @@ function verify_replay(theory, theorem)
             "t=lookup(r.theory,ARGS[2]); @assert verification_class(t)===KernelChecked; " *
             "@assert string(semantic_digest(statement(t)))==ARGS[3]; " *
             "@assert string(theory_digest(r.theory))==ARGS[4]; " *
-            "@assert encode_bundle(r)==b"
-        cmd = `$(Base.julia_cmd()) --startup-file=no --compiled-modules=no --project=$(dirname(dirname(@__DIR__))) -e $script $path $(semantic_id(theorem)) $(string(semantic_digest(statement(theorem)))) $(string(theory_digest(theory)))`
+            "@assert encode_bundle(r)==b; " *
+            "if ARGS[5]!=\"-\"; a=lookup(r.theory,ARGS[5]); " *
+            "@assert verification_class(a)===Assumed; " *
+            "@assert declaration_ref(a) in axiom_dependencies(r.theory,t); " *
+            "@assert string(semantic_digest(statement(a)))==ARGS[6]; end"
+        axiom_id=expected_axiom===nothing ? "-" : semantic_id(expected_axiom)
+        axiom_digest=expected_axiom===nothing ? "-" : string(semantic_digest(statement(expected_axiom)))
+        cmd = `$(Base.julia_cmd()) --startup-file=no --compiled-modules=no --project=$(dirname(dirname(@__DIR__))) -e $script $path $(semantic_id(theorem)) $(string(semantic_digest(statement(theorem)))) $(string(theory_digest(theory))) $axiom_id $axiom_digest`
         @test success(addenv(cmd, "JULIA_DEPOT_PATH" => joinpath(directory, "depot"),
             "JULIA_LOAD_PATH" => "@;@stdlib"))
     end

@@ -5,10 +5,10 @@ const STEP_STATUSES = Set(("KERNEL_CHECKED", "CHECKED_ARTIFACT", "STRUCTURED_PRO
 const GAP_CATEGORIES = Set(("EXPRESSIVITY_GAP", "BINDER_GAP", "FORMATION_GAP",
     "PROOF_LIBRARY_GAP", "KERNEL_GAP", "ERGONOMICS_GAP", "AUTOMATION_GAP",
     "PERFORMANCE_GAP", "PORTABILITY_GAP", "IDENTITY_GAP", "DOMAIN_LAYER_GAP",
-    "SOURCE_AMBIGUITY", "FIDELITY_DEVIATION"))
+    "SOURCE_AMBIGUITY", "FIDELITY_DEVIATION", "LOGICAL_FOUNDATION_REQUIREMENT"))
 const DISPOSITIONS = Set(("OPEN", "CONFIRMED_CORE_GAP", "CONFIRMED_UPPER_LAYER_GAP",
     "PROOF_LIBRARY_CANDIDATE", "ERGONOMICS_CANDIDATE", "AUTOMATION_CANDIDATE",
-    "DEFERRED", "NOT_REPRODUCIBLE", "RESOLVED"))
+    "DEFERRED", "NOT_REPRODUCIBLE", "RESOLVED", "FOUNDATION_REQUIREMENT"))
 
 "Resolve committed evidence paths without allowing escape from the repository."
 function evidence_path(root, value)
@@ -38,6 +38,32 @@ function validate_registry(registry, gaps, graph; root, manifests=nothing)
         get(g,"case","") in ids || push!(errors,"unknown gap PaperCase")
         get(g,"category","") in GAP_CATEGORIES || push!(errors,"invalid gap category")
         get(g,"disposition","") in DISPOSITIONS || push!(errors,"invalid gap disposition")
+        get(g,"original_category","") in GAP_CATEGORIES || push!(errors,"invalid original category")
+        get(g,"status","") in ("OPEN","RESOLVED","REQUIREMENT") || push!(errors,"invalid gap status")
+        introduced=get(g,"introduced_in",""); reviewed=get(g,"reviewed_in","")
+        introduced in ("campaign-1","campaign-2") && reviewed=="campaign-2" ||
+            push!(errors,"invalid campaign lineage")
+        get(g,"status","")=="RESOLVED" &&
+            (get(g,"disposition","")!="RESOLVED" || isempty(get(g,"resolution_kind","")) ||
+             isempty(get(g,"resolution_summary",""))) && push!(errors,"resolved gap needs resolution")
+        get(g,"disposition","")=="RESOLVED" && get(g,"status","")!="RESOLVED" &&
+            push!(errors,"resolved disposition needs resolved status")
+        get(g,"disposition","")=="CONFIRMED_CORE_GAP" && get(g,"status","")!="OPEN" &&
+            push!(errors,"core candidate must be open")
+        get(g,"status","")=="REQUIREMENT" &&
+            (get(g,"category","")!="LOGICAL_FOUNDATION_REQUIREMENT" ||
+             get(g,"disposition","")!="FOUNDATION_REQUIREMENT") && push!(errors,"invalid foundation requirement")
+        evidence=get(g,"evidence",[])
+        isempty(evidence) && push!(errors,"missing adjudication evidence")
+        for path in evidence
+            evidence_path(root,path) === nothing && push!(errors,"invalid adjudication evidence")
+        end
+        parent=get(g,"refined_from",nothing)
+        if parent !== nothing
+            any(p->p["id"]==parent && p["case"]==g["case"] &&
+                p["introduced_in"]=="campaign-1",get(gaps,"gap",[])) &&
+                introduced=="campaign-2" || push!(errors,"invalid refinement lineage")
+        end
         for field in ("step","current_behavior","required_capability","owner","priority","workaround")
             isempty(get(g,field,"")) && push!(errors,"gap missing $field")
         end
@@ -143,6 +169,8 @@ function validate_observed(manifest, fidelity, proof)
         push!(errors,"statement-step count differs")
     proof.assumptions <= length(manifest["source_assumptions"]) ||
         push!(errors,"unrecorded source assumption")
+    get(proof,:external_assumptions,0) == length(get(manifest,"imported_assumptions",[])) ||
+        push!(errors,"external assumption accounting differs")
     if proof.tier1 == "PASS"
         proof.kernel_targets > 0 || push!(errors,"no observed kernel target")
         fidelity.target isa FormalFormula || push!(errors,"missing exact target")

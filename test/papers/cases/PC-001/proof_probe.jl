@@ -16,5 +16,6 @@
         BottomFormula()
     end
 end
+include("campaign2_translations.jl")
 (tier1="BLOCKED", authority="STATEMENT_ONLY", replay="NOT_APPLICABLE",
-    kernel_targets=0, assumptions=0, proof_steps=3, kernel_steps=0, statement_steps=1)
+    kernel_targets=0, assumptions=0, proof_steps=3, kernel_steps=1, statement_steps=1)

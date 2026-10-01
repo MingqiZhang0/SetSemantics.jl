@@ -37,8 +37,17 @@ end
             @test !isempty(PaperValidation.validate_registry(broken,gaps,graph;root))
         end
         for (field,value) in (("category","BUG"),("case","PC-999"),("disposition","mostly done"),
-            ("step","S99"),("id","GAP-invalid"),("reproducer","absent.jl"))
+            ("step","S99"),("id","GAP-invalid"),("reproducer","absent.jl"),
+            ("original_category","BUG"),("status","mostly done"),("status","OPEN"),("introduced_in","campaign-3"),
+            ("reviewed_in","campaign-1"),("resolution_kind",""),("resolution_summary",""),
+            ("evidence",String[]),("evidence",["absent.jl"]),("edges",["FW-Z-Z-01"]))
             broken=deepcopy(gaps); broken["gap"][1][field]=value
+            @test !isempty(PaperValidation.validate_registry(registry,broken,graph;root))
+        end
+        for (index,field,value) in ((2,"refined_from","GAP-PC999-001"),
+            (2,"reproducer","absent.jl"),(2,"evidence",String[]),
+            (4,"category","KERNEL_GAP"),(4,"disposition","OPEN"))
+            broken=deepcopy(gaps); broken["gap"][index][field]=value
             @test !isempty(PaperValidation.validate_registry(registry,broken,graph;root))
         end
         for (id,field,value) in (("PC-001","tier0","MOSTLY"),("PC-001","tier1","PASS"),
@@ -67,7 +76,8 @@ end
             "; authority: ",proof.authority,"; replay: ",proof.replay,
             "; explicit source assumptions represented: ",proof.assumptions,
             "; admission assumptions: ",get(proof,:admission_assumptions,0),
-            "; open gaps: ",length(m["gaps"]))
+            "; external logical assumptions: ",get(proof,:external_assumptions,0),
+            "; open gaps: ",count(g->g["case"]==c["id"] && g["status"]=="OPEN",gaps["gap"]))
         push!(results,(fidelity,proof))
     end
     println("Statement-fidelity complete: ",count(x->x[1].tier0=="PASS",results),"/",length(results))
@@ -77,7 +87,10 @@ end
         "; kernel-checked: ",sum(x[2].kernel_steps for x in results),
         "; statement-only: ",sum(x[2].statement_steps for x in results))
     for category in sort!(collect(PaperValidation.GAP_CATEGORIES))
-        println(category,": ",count(g->g["category"]==category && g["disposition"]!="RESOLVED",gaps["gap"]))
+        println(category,": ",count(g->g["category"]==category && g["status"]=="OPEN",gaps["gap"]))
+    end
+    for status in ("OPEN","RESOLVED","REQUIREMENT")
+        println("Adjudication ",status,": ",count(g->g["status"]==status,gaps["gap"]))
     end
     used = sort!(unique(vcat([vcat(c["dependency_edges"],c["authority_edges"],
         c["identity_edges"],c["replay_edges"]) for c in registry["paper_case"]]...)))

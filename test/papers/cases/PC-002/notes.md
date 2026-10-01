@@ -1,20 +1,16 @@
-# PC-002 — relation equation
+# PC-002 — Campaign 2 completed relation equation
 
-Provenance: [Chajda–Länger, arXiv v1](https://arxiv.org/pdf/2111.06282v1), Proposition 10, printed/PDF p.7. Boundary: this proposition only; incidence matrices and subsequent theorems are excluded. Full local source proof inspected. Composition in this paper runs R first; SetSemantics `compose_relations(after,before)` reverses the written argument order. Our target expands composition directly, avoiding that notation ambiguity.
+Source: [Chajda–Länger arXiv v1](https://arxiv.org/pdf/2111.06282v1), Proposition 10 p.7. Formal target keeps the three mathematical hypotheses, existential composition witness, candidate diagonal/difference predicate and both implication directions. Composition written in the paper runs R first; target expands it to avoid notation ambiguity. Admitted setoid equality and respectful relations supply the equality-compatible reading.
 
-| Source notation | Formal representation | Translation note | Fidelity |
-|---|---|---|---|
-| I; R,S | core domain; typed endorelations | arbitrary carrier, not finite | exact |
-| R subset S | bounded pointwise implication | source premise | exact |
-| reflexive R, transitive S | public property formulas | source premises | exact |
-| diagonal union (S minus R) | equality OR (S AND NOT R) | predicate inlined, no atomic placeholder | exact |
-| relation equality | two bounded quantifiers and iff | extensional reading | exact |
-
-| Step | Source role | Operation | Authority/status | Gap |
+| Step | Source operation | Previous status | Campaign 2 | Dependencies / gap |
 |---|---|---|---|---|
-| S01 | SOURCE_EXPLICIT | expand predicate and composition | STATEMENT_ONLY | — |
-| S02 | SOURCE_EXPLICIT | equality transport | UNSUPPORTED in attempted proof | GAP-PC002-001 |
-| S03 | SOURCE_EXPLICIT | transitivity branch | DEFERRED | — |
-| S04 | SOURCE_EXPLICIT | classical split and diagonal witness | UNSUPPORTED in attempted proof | GAP-PC002-002 |
+| S01 | expand candidate and composition | STATEMENT_ONLY | KERNEL_CHECKED in full certificate | admitted carrier and relations |
+| S02 | R(a,c), c=b gives R(a,b) | UNSUPPORTED | KERNEL_CHECKED | setoid reflexivity plus R respectfulness; GAP-PC002-001 resolved missing supplied evidence |
+| S03 | difference branch and transitivity | DEFERRED | KERNEL_CHECKED | R subset S and S transitive |
+| S04 | reverse classical branches, witnesses b/a | UNSUPPORTED | KERNEL_CHECKED | explicit R-membership split, reflexive R, setoid reflexivity; GAP-PC002-002 foundation requirement |
 
-Hidden-assumption audit: usual set equality and classical membership case splitting; no nonemptiness used locally. Relations share exactly I. Equality in SetSemantics is contextual equivalence, so this translation reads the source in an equality-compatible setoid foundation. Such compatibility must be supplied explicitly to complete the proof; it is not silently asserted. The mathematical formula preserves variables, hypotheses, witnesses and target. Tier 0 PASS is representational, not proof success. Three source premises appear inside the conditional target; no admitted theorem or external axiom is used. Rejected copy certificates expose missing *supplied* evidence, not a proof of universal impossibility. Review equality laws available from admission and the classical foundation before considering kernel work. No defect or kernel-gap claim.
+Actual respectfulness formula: four bounded variables, equal first coordinates AND equal second coordinates imply iff of relation memberships. Instantiate at a,a,c,b, use a=a and c=b, extract the forward implication and apply R(a,c). The independent regression uses unrelated carrier/relation names and proves the generic mechanism; no new primitive or opaque shortcut.
+
+The local diagnostic supplies exactly R(a,b) OR not R(a,b) and checks the reverse source implication with existing Or elimination. The full universally quantified source theorem requires the bounded closure for this R across arbitrary a,b, admitted as a single explicit Assumed axiom. This is source classical provenance, not a computational decidability assertion or global forall-propositions axiom. The default intuitionistic kernel remains unchanged.
+
+Assumptions: three mathematical hypotheses discharged in the conditional theorem; five separate declaration obligations (I's three setoid laws and one respectfulness contract each for R,S); one external logical premise retained as an axiom dependency. Fresh replay preserves the exact assumed axiom, theorem dependency, canonical bytes, theory identity and target identity. Missing declaration/premise evidence rejects. Tier 0 PASS, Tier 1 PASS in this explicitly supplied theory; exact kernel artifact, theorem admission, fresh/canonical replay PASS. Direct certificates do not exercise structured-session transactional lenses. No defect or core-change requirement.

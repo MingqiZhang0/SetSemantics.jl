@@ -1,18 +1,15 @@
-# PC-001 — indexed union
+# PC-001 — Campaign 2 adjudication
 
-Provenance: [Grimm, published PDF](https://jfr.unibo.it/article/download/1899/1396), §3.4, printed p.108, `union_assoc`; surrounding family definitions pp.106–108. See the selection report for bibliographic metadata. Boundary: only union associativity, not intersection associativity or covering extension. The source supplies a named statement rather than a local proof script. Proof reassociation below is an implicit reconstruction.
+Source: [Grimm published PDF](https://jfr.unibo.it/article/download/1899/1396), section 3.4 p.108, union_assoc. The source hypothesis identifies sf with the union of g(l) over sg; the conclusion compares the f union over sf with nested g/f unions. No local proof is supplied; existential reassociation remains SOURCE_IMPLICIT_RECONSTRUCTION.
 
-| Source notation | Formal representation | Translation note | Fidelity |
-|---|---|---|---|
-| L | core SetKind parameter | outer index carrier | exact probe |
-| J_l | SetKind map application | term is representable | exact probe |
-| union over J_l | inner `set_family` index | map-result index rejected; guarded semantic union indices have a positive control | incomplete |
-| equality of indexed unions | no full target | do not substitute an ambient-restricted theorem | incomplete |
-
-| Step | Source role | Operation | Authority/status | Gap |
+| Step | Source operation | Campaign 1 | Campaign 2 | Dependencies / gap |
 |---|---|---|---|---|
-| S01 | SOURCE_EXPLICIT | outer binder and compound substitution | STATEMENT_ONLY | — |
-| S02 | SOURCE_EXPLICIT | index by family value | UNSUPPORTED | GAP-PC001-001 |
-| S03 | SOURCE_IMPLICIT_RECONSTRUCTION | existential witness reassociation | DEFERRED | — |
+| S01 | outer family/binder formation | STATEMENT_ONLY | STATEMENT_ONLY | raw parameters; no complete exact source target |
+| S02 | index by g(l) | UNSUPPORTED | KERNEL_CHECKED bounded guarded diagnostic | core global sf/J plus semantic guard; GAP-PC001-001 resolved |
+| S03 | extensional union reassociation | DEFERRED | full source UNSUPPORTED; bounded diagnostic KERNEL_CHECKED | explicit J,U prove relative formula; GAP-PC001-002 confirmed core presentation candidate |
 
-Hidden-assumption audit: family values are sets; indices need not be nonempty; source index identity is union equality. No declared universal ambient is supplied by the source. The probe does not encode that entire hypothesis or conclude the theorem. No imported theorem, finite diagnostic or kernel authority. Binder renaming and explicit de Bruijn substitution are checked for the supported outer portion. Partial Tier 0, blocked Tier 1, replay inapplicable. No fidelity deviation is accepted as a replacement target. The formation rejection is intentional, not a defect. Alternative guarded-domain translations remain a Campaign 2 investigation.
+A: literal set_family(g(l), U) fails; even membership evidence cannot grant authority. B: manual exists/forall over sf with g(l) membership guard works. Under the source union identity all g(l) indices already belong to sf, so that index restriction is harmless. forall_in_set/exists_in_set reject map-valued g(l), but core binders plus guards preserve the meaning. C: explicit J,U supports actual FormalSetFamily, family_value, indexed_union and a complete checked membership-witness reassociation; independent atomic formulas check guards and substitutions.
+
+C's hypothesis captures the index-union identity only within J, and its conclusion is only U-relative equality. To recover the source result, every relevant index and every f(i) element must have a source-justified core presentation. A source support set can mathematically be taken as the family union; current semantics do not turn that union into structural core authority. No universal set is assumed. The remaining candidate concerns certified presentation, not unrestricted promotion of semantic sets.
+
+Tier 0 PARTIAL / Tier 1 BLOCKED; zero checked **paper** targets. The bounded diagnostic's authority never upgrades the exact source theorem. Current rejections are intentional; no defect. Three alternatives and detailed fidelity/ownership analysis: [Campaign 2 report](../../../../docs/V0.3_Campaign2_Gap_Review.md).

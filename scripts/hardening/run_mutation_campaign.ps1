@@ -146,3 +146,8 @@ finally {
     }
     Remove-Item -LiteralPath $resolvedTempRoot -Recurse -Force
 }
+
+# Reached only after every control and assertion-attributed kill succeeded.
+# Do not leak the last intentionally failing native mutant's status to callers.
+$global:LASTEXITCODE = 0
+exit 0
