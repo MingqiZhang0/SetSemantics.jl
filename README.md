@@ -8,6 +8,9 @@ restriction, lazy image/preimage descriptors, indexed families, quotient
 classes, and a private operation-descent experiment. It has no non-stdlib
 runtime dependencies.
 
+The current package release is v0.2.0. See the [release notes](docs/V0.2_Release_Notes.md)
+and [release seal](docs/V0.2_Release_Seal.md) for its scope, limits, and qualification.
+
 ## Phase F formal set calculus
 
 Phase F adds ambient-scoped formal set syntax. These constructors build
