@@ -4,6 +4,10 @@
 
 Proposed. Campaign 3A only. Human acceptance and the design gate remain pending.
 
+Campaign 3A.1 clarification: this ADR governs consumption/verification with an
+independently authorized carrier. [Proposed ADR-0022](ADR-0022-carrier-origin-authority.md)
+addresses origin; neither proposal grants existence or production authority.
+
 ## Context and problem
 
 GAP-PC001-002 requires arbitrary-family element support without an extra source
