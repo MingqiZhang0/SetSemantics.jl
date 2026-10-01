@@ -158,6 +158,7 @@ if isempty(_FOCUSED_PHASE)
     include("governance/edge_contracts.jl")
     include("hardening/property_fuzz.jl")
     include("hardening/constitutional.jl")
+    include("papers/runtests.jl")
 @testset "dispatch and inference checks" begin
     ambiguities = Test.detect_ambiguities(SetSemantics; recursive=true)
     @test isempty(ambiguities)

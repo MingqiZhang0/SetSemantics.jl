@@ -1,0 +1,55 @@
+schema_version = 1
+
+[[gap]]
+id = "GAP-PC001-001"
+case = "PC-001"
+step = "S02"
+category = "FORMATION_GAP"
+priority = "Campaign 2 review"
+current_behavior = "Raw quantifier syntax accepts these domains; set_family rejects a SetKind map-result index domain, and comprehension_set rejects a semantic indexed-union ambient."
+required_capability = "Faithful nested index-family interpretation without granting unrestricted formation authority."
+owner = "SetSemantics foundational formation candidate; not confirmed design"
+edges = ["FW-G-B-01", "FW-F-B-01", "FW-F-B-02", "DEP-B-F-01"]
+reproducer = "test/papers/cases/PC-001/statement_fidelity.jl"
+workaround = "A declared common ambient and guards might work but requires a separate faithful source translation audit."
+disposition = "OPEN"
+incorrect_behavior = false
+weakens_boundary = true
+upper_layer = false
+analysis = "Current rejection is intentional. Generality and cross-domain utility are plausible, implementation cost unknown, trust risk high. Existing guarded semantic-domain workflows must be evaluated before proposing transport."
+
+[[gap]]
+id = "GAP-PC002-001"
+case = "PC-002"
+step = "S02"
+category = "PROOF_LIBRARY_GAP"
+priority = "Proof library review"
+current_behavior = "Copying R(a,c) does not prove R(a,b) given c=b; the kernel correctly rejects the near miss."
+required_capability = "Explicit reusable equality congruence evidence for relation arguments."
+owner = "Proof library first; possible foundational equality design requires separate review"
+edges = ["DEP-A-C-01", "DEP-B-C-01", "AUTH-A-C-01"]
+reproducer = "test/papers/cases/PC-002/proof_probe.jl"
+workaround = "Import a separately justified equality-congruence schema with provenance; none imported here."
+disposition = "PROOF_LIBRARY_CANDIDATE"
+incorrect_behavior = false
+weakens_boundary = false
+upper_layer = false
+analysis = "Probe establishes that an insufficient certificate fails, not that every possible existing proof fails. No kernel insufficiency claim. Equality congruence is general and foundational; review what admission laws supply before admitting new primitives."
+
+[[gap]]
+id = "GAP-PC002-002"
+case = "PC-002"
+step = "S04"
+category = "PROOF_LIBRARY_GAP"
+priority = "Proof library review"
+current_behavior = "The source uses a classical membership split; the supplied premises do not contain this split."
+required_capability = "Explicit classical logical foundation or independently checked decision premise."
+owner = "Logical foundation / proof library; not automatic kernel extension"
+edges = ["DEP-A-C-01", "AUTH-A-C-01"]
+reproducer = "test/papers/cases/PC-002/proof_probe.jl"
+workaround = "Explicitly declare the classical premise with provenance in a later proof attempt; do not claim it proved."
+disposition = "PROOF_LIBRARY_CANDIDATE"
+incorrect_behavior = false
+weakens_boundary = false
+upper_layer = false
+analysis = "The probe rejects hypothesis copying as excluded-middle evidence. It does not establish a source defect or necessity of classical reasoning for every alternative proof. General policy review has low implementation cost but requires explicit foundation choice."

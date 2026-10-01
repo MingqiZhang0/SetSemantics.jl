@@ -1,0 +1,34 @@
+id = "PC-002"
+tier0 = "PASS"
+tier1 = "PARTIAL"
+authority = "FORMALIZED_UNPROVED"
+replay = "NOT_APPLICABLE"
+replay_required = false
+gaps = ["GAP-PC002-001", "GAP-PC002-002"]
+authority_path = ["paper statement", "inlined FormalFormula", "kernel rejection of insufficient certificate"]
+formal_definitions = ["I core domain", "R,S typed endorelations", "candidate X predicate inlined as equality or S and not R"]
+proof_obligations = ["both directions of pointwise relation equivalence"]
+source_assumptions = ["R subset S", "R reflexive", "S transitive"]
+imported_assumptions = []
+disposition = "Statement exact; complete local proof not established"
+
+[[step]]
+id = "S01"
+operation = "Expand composition and candidate relation predicate"
+status = "STATEMENT_ONLY"
+source_role = "SOURCE_EXPLICIT"
+[[step]]
+id = "S02"
+operation = "Transport relation membership across equality in identity branch"
+status = "UNSUPPORTED"
+source_role = "SOURCE_EXPLICIT"
+[[step]]
+id = "S03"
+operation = "Use inclusion and transitivity in difference branch"
+status = "DEFERRED"
+source_role = "SOURCE_EXPLICIT"
+[[step]]
+id = "S04"
+operation = "Split on R(a,b), choose diagonal witness, conclude reverse inclusion"
+status = "UNSUPPORTED"
+source_role = "SOURCE_EXPLICIT"

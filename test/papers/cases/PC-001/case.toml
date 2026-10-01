@@ -1,0 +1,29 @@
+id = "PC-001"
+tier0 = "PARTIAL"
+tier1 = "BLOCKED"
+authority = "STATEMENT_ONLY"
+replay = "NOT_APPLICABLE"
+replay_required = false
+gaps = ["GAP-PC001-001"]
+authority_path = ["paper statement", "outer FormalFormula probe", "formation rejection"]
+formal_definitions = ["J: L -> sets (SetKind result)", "supported outer index binder"]
+proof_obligations = ["complete source indexed-union associativity target"]
+source_assumptions = ["I equals the union of J_l over l in L"]
+imported_assumptions = []
+disposition = "BLOCKED at inner family index domain; no full target constructed"
+
+[[step]]
+id = "S01"
+operation = "Translate outer family parameter and binder"
+status = "STATEMENT_ONLY"
+source_role = "SOURCE_EXPLICIT"
+[[step]]
+id = "S02"
+operation = "Translate inner index domain J_l"
+status = "UNSUPPORTED"
+source_role = "SOURCE_EXPLICIT"
+[[step]]
+id = "S03"
+operation = "Reassociate existential witnesses to prove equality"
+status = "DEFERRED"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
