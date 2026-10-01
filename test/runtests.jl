@@ -154,6 +154,8 @@ else
 end
 
 if isempty(_FOCUSED_PHASE)
+    include("governance/dependency_graph.jl")
+    include("governance/edge_contracts.jl")
     include("hardening/property_fuzz.jl")
     include("hardening/constitutional.jl")
 @testset "dispatch and inference checks" begin

@@ -1,0 +1,1873 @@
+graph_revision = "1"
+starting_commit = "38f6e69a55d0c83e6d3fc7d6d80392f9550f01a6"
+release_tag = "v0.2.0"
+project_version = "0.2.0"
+
+[[phase]]
+id = "NODE-A"
+code = "A"
+name = "Formal IR and binders"
+description = "Formal kinds, terms and formulas, semantic identity, binders, and capture-safe substitution."
+
+[[phase]]
+id = "NODE-B"
+code = "B"
+name = "Scoped formation"
+description = "Exact formation qualification, formation contexts, setoid boundaries, and scoped kernel-facing constructors."
+
+[[phase]]
+id = "NODE-C"
+code = "C"
+name = "Closed proof kernel"
+description = "Closed natural-deduction certificate language and exact-target kernel checking."
+
+[[phase]]
+id = "NODE-D"
+code = "D"
+name = "Theory, admission, and portable proof artifacts"
+description = "Theory and declaration identity, mathematical admission, checked artifacts, theorem provenance, portable bundles, and defensive replay."
+
+[[phase]]
+id = "NODE-E"
+code = "E"
+name = "Runtime/formal bridge"
+description = "Theory-bound runtime interpretations, term realization, observations, formal judgments, and comparison diagnostics."
+
+[[phase]]
+id = "NODE-F"
+code = "F"
+name = "Formal set calculus"
+description = "Semantic set terms, bounded set operations, powersets, and the boundary between semantic sets and core formation authority."
+
+[[phase]]
+id = "NODE-G"
+code = "G"
+name = "Formal map and relation calculus"
+description = "Typed map and relation signatures, composition, image/preimage, graphs, respectfulness, and quotient-descent propositions."
+
+[[phase]]
+id = "NODE-H"
+code = "H"
+name = "Certified finite reasoning"
+description = "Finite presentations, proof/refutation generation, checked certificates, decision results, and diagnostic traces."
+
+[[phase]]
+id = "NODE-I"
+code = "I"
+name = "Structured proof workflows"
+description = "Proof elaboration, session state, structured goals, checked theorem construction, and composed research-style workflows."
+
+[[lens]]
+id = "positive"
+meaning = "A valid representative producer artifact reaches the consumer with its exact downstream semantics preserved."
+
+[[lens]]
+id = "negative"
+meaning = "A close invalid or wrong-target variant is rejected at the boundary."
+
+[[lens]]
+id = "identity"
+meaning = "Theory, foundation, binder, declaration, goal, or session identity is checked where relevant."
+
+[[lens]]
+id = "authority"
+meaning = "Diagnostic, syntactic, provisional, or session-local data cannot silently gain proof or formation authority."
+
+[[lens]]
+id = "transactional"
+meaning = "A rejected operation preserves the documented consumer state."
+
+[[lens]]
+id = "replay"
+meaning = "Portable authority is checked after fresh replay and canonical re-encoding where applicable."
+
+[[lens]]
+id = "nested"
+meaning = "Binder-sensitive or recursively nested composition preserves scope and exact identity."
+
+[[lens]]
+id = "mutation"
+meaning = "A precise source mutation is killed by the named owning test through an assertion failure."
+
+# Construction dependency graph. Edges represent direct semantic consumption.
+[[edge]]
+id = "DEP-A-B-01"
+type = "construction"
+from = "NODE-A"
+to = "NODE-B"
+criticality = "release"
+contract = "Scoped formation consumes formal IR kinds and binder identity without collapsing equal display names."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "nested", "mutation"]
+deferred_lenses = []
+not_applicable_lenses = ["authority", "transactional", "replay"]
+lens_rationale = "Formation constructors are stateless; binder identity and exact kind checks are the relevant boundary properties."
+rationale = "Phase B constructs and validates scoped formal syntax from Phase A terms, formulas, and binder identities."
+
+[[edge.evidence]]
+file = "test/formal_ir.jl"
+testset = "formal substitutions are capture-safe and kind-checked"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_a.jl"
+testset = "Phase A hardening: IR identity, kinds, and nesting"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/phase_a.jl"
+testset = "Phase A hardening: IR identity, kinds, and nesting"
+lens = "identity"
+[[edge.evidence]]
+file = "test/formal_ir.jl"
+testset = "formal formulas have sealed formation and canonical binders"
+lens = "nested"
+[[edge.evidence]]
+file = "test/hardening/mutation/mut_a_binder_kind.jl"
+testset = "MUTATION KILLER A-BINDER-KIND"
+lens = "mutation"
+
+[[edge]]
+id = "DEP-A-C-01"
+type = "construction"
+from = "NODE-A"
+to = "NODE-C"
+criticality = "release"
+contract = "Kernel targets and certificate nodes preserve the exact formal formula and term structure supplied by Phase A."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority", "mutation"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "transactional", "replay", "nested"]
+lens_rationale = "The kernel boundary is exact-target checking; Phase A syntax is immutable and contains no session state."
+rationale = "The proof kernel checks Phase A formulas and terms directly as certificate targets and hypotheses."
+
+[[edge.evidence]]
+file = "test/proof_kernel.jl"
+testset = "closed-world natural-deduction proof kernel"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_c.jl"
+testset = "Phase C hardening: natural-deduction rejection matrix"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/hardening/mutation/mut_c_kernel_target.jl"
+testset = "MUTATION KILLER C-KERNEL-TARGET"
+lens = "mutation"
+
+[[edge]]
+id = "DEP-B-C-01"
+type = "construction"
+from = "NODE-B"
+to = "NODE-C"
+criticality = "release"
+contract = "Kernel rules validate bounded formation against the supplied exact formation context and reject missing or mismatched qualifications."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "transactional", "replay", "nested", "mutation"]
+lens_rationale = "This direct contract is bounded formation validation; mutation coverage is owned by B's scoped-formation regression."
+rationale = "Phase C invokes Phase B formation checks while validating quantified introduction and elimination rules."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "kernel-faithful bounded formation prevalidation"
+lens = "positive"
+[[edge.evidence]]
+file = "test/formal_scoped.jl"
+testset = "formal map application requires actual-domain qualification"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/mutation/mut_b_formation.jl"
+testset = "MUTATION KILLER B-FORMATION-QUALIFICATION"
+lens = "authority"
+
+[[edge]]
+id = "DEP-A-D-01"
+type = "construction"
+from = "NODE-A"
+to = "NODE-D"
+criticality = "release"
+contract = "Theory declarations and portable artifacts preserve the semantic identity of their formal statements independently of display labels."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "replay"]
+deferred_lenses = []
+not_applicable_lenses = ["authority", "transactional", "nested", "mutation"]
+lens_rationale = "Phase D has explicit portable-syntax and semantic-identity tests; its mutable consumers are qualified on authority edges."
+rationale = "Phase D stores and encodes Phase A formal syntax as declaration statements, theorem targets, and proof artifact payloads."
+
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D mathematical admission, proofs, provenance, and replay"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D explicit IR and proof-node codec tags"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_d_identity.jl"
+testset = "Phase D trust and semantic identity foundations"
+lens = "identity"
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D proof portability and exact signature closure"
+lens = "replay"
+
+[[edge]]
+id = "DEP-C-D-01"
+type = "construction"
+from = "NODE-C"
+to = "NODE-D"
+criticality = "release"
+contract = "Phase D creates checked proof artifacts and theorem admission only from exact kernel-accepted certificates."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority", "replay"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "transactional", "nested", "mutation"]
+lens_rationale = "Kernel acceptance and artifact replay are stateless artifact boundaries; theory identity is qualified separately."
+rationale = "Checked proof artifacts in Phase D are downstream consumers of Phase C kernel results."
+
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D mathematical admission, proofs, provenance, and replay"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_d.jl"
+testset = "Phase D hardening: exact identity, proof basis, and replay"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D proof portability and exact signature closure"
+lens = "replay"
+
+[[edge]]
+id = "DEP-A-E-01"
+type = "construction"
+from = "NODE-A"
+to = "NODE-E"
+criticality = "release"
+contract = "Runtime interpretation and observation consume exact formal nodes and preserve the declared kind and tree shape."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity"]
+deferred_lenses = []
+not_applicable_lenses = ["authority", "transactional", "replay", "nested", "mutation"]
+lens_rationale = "Phase E interpretation objects are session-local diagnostics; proof promotion and portable status are separate firewalls."
+rationale = "Phase E realizes and compares Phase A formal terms and formulas under a runtime interpretation."
+
+[[edge.evidence]]
+file = "test/phase_e_bridge.jl"
+testset = "Phase E runtime term realization"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_e_bridge.jl"
+testset = "Phase E recursive exact formal tree"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_e_bridge.jl"
+testset = "Phase E exact formal signature sealing"
+lens = "identity"
+
+[[edge]]
+id = "DEP-D-E-01"
+type = "construction"
+from = "NODE-D"
+to = "NODE-E"
+criticality = "release"
+contract = "A runtime interpretation is bound to the exact theory snapshot and declaration references it interprets."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "authority"]
+deferred_lenses = []
+not_applicable_lenses = ["transactional", "replay", "nested", "mutation"]
+lens_rationale = "Interpretation construction is immutable and runtime values remain diagnostic rather than portable proof authority."
+rationale = "Phase E resolves runtime bindings against Phase D theory snapshots and declaration identities."
+
+[[edge.evidence]]
+file = "test/phase_e_bridge.jl"
+testset = "Phase E interpretation substrate"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_e.jl"
+testset = "Phase E exact theory scope and whole-tree provider prevalidation"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_e_bridge.jl"
+testset = "Phase E structural binding checks"
+lens = "identity"
+[[edge.evidence]]
+file = "test/phase_e_bridge.jl"
+testset = "Phase E proof-promotion firewall"
+lens = "authority"
+
+[[edge]]
+id = "DEP-A-F-01"
+type = "construction"
+from = "NODE-A"
+to = "NODE-F"
+criticality = "release"
+contract = "Set-calculus constructors preserve formal kinds, term identity, and binder-aware syntax from the core IR."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "nested"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "authority", "transactional", "replay", "mutation"]
+lens_rationale = "This edge concerns semantic set syntax construction; formation authority is a separate B-to-F contract and firewall."
+rationale = "Phase F set terms and bounded formulas are direct consumers of Phase A formal syntax and binders."
+
+[[edge.evidence]]
+file = "test/phase_f_set_calculus.jl"
+testset = "Phase F bounded formal set calculus"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_f.jl"
+testset = "Phase F semantic-constructor product formation matrix"
+lens = "negative"
+[[edge.evidence]]
+file = "test/formal_ir.jl"
+testset = "formal substitutions are capture-safe and kind-checked"
+lens = "nested"
+
+[[edge]]
+id = "DEP-B-F-01"
+type = "construction"
+from = "NODE-B"
+to = "NODE-F"
+criticality = "release"
+contract = "Phase F bounded set constructors use Phase B formation qualification and do not grant core formation status to semantic sets."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority", "nested", "mutation"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "transactional", "replay"]
+lens_rationale = "The boundary is recursive formation authority; theory/session identity and persistence do not participate."
+rationale = "Phase F constructors build bounded formulas that are checked against Phase B formation contexts."
+
+[[edge.evidence]]
+file = "test/phase_f_set_calculus.jl"
+testset = "Phase F bounded formal set calculus"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_f.jl"
+testset = "Phase F semantic-constructor product formation matrix"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/hardening/phase_f.jl"
+testset = "Phase F semantic-constructor product formation matrix"
+lens = "nested"
+[[edge.evidence]]
+file = "test/hardening/mutation/mut_f_product_formation.jl"
+testset = "MUTATION KILLER F-PRODUCT-FORMATION"
+lens = "mutation"
+[[edge.evidence]]
+file = "test/governance/edge_contracts.jl"
+testset = "FW-F-B-01 semantic sets cannot grant core formation"
+lens = "negative"
+[[edge.evidence]]
+file = "test/governance/edge_contracts.jl"
+testset = "FW-F-B-01 semantic sets cannot grant core formation"
+lens = "authority"
+[[edge.evidence]]
+file = "test/governance/edge_contracts.jl"
+testset = "FW-F-B-01 semantic sets cannot grant core formation"
+lens = "nested"
+
+[[edge]]
+id = "DEP-A-G-01"
+type = "construction"
+from = "NODE-A"
+to = "NODE-G"
+criticality = "release"
+contract = "Map and relation calculus nodes preserve Phase A kinds, binder identity, and canonical formal syntax."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "nested"]
+deferred_lenses = []
+not_applicable_lenses = ["authority", "transactional", "replay", "mutation"]
+lens_rationale = "Map/relation syntax is immutable here; theorem authority and replay are qualified on later edges."
+rationale = "Phase G introduces typed formal terms and propositions using Phase A's IR and binder/substitution rules."
+
+[[edge.evidence]]
+file = "test/phase_g_relation_map_calculus.jl"
+testset = "Phase G formal relation and map calculus"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_g_relation_map_calculus.jl"
+testset = "Phase G syntax identity, portability, traversal, and codec"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/final_integration.jl"
+testset = "External audit compound substitution boundaries"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/final_integration.jl"
+testset = "External audit compound substitution boundaries"
+lens = "nested"
+
+[[edge]]
+id = "DEP-B-G-01"
+type = "construction"
+from = "NODE-B"
+to = "NODE-G"
+criticality = "release"
+contract = "Map and relation formulas require exact endpoint, actual-domain, and formation qualification from Phase B."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "transactional", "replay", "nested", "mutation"]
+lens_rationale = "The named contracts cover endpoint/formation validation; Phase G map composition has separate binder-specific evidence."
+rationale = "Phase G applies scoped formation and signature validation when constructing formal map and relation propositions."
+
+[[edge.evidence]]
+file = "test/phase_g_relation_map_calculus.jl"
+testset = "map signatures, application, and properties"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_g.jl"
+testset = "Phase G heterogeneous map and relation scenario matrix"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_g_relation_map_calculus.jl"
+testset = "Kernel map-result formation and no subset promotion"
+lens = "authority"
+
+[[edge]]
+id = "DEP-F-G-01"
+type = "construction"
+from = "NODE-F"
+to = "NODE-G"
+criticality = "release"
+contract = "Map/relation calculus consumes Phase F semantic set expressions while preserving their formation boundary and exact signatures."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "nested", "mutation"]
+deferred_lenses = []
+not_applicable_lenses = ["authority", "transactional", "replay"]
+lens_rationale = "This semantic composition edge has no mutable state or portable authority until a later theorem/proof layer."
+rationale = "Phase G defines image, preimage, range, fibers, and relation/map laws over Phase F set syntax."
+
+[[edge.evidence]]
+file = "test/phase_g_relation_map_calculus.jl"
+testset = "Phase F map image, preimage, range, and fibers"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_g.jl"
+testset = "Phase G preimage-of-union kernel theorem coverage"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_g_relation_map_calculus.jl"
+testset = "map signatures, application, and properties"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/final_integration.jl"
+testset = "External audit compound substitution boundaries"
+lens = "nested"
+[[edge.evidence]]
+file = "test/hardening/mutation/mut_g_substitution.jl"
+testset = "MUTATION KILLER G-SURFACE-SUBSTITUTION"
+lens = "mutation"
+
+[[edge]]
+id = "DEP-B-H-01"
+type = "construction"
+from = "NODE-B"
+to = "NODE-H"
+criticality = "release"
+contract = "Finite reasoning compiles bounded formulas only with formation checks validated against Phase B contexts."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "transactional", "replay", "nested", "mutation"]
+lens_rationale = "The direct contract is formula compilation and certificate generation; theory identity and artifact replay are separate edges."
+rationale = "Phase H's finite compiler and reasoning wrappers validate bounded syntax before constructing certificates or diagnostics."
+
+[[edge.evidence]]
+file = "test/phase_h_finite_reasoning.jl"
+testset = "Phase H certified finite reasoning"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_h.jl"
+testset = "Phase H wrapper dogfood and negative property evidence"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+
+[[edge]]
+id = "DEP-D-H-01"
+type = "construction"
+from = "NODE-D"
+to = "NODE-H"
+criticality = "release"
+contract = "Finite reasoning receives exact theory snapshots and checked premise evidence from Phase D before generating authority-bearing certificates."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "authority"]
+deferred_lenses = []
+not_applicable_lenses = ["transactional", "replay", "nested", "mutation"]
+lens_rationale = "Phase H reads theory/evidence without mutating its owner; persistence is qualified on the replay path."
+rationale = "FiniteDecisionEnvironment and finite theorem declaration bind generated results to a Phase D theory snapshot."
+
+[[edge.evidence]]
+file = "test/phase_h_finite_reasoning.jl"
+testset = "Phase H certified finite reasoning"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_h.jl"
+testset = "Phase H wrapper dogfood and negative property evidence"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_d_identity.jl"
+testset = "Phase D trust and semantic identity foundations"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+
+[[edge]]
+id = "DEP-F-H-01"
+type = "construction"
+from = "NODE-F"
+to = "NODE-H"
+criticality = "release"
+contract = "Finite compilation consumes Phase F bounded-set formulas and preserves exact quantifier and membership targets."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "nested"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "authority", "transactional", "replay", "mutation"]
+lens_rationale = "This edge is finite formula compilation; checked artifact authority and replay are recorded separately."
+rationale = "Phase H expands Phase F bounded quantifiers using certified finite presentations and checks the resulting exact formula."
+
+[[edge.evidence]]
+file = "test/phase_h_finite_reasoning.jl"
+testset = "Phase H certified finite reasoning"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_h.jl"
+testset = "Phase H wrapper dogfood and negative property evidence"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_h_finite_reasoning.jl"
+testset = "Phase H certified finite reasoning"
+lens = "nested"
+
+[[edge]]
+id = "DEP-G-H-01"
+type = "construction"
+from = "NODE-G"
+to = "NODE-H"
+criticality = "release"
+contract = "Finite reasoning wrappers compile map and relation propositions from Phase G without treating search diagnostics as proof authority."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "transactional", "replay", "nested", "mutation"]
+lens_rationale = "Map/relation targets are exact formulas; session state is not involved in the finite compiler."
+rationale = "Phase H exposes certified finite decisions for Phase G map and relation properties."
+
+[[edge.evidence]]
+file = "test/phase_h_finite_reasoning.jl"
+testset = "Phase H certified finite reasoning"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_h.jl"
+testset = "Phase H wrapper dogfood and negative property evidence"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+
+[[edge]]
+id = "DEP-A-I-01"
+type = "construction"
+from = "NODE-A"
+to = "NODE-I"
+criticality = "release"
+contract = "Structured proof goals and elaborated proof nodes retain exact formal syntax, binder identity, and canonical targets from Phase A."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "nested"]
+deferred_lenses = []
+not_applicable_lenses = ["authority", "transactional", "replay", "mutation"]
+lens_rationale = "The listed tests exercise syntax and nested goal elaboration; artifact authority and portable replay are separate edges."
+rationale = "Phase I goals and proof elaboration operate directly on Phase A formulas, binders, and substitution."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "Phase I structured proof UX"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "kernel-faithful bounded formation prevalidation"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "goal order, focus, and session ownership"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I composed quantifier, application, and branch workflows"
+lens = "nested"
+
+[[edge]]
+id = "DEP-B-I-01"
+type = "construction"
+from = "NODE-B"
+to = "NODE-I"
+criticality = "release"
+contract = "Structured proof operations prevalidate exact bounded formation and leave the session unchanged when validation fails."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "transactional"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "authority", "replay", "nested", "mutation"]
+lens_rationale = "The edge covers formation-dependent stateful proof operations; identity and artifact authority have dedicated contracts."
+rationale = "Phase I validates proof steps against Phase B contexts before committing structured session changes."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "bounded quantifiers and eigenvariable scope"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "kernel-faithful bounded formation prevalidation"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I failed application recovery and nested Or/Exists elimination"
+lens = "transactional"
+
+[[edge]]
+id = "DEP-C-I-01"
+type = "construction"
+from = "NODE-C"
+to = "NODE-I"
+criticality = "release"
+contract = "Phase I elaboration produces only certificates in the closed Phase C language and delegates acceptance to the exact-target kernel."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority", "transactional"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "replay", "nested", "mutation"]
+lens_rationale = "Kernel rule authority and state rollback are tested directly; portable persistence is tracked by a replay edge."
+rationale = "Structured proof operations elaborate into the Phase C ProofCertificate and run Phase C checking before returning artifacts."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "conjunction, disjunction, application, and Bottom"
+lens = "positive"
+[[edge.evidence]]
+file = "test/proof_kernel.jl"
+testset = "closed-world natural-deduction proof kernel"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "structured theorem identity and portable replay"
+lens = "authority"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I failed application recovery and nested Or/Exists elimination"
+lens = "transactional"
+
+[[edge]]
+id = "DEP-D-I-01"
+type = "construction"
+from = "NODE-D"
+to = "NODE-I"
+criticality = "release"
+contract = "Structured proof sessions import only exact same-theory declarations and checked external proof artifacts."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "authority", "transactional", "replay"]
+deferred_lenses = []
+not_applicable_lenses = ["nested", "mutation"]
+lens_rationale = "Session import is identity-sensitive and stateful; checked artifact reuse must preserve theory identity and portable replay."
+rationale = "Phase I premise resolution consumes Phase D declarations, theorem entries, and CheckedProofArtifacts."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "theorem and checked-artifact evidence"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "exact evidence and assumptions"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "structured theorem identity and portable replay"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I checked theorem reuse under nested assumptions"
+lens = "transactional"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "public API research corpus and fresh replay"
+lens = "replay"
+
+[[edge]]
+id = "DEP-F-I-01"
+type = "construction"
+from = "NODE-F"
+to = "NODE-I"
+criticality = "release"
+contract = "Structured proof goals consume Phase F bounded-set propositions with nested binders and exact membership targets preserved."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "nested"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "authority", "transactional", "replay", "mutation"]
+lens_rationale = "This is a formula-composition path; proof authority and session failure atomicity are separate contracts."
+rationale = "Phase I accepts formal set-calculus formulas from Phase F as theorem goals and structured proof subgoals."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "bounded quantifiers and eigenvariable scope"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_f_set_calculus.jl"
+testset = "Phase F bounded formal set calculus"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I composed quantifier, application, and branch workflows"
+lens = "nested"
+
+[[edge]]
+id = "DEP-G-I-01"
+type = "construction"
+from = "NODE-G"
+to = "NODE-I"
+criticality = "release"
+contract = "Structured proof workflows consume exact map and relation formulas from Phase G, including compound substitution under binders."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "nested", "mutation"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "authority", "transactional", "replay"]
+lens_rationale = "The regression concerns exact syntax composition; authority and state import boundaries are tested separately."
+rationale = "Phase I research workflows use Phase G map/relation propositions as structured goals and premises."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "named have proofs and deep context lifting"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_g_relation_map_calculus.jl"
+testset = "map signatures, application, and properties"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/final_integration.jl"
+testset = "External audit compound substitution boundaries"
+lens = "nested"
+[[edge.evidence]]
+file = "test/hardening/mutation/mut_g_substitution.jl"
+testset = "MUTATION KILLER G-SURFACE-SUBSTITUTION"
+lens = "mutation"
+
+[[edge]]
+id = "DEP-H-I-01"
+type = "construction"
+from = "NODE-H"
+to = "NODE-I"
+criticality = "release"
+contract = "Phase I imports only Phase H artifacts that have passed exact kernel checking; finite traces and decision metadata remain diagnostics."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "authority", "replay"]
+deferred_lenses = []
+not_applicable_lenses = ["transactional", "nested", "mutation"]
+lens_rationale = "The authority crossing is exact-target and same-theory; session state is qualified by the separate I state edge."
+rationale = "Phase H checked proof/refutation artifacts are available as Phase I exact premises; finite search results themselves are not."
+
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_h_finite_reasoning.jl"
+testset = "Phase H certified finite reasoning"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "public API research corpus and fresh replay"
+lens = "replay"
+
+# Authority flow graph. These edges track artifacts that can carry mathematical authority.
+[[edge]]
+id = "AUTH-A-C-01"
+type = "authority"
+from = "NODE-A"
+to = "NODE-C"
+criticality = "release"
+contract = "A formal formula becomes a kernel target only by exact structural checking against a closed certificate."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority", "mutation"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "transactional", "replay", "nested"]
+lens_rationale = "Kernel target authority is stateless and exact; binder nesting is owned by the A-to-B and G substitution edges."
+rationale = "The kernel's authority originates from accepting the formal target and proof certificate, not from runtime evaluation or syntax construction alone."
+
+[[edge.evidence]]
+file = "test/proof_kernel.jl"
+testset = "closed-world natural-deduction proof kernel"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_c.jl"
+testset = "Phase C hardening: natural-deduction rejection matrix"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/hardening/mutation/mut_c_kernel_target.jl"
+testset = "MUTATION KILLER C-KERNEL-TARGET"
+lens = "mutation"
+
+[[edge]]
+id = "AUTH-C-D-01"
+type = "authority"
+from = "NODE-C"
+to = "NODE-D"
+criticality = "release"
+contract = "Only a kernel-accepted exact certificate can be wrapped as a CheckedProofArtifact for Phase D."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority", "replay"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "transactional", "nested", "mutation"]
+lens_rationale = "Proof artifacts require kernel acceptance and later defensive replay; session state is absent from this boundary."
+rationale = "Phase D artifact construction consumes the Phase C KernelCheckResult as its proof authority."
+
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D mathematical admission, proofs, provenance, and replay"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_d_identity.jl"
+testset = "Phase D trust and semantic identity foundations"
+lens = "authority"
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D proof portability and exact signature closure"
+lens = "replay"
+
+[[edge]]
+id = "AUTH-D-D-01"
+type = "authority"
+from = "NODE-D"
+to = "NODE-D"
+self_edge_rationale = "Within Phase D, a checked artifact is consumed by theorem admission and provenance; producer and consumer are distinct authority roles in one phase."
+criticality = "release"
+contract = "Theorem admission records checked proof artifacts and their dependencies without upgrading definitions, assumptions, or statement targets into proofs."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority", "identity"]
+deferred_lenses = []
+not_applicable_lenses = ["transactional", "nested", "replay", "mutation"]
+lens_rationale = "Theorem admission does not mutate an existing proof session; portable storage is a separate replay contract."
+rationale = "Phase D contains both CheckedProofArtifact production and theorem/provenance consumers, so this direct same-phase authority flow is meaningful."
+
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D mathematical admission, proofs, provenance, and replay"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D mathematical admission, proofs, provenance, and replay"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_d_identity.jl"
+testset = "Phase D trust and semantic identity foundations"
+lens = "authority"
+[[edge.evidence]]
+file = "test/phase_d_identity.jl"
+testset = "Phase D trust and semantic identity foundations"
+lens = "identity"
+
+[[edge]]
+id = "AUTH-H-D-01"
+type = "authority"
+from = "NODE-H"
+to = "NODE-D"
+criticality = "release"
+contract = "Phase H generated proof or refutation crosses into Phase D only as a certificate accepted by the kernel and wrapped as a checked artifact."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority", "replay"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "transactional", "nested", "mutation"]
+lens_rationale = "Finite checked artifacts are portable authority candidates; traces and decision metadata remain outside the path."
+rationale = "Finite theorem declaration is a direct Phase H to D authority-producing flow."
+
+[[edge.evidence]]
+file = "test/phase_h_finite_reasoning.jl"
+testset = "Phase H certified finite reasoning"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_h.jl"
+testset = "Phase H wrapper dogfood and negative property evidence"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/phase_h_finite_reasoning.jl"
+testset = "Phase H certified finite reasoning"
+lens = "replay"
+
+[[edge]]
+id = "AUTH-D-I-01"
+type = "authority"
+from = "NODE-D"
+to = "NODE-I"
+criticality = "release"
+contract = "A same-theory checked artifact can be used as an exact Phase I premise only after evidence identity and target checks succeed."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "authority", "transactional", "replay"]
+deferred_lenses = []
+not_applicable_lenses = ["nested", "mutation"]
+lens_rationale = "Premise import is authority-bearing, theory-sensitive, stateful on failure, and feeds portable proof workflows."
+rationale = "Structured proof premise resolution is the main consumer of checked Phase D theorems and artifacts."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "theorem and checked-artifact evidence"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "exact evidence and assumptions"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "structured theorem identity and portable replay"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I failed application recovery and nested Or/Exists elimination"
+lens = "transactional"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "public API research corpus and fresh replay"
+lens = "replay"
+
+[[edge]]
+id = "AUTH-H-I-01"
+type = "authority"
+from = "NODE-H"
+to = "NODE-I"
+criticality = "release"
+contract = "Phase I accepts a Phase H finite proof or refutation only as an exact same-theory CheckedProofArtifact; the decision result and trace are not evidence."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "authority", "replay"]
+deferred_lenses = []
+not_applicable_lenses = ["transactional", "nested", "mutation"]
+lens_rationale = "The edge crosses proof authority and theory identity; session mutation is captured in the D-to-I stateful import contract."
+rationale = "A proof/refutation from finite reasoning is directly imported as a premise in structured proof workflows and must be rechecked."
+
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "replay"
+
+[[edge]]
+id = "AUTH-I-C-01"
+type = "authority"
+from = "NODE-I"
+to = "NODE-C"
+criticality = "release"
+contract = "A Phase I elaborated proof is converted to a Phase C ProofCertificate and its authority comes from exact kernel acceptance."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority", "transactional"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "replay", "nested", "mutation"]
+lens_rationale = "Elaboration is stateful until finish; returned proof authority is established only by the kernel."
+rationale = "Phase I is a proof elaborator over the closed Phase C certificate language."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "structured theorem identity and portable replay"
+lens = "positive"
+[[edge.evidence]]
+file = "test/proof_kernel.jl"
+testset = "closed-world natural-deduction proof kernel"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "theorem and checked-artifact evidence"
+lens = "authority"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I failed application recovery and nested Or/Exists elimination"
+lens = "transactional"
+
+[[edge]]
+id = "AUTH-I-D-01"
+type = "authority"
+from = "NODE-I"
+to = "NODE-D"
+criticality = "release"
+contract = "Finishing a Phase I proof yields a checked artifact and theorem only after exact Phase C kernel acceptance and Phase D admission."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority", "replay"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "transactional", "nested", "mutation"]
+lens_rationale = "This is the output authority path; premise identity and session failure recovery have separate contracts."
+rationale = "Phase I structured theorem APIs produce Phase D checked artifacts and theorem declarations from their kernel-checked certificates."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "structured theorem identity and portable replay"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "theorem and checked-artifact evidence"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "public API research corpus and fresh replay"
+lens = "replay"
+
+# Replay edges follow portable authority paths through fresh validation.
+[[edge]]
+id = "REPLAY-D-D-01"
+type = "replay"
+from = "NODE-D"
+to = "NODE-D"
+self_edge_rationale = "Phase D encodes a theory bundle and replays it in a fresh process; both authority endpoints belong to its portable-artifact subsystem."
+criticality = "release"
+contract = "Portable Phase D syntax and checked proof artifacts gain authority only after validation, replay, and canonical re-encoding."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority", "replay", "mutation"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "transactional", "nested"]
+lens_rationale = "Replay validates portable authority bytes; there is no interactive state to preserve."
+rationale = "Portable bundles are a direct persistence and authority boundary for Phase D proof and theory artifacts."
+
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D proof portability and exact signature closure"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D explicit IR and proof-node codec tags"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "public API research corpus and fresh replay"
+lens = "replay"
+[[edge.evidence]]
+file = "test/hardening/mutation/mut_d_codec_tag.jl"
+testset = "MUTATION KILLER D-UNKNOWN-CODEC-TAG"
+lens = "mutation"
+
+[[edge]]
+id = "REPLAY-H-D-01"
+type = "replay"
+from = "NODE-H"
+to = "NODE-D"
+criticality = "release"
+contract = "Finite proof and refutation artifacts remain exact kernel-checked authority after portable bundle replay; diagnostic traces do not serialize as proof authority."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "authority", "replay"]
+deferred_lenses = []
+not_applicable_lenses = ["identity", "transactional", "nested", "mutation"]
+lens_rationale = "The finite authority path is portable and exact; search diagnostics are excluded by the associated firewall edge."
+rationale = "The Phase H to D authority path is expected to survive bundle encoding and fresh-process replay."
+
+[[edge.evidence]]
+file = "test/phase_h_finite_reasoning.jl"
+testset = "Phase H certified finite reasoning"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_h.jl"
+testset = "Phase H wrapper dogfood and negative property evidence"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/phase_h_finite_reasoning.jl"
+testset = "Phase H certified finite reasoning"
+lens = "replay"
+
+[[edge]]
+id = "REPLAY-I-D-01"
+type = "replay"
+from = "NODE-I"
+to = "NODE-D"
+criticality = "release"
+contract = "A Phase I structured proof persists as a Phase D checked bundle that fresh replay revalidates and canonically re-encodes."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "replay"]
+deferred_lenses = []
+not_applicable_lenses = ["authority", "transactional", "nested", "mutation"]
+lens_rationale = "The session has ended before portable replay; identity and replay validation remain required."
+rationale = "Phase I research-corpus workflows exercise structured theorem output through Phase D portable replay."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "structured theorem identity and portable replay"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D explicit IR and proof-node codec tags"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "structured theorem identity and portable replay"
+lens = "identity"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "public API research corpus and fresh replay"
+lens = "replay"
+
+# Identity contracts are first-class; same-looking values do not replace ownership.
+[[edge]]
+id = "ID-A-B-01"
+type = "identity"
+from = "NODE-A"
+to = "NODE-B"
+criticality = "release"
+contract = "Surface binder display names do not replace binder identity when lowering compound substitutions into scoped formation."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "nested"]
+deferred_lenses = []
+not_applicable_lenses = ["authority", "transactional", "replay", "mutation"]
+lens_rationale = "This identity edge protects binder naming and nested scope, not proof authority or persistent state."
+rationale = "The external audit found that equally named binders and compound replacements must lower to their actual de Bruijn identities."
+
+[[edge.evidence]]
+file = "test/hardening/final_integration.jl"
+testset = "External audit compound substitution boundaries"
+lens = "positive"
+[[edge.evidence]]
+file = "test/formal_ir.jl"
+testset = "formal substitutions are capture-safe and kind-checked"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/final_integration.jl"
+testset = "External audit compound substitution boundaries"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/final_integration.jl"
+testset = "External audit compound substitution boundaries"
+lens = "nested"
+
+[[edge]]
+id = "ID-A-D-01"
+type = "identity"
+from = "NODE-A"
+to = "NODE-D"
+criticality = "release"
+contract = "Foundation identity, formal semantic digests, and declaration references are stable semantic identities; display labels and equal-looking foreign declarations do not replace them."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity"]
+deferred_lenses = []
+not_applicable_lenses = ["authority", "transactional", "replay", "nested", "mutation"]
+lens_rationale = "This edge qualifies semantic identity across formal IR and theory declarations; proof authority and bundle replay have separate edges."
+rationale = "Phase D semantic digests and declaration references incorporate the formal foundation and stable semantic identity from Phase A."
+
+[[edge.evidence]]
+file = "test/phase_d_identity.jl"
+testset = "Phase D trust and semantic identity foundations"
+lens = "positive"
+[[edge.evidence]]
+file = "test/phase_d_identity.jl"
+testset = "Phase D trust and semantic identity foundations"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_d_identity.jl"
+testset = "Phase D trust and semantic identity foundations"
+lens = "identity"
+
+[[edge]]
+id = "ID-D-E-01"
+type = "identity"
+from = "NODE-D"
+to = "NODE-E"
+criticality = "release"
+contract = "Runtime interpretation bindings resolve against the exact TheorySnapshot and declaration identity, not a matching display label."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "authority"]
+deferred_lenses = []
+not_applicable_lenses = ["transactional", "replay", "nested", "mutation"]
+lens_rationale = "The interpretation is immutable and diagnostic; foreign theory rejection and authority separation are the relevant checks."
+rationale = "The runtime/formal bridge must distinguish exact theory identity from structurally or visibly similar declarations."
+
+[[edge.evidence]]
+file = "test/phase_e_bridge.jl"
+testset = "Phase E interpretation substrate"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_e.jl"
+testset = "Phase E exact theory scope and whole-tree provider prevalidation"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_e_bridge.jl"
+testset = "Phase E structural binding checks"
+lens = "identity"
+[[edge.evidence]]
+file = "test/phase_e_bridge.jl"
+testset = "Phase E portability firewall and Phase D regression"
+lens = "authority"
+
+[[edge]]
+id = "ID-D-I-01"
+type = "identity"
+from = "NODE-D"
+to = "NODE-I"
+criticality = "release"
+contract = "An external theorem or checked artifact is reusable in a structured session only when its theory identity and exact target are valid for that session."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "transactional"]
+deferred_lenses = []
+not_applicable_lenses = ["authority", "replay", "nested", "mutation"]
+lens_rationale = "Cross-theory import is an identity check whose rejection must not alter the receiving session."
+rationale = "Phase I premise ownership is keyed to Phase D theory identity, not theorem labels or formula resemblance."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "theorem and checked-artifact evidence"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "structured theorem identity and portable replay"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I checked theorem reuse under nested assumptions"
+lens = "transactional"
+
+[[edge]]
+id = "ID-I-I-01"
+type = "identity"
+from = "NODE-I"
+to = "NODE-I"
+self_edge_rationale = "Structured proof sessions consume goals and evidence within the same phase; the contract separates producer session ownership from receiving session navigation."
+criticality = "release"
+contract = "A goal handle or local display name from another structured session cannot navigate, resolve, or authorize evidence in the receiving session."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "transactional"]
+deferred_lenses = []
+not_applicable_lenses = ["authority", "replay", "nested", "mutation"]
+lens_rationale = "Session ownership is the primary identity property; failed foreign operations must preserve the local proof tree."
+rationale = "Phase I goal IDs and navigation are deliberately session-local even when displayed formulas look identical."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "goal order, focus, and session ownership"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I deep context, branch isolation, and external artifact hardening"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "goal order, focus, and session ownership"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I failed application recovery and nested Or/Exists elimination"
+lens = "transactional"
+
+# Forbidden-flow firewall graph. Every edge states a must-not-cross rule.
+[[edge]]
+id = "FW-F-B-01"
+type = "firewall"
+flow = "forbidden"
+from = "NODE-F"
+to = "NODE-B"
+criticality = "release"
+contract = "A semantic Phase F set, including direct, product-wrapped, or nested forms, must not become a core Phase B formation domain."
+status = "QUALIFIED"
+required_lenses = ["negative", "authority", "nested", "mutation"]
+deferred_lenses = []
+not_applicable_lenses = ["positive", "identity", "transactional", "replay"]
+lens_rationale = "This is a forbidden promotion; the positive control is an ordinary core product, while there is no state or portable artifact."
+rationale = "ADR-0008 and ADR-0017 preserve a structural formation boundary between core terms and semantic set constructors."
+
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/phase_f.jl"
+testset = "Phase F semantic-constructor product formation matrix"
+lens = "authority"
+[[edge.evidence]]
+file = "test/hardening/phase_f.jl"
+testset = "Phase F semantic-constructor product formation matrix"
+lens = "nested"
+[[edge.evidence]]
+file = "test/hardening/mutation/mut_f_product_formation.jl"
+testset = "MUTATION KILLER F-PRODUCT-FORMATION"
+lens = "mutation"
+
+[[edge]]
+id = "FW-G-B-01"
+type = "firewall"
+flow = "forbidden"
+from = "NODE-G"
+to = "NODE-B"
+criticality = "release"
+contract = "A SetKind map-result term may remain a valid term but must not gain core formation-domain authority directly or through a product."
+status = "QUALIFIED"
+required_lenses = ["negative", "authority", "mutation"]
+deferred_lenses = []
+not_applicable_lenses = ["positive", "identity", "transactional", "replay", "nested"]
+lens_rationale = "The relevant positive control is ordinary term use; the firewall concerns formation authority and has a dedicated mutation."
+rationale = "The dynamic map-result kind is not a substitute for Phase B structural formation qualification."
+
+[[edge.evidence]]
+file = "test/phase_g_relation_map_calculus.jl"
+testset = "Kernel map-result formation and no subset promotion"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/hardening/mutation/mut_f_map_result_domain.jl"
+testset = "MUTATION KILLER F-SETKIND-MAP-RESULT"
+lens = "mutation"
+[[edge.evidence]]
+file = "test/governance/edge_contracts.jl"
+testset = "FW-G-B-01 derived propositions do not promote formation"
+lens = "negative"
+[[edge.evidence]]
+file = "test/governance/edge_contracts.jl"
+testset = "FW-G-B-01 derived propositions do not promote formation"
+lens = "authority"
+
+[[edge]]
+id = "FW-F-B-02"
+type = "firewall"
+flow = "forbidden"
+from = "NODE-F"
+to = "NODE-B"
+criticality = "release"
+contract = "A derived membership proposition remains an ordinary proposition and cannot silently add structural facts to a FormationContext."
+status = "QUALIFIED"
+required_lenses = ["negative", "authority"]
+deferred_lenses = []
+not_applicable_lenses = ["positive", "identity", "transactional", "replay", "nested", "mutation"]
+lens_rationale = "Automatic proposition-to-formation transport is explicitly deferred; current qualification verifies that it does not occur implicitly."
+rationale = "Formation context extension is explicit; proving membership does not itself promote a term to structural formation authority."
+
+[[edge.evidence]]
+file = "test/phase_g_relation_map_calculus.jl"
+testset = "Kernel map-result formation and no subset promotion"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+
+[[edge]]
+id = "FW-E-D-01"
+type = "firewall"
+flow = "forbidden"
+from = "NODE-E"
+to = "NODE-D"
+criticality = "release"
+contract = "RuntimeObservation, BridgeComparison, or other runtime diagnostics must not become CheckedProofArtifact evidence or theorem admission."
+status = "QUALIFIED"
+required_lenses = ["negative", "authority", "identity"]
+deferred_lenses = []
+not_applicable_lenses = ["positive", "transactional", "replay", "nested", "mutation"]
+lens_rationale = "Runtime diagnostics are session-local observations; the release contract is that their judgment basis never acquires proof authority."
+rationale = "Phase E observations are explicitly nonportable and Phase D proof admission accepts only validated certificates."
+
+[[edge.evidence]]
+file = "test/phase_e_bridge.jl"
+testset = "Phase E proof-promotion firewall"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/phase_e_bridge.jl"
+testset = "Phase E portability firewall and Phase D regression"
+lens = "identity"
+
+[[edge]]
+id = "FW-E-C-01"
+type = "firewall"
+flow = "forbidden"
+from = "NODE-E"
+to = "NODE-C"
+criticality = "release"
+contract = "A runtime Judgment or observation does not count as a proof certificate or kernel premise."
+status = "QUALIFIED"
+required_lenses = ["negative", "authority"]
+deferred_lenses = []
+not_applicable_lenses = ["positive", "identity", "transactional", "replay", "nested", "mutation"]
+lens_rationale = "The assertion is a type and trust boundary; runtime interpretation state is not part of proof checking."
+rationale = "The kernel accepts only its closed proof-certificate language and does not inspect runtime observation values."
+
+[[edge.evidence]]
+file = "test/phase_e_bridge.jl"
+testset = "Phase E formal judgments"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_e_bridge.jl"
+testset = "Phase E proof-promotion firewall"
+lens = "authority"
+
+[[edge]]
+id = "FW-H-D-01"
+type = "firewall"
+flow = "forbidden"
+from = "NODE-H"
+to = "NODE-D"
+criticality = "release"
+contract = "FiniteDecisionResult, FiniteDecisionTrace, witness paths, counterexample paths, and search-complete metadata are diagnostics, not checked proof evidence."
+status = "QUALIFIED"
+required_lenses = ["negative", "authority", "identity", "replay"]
+deferred_lenses = []
+not_applicable_lenses = ["positive", "transactional", "nested", "mutation"]
+lens_rationale = "A valid checked proof may cross separately; trace and result objects cannot become authority or survive as proof evidence by themselves."
+rationale = "Phase H intentionally separates checked proof/refutation artifacts from diagnostic search results and traces."
+
+[[edge.evidence]]
+file = "test/phase_h_finite_reasoning.jl"
+testset = "Phase H certified finite reasoning"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/hardening/phase_h.jl"
+testset = "Phase H trace extraction is bound to the top-level target"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "replay"
+
+[[edge]]
+id = "FW-H-D-02"
+type = "firewall"
+flow = "forbidden"
+from = "NODE-H"
+to = "NODE-D"
+criticality = "release"
+contract = "A complete finite search with unknown cases and no counterexample must not be converted automatically into a theorem or proof artifact."
+status = "QUALIFIED"
+required_lenses = ["negative", "authority"]
+deferred_lenses = []
+not_applicable_lenses = ["positive", "identity", "transactional", "replay", "nested", "mutation"]
+lens_rationale = "This is a must-not-promote result distinction; finite search completeness alone has no proof authority."
+rationale = "Phase H returns undecided results when the finite compiler lacks proof or refutation evidence, even if a search was complete."
+
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_h_finite_reasoning.jl"
+testset = "Phase H certified finite reasoning"
+lens = "authority"
+
+[[edge]]
+id = "FW-G-D-01"
+type = "firewall"
+flow = "forbidden"
+from = "NODE-G"
+to = "NODE-D"
+criticality = "release"
+contract = "Constructing a Phase G theorem statement, including G-THM-04 through G-THM-06, does not establish proof status or theorem admission."
+status = "QUALIFIED"
+required_lenses = ["negative", "authority", "replay"]
+deferred_lenses = []
+not_applicable_lenses = ["positive", "identity", "transactional", "nested", "mutation"]
+lens_rationale = "Statement targets are covered; proof-library work for G-THM-04/05/06 remains explicitly deferred."
+rationale = "The Phase G target corpus distinguishes G-THM-01/02/03 kernel-checked proofs from G-THM-04/05/06 statement-only targets."
+
+[[edge.evidence]]
+file = "test/hardening/phase_g.jl"
+testset = "Phase G deterministic signature, calculus, and theorem-target hardening"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/phase_g.jl"
+testset = "Phase G deterministic signature, calculus, and theorem-target hardening"
+lens = "authority"
+[[edge.evidence]]
+file = "test/phase_g_relation_map_calculus.jl"
+testset = "Phase G syntax identity, portability, traversal, and codec"
+lens = "replay"
+
+[[edge]]
+id = "FW-D-I-01"
+type = "firewall"
+flow = "forbidden"
+from = "NODE-D"
+to = "NODE-I"
+criticality = "release"
+contract = "A valid artifact from a foreign TheorySnapshot cannot become local Phase I proof evidence solely because its formula or label matches."
+status = "QUALIFIED"
+required_lenses = ["negative", "identity", "authority", "transactional"]
+deferred_lenses = []
+not_applicable_lenses = ["positive", "replay", "nested", "mutation"]
+lens_rationale = "Foreign artifact rejection is theory-identity-sensitive, blocks authority, and must leave the receiving session unchanged."
+rationale = "Theory digests and proof premises are checked at import; matching statements do not erase theory ownership."
+
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "structured theorem identity and portable replay"
+lens = "identity"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "exact evidence and assumptions"
+lens = "authority"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I failed application recovery and nested Or/Exists elimination"
+lens = "transactional"
+
+[[edge]]
+id = "FW-I-I-01"
+type = "firewall"
+flow = "forbidden"
+from = "NODE-I"
+to = "NODE-I"
+self_edge_rationale = "A foreign goal or display name is produced and rejected inside distinct Phase I sessions; same-phase endpoints describe that session-ownership firewall."
+criticality = "release"
+contract = "A local proof display name or summary from another session cannot transfer proof evidence identity into the receiving session."
+status = "QUALIFIED"
+required_lenses = ["negative", "identity", "authority", "transactional"]
+deferred_lenses = []
+not_applicable_lenses = ["positive", "replay", "nested", "mutation"]
+lens_rationale = "This firewall is scoped to session identity, evidence lookup, and state preservation on rejection."
+rationale = "Structured proof local names and goal handles are navigational conveniences with session-local ownership."
+
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I deep context, branch isolation, and external artifact hardening"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "goal order, focus, and session ownership"
+lens = "identity"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "exact evidence and assumptions"
+lens = "authority"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I failed application recovery and nested Or/Exists elimination"
+lens = "transactional"
+
+[[edge]]
+id = "FW-I-I-02"
+type = "firewall"
+flow = "forbidden"
+from = "NODE-I"
+to = "NODE-I"
+self_edge_rationale = "Foreign StructuredGoal navigation is rejected by a receiving Phase I session; both producer and consumer belong to Phase I."
+criticality = "release"
+contract = "A foreign StructuredGoal handle cannot focus, advance, or navigate a local session goal."
+status = "QUALIFIED"
+required_lenses = ["negative", "identity", "transactional"]
+deferred_lenses = []
+not_applicable_lenses = ["positive", "authority", "replay", "nested", "mutation"]
+lens_rationale = "Foreign navigation must reject on session ownership and preserve the receiving goal ordering and proof tree."
+rationale = "Phase I has explicit session ownership and goal navigation contracts for foreign structured goals."
+
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "goal order, focus, and session ownership"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I deep context, branch isolation, and external artifact hardening"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I failed application recovery and nested Or/Exists elimination"
+lens = "transactional"
+
+[[edge]]
+id = "FW-D-D-01"
+type = "firewall"
+flow = "forbidden"
+from = "NODE-D"
+to = "NODE-D"
+self_edge_rationale = "Portable syntax and checked proof authority coexist in Phase D but are distinct artifact roles; decoding a syntax tree is not replay acceptance."
+criticality = "release"
+contract = "Decoded portable syntax does not become checked authority until the declared validation, kernel replay, and bundle checks succeed."
+status = "QUALIFIED"
+required_lenses = ["negative", "authority", "replay", "mutation"]
+deferred_lenses = []
+not_applicable_lenses = ["positive", "identity", "transactional", "nested"]
+lens_rationale = "The firewall is portable-syntax validation and replay; interactive state and binder-specific depth are separately covered."
+rationale = "Portable decoding and proof verification are separate steps in the Phase D codec and bundle APIs."
+
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D explicit IR and proof-node codec tags"
+lens = "negative"
+[[edge.evidence]]
+file = "test/hardening/constitutional.jl"
+testset = "A-I cross-phase constitutional boundaries"
+lens = "authority"
+[[edge.evidence]]
+file = "test/phase_d_complete.jl"
+testset = "Phase D proof portability and exact signature closure"
+lens = "replay"
+[[edge.evidence]]
+file = "test/hardening/mutation/mut_d_codec_tag.jl"
+testset = "MUTATION KILLER D-UNKNOWN-CODEC-TAG"
+lens = "mutation"
+
+# Identity and transactional state are part of the Phase I trust boundary.
+[[edge]]
+id = "STATE-I-I-01"
+type = "state"
+from = "NODE-I"
+to = "NODE-I"
+self_edge_rationale = "The producer and consumer are successive states of one Phase I session; a rejected operation must preserve the prior state."
+criticality = "release"
+contract = "A rejected proof operation preserves goal identity, open goals, context, and proof tree whenever the public operation promises failure atomicity."
+status = "QUALIFIED"
+required_lenses = ["positive", "negative", "identity", "transactional"]
+deferred_lenses = []
+not_applicable_lenses = ["authority", "replay", "nested", "mutation"]
+lens_rationale = "This is an explicit session state contract; artifact portability and kernel authority are separate boundaries."
+rationale = "Phase I is stateful, and failed formation, evidence, witness, and application operations must not partially mutate its proof session."
+
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I composed quantifier, application, and branch workflows"
+lens = "positive"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I failed application recovery and nested Or/Exists elimination"
+lens = "negative"
+[[edge.evidence]]
+file = "test/phase_i_structured_proof_ux.jl"
+testset = "goal order, focus, and session ownership"
+lens = "identity"
+[[edge.evidence]]
+file = "test/hardening/phase_i.jl"
+testset = "Phase I failed application recovery and nested Or/Exists elimination"
+lens = "transactional"
+
+[[workflow]]
+id = "WF-I-RESEARCH-CORPUS"
+description = "The Phase I research corpus composes set/map/relation statements, declarations, structured proofs, finite artifacts, and fresh replay."
+edges = ["DEP-A-B-01", "DEP-B-F-01", "DEP-F-G-01", "DEP-G-I-01", "DEP-D-I-01", "AUTH-D-I-01", "AUTH-I-C-01", "AUTH-C-D-01", "AUTH-I-D-01", "REPLAY-I-D-01", "REPLAY-D-D-01"]
+status = "QUALIFIED"
+evidence_file = "test/phase_i_structured_proof_ux.jl"
+evidence_testset = "public API research corpus and fresh replay"
+
+[[workflow]]
+id = "WF-H-FINITE-IMPORT"
+description = "A finite checked artifact is imported by a same-theory structured session, kernel-checked, admitted as a theorem, bundled, and replayed."
+edges = ["DEP-D-H-01", "DEP-F-H-01", "AUTH-H-D-01", "AUTH-H-I-01", "AUTH-D-I-01", "AUTH-I-C-01", "AUTH-C-D-01", "AUTH-I-D-01", "REPLAY-H-D-01", "REPLAY-I-D-01", "REPLAY-D-D-01"]
+status = "QUALIFIED"
+evidence_file = "test/hardening/constitutional.jl"
+evidence_testset = "A-I cross-phase constitutional boundaries"
+
+[[workflow]]
+id = "WF-E-DIAGNOSTIC-FIREWALL"
+description = "Runtime observations are produced and compared while remaining nonportable diagnostics outside proof admission and kernel authority."
+edges = ["DEP-D-E-01", "DEP-A-E-01", "FW-E-D-01", "FW-E-C-01"]
+status = "QUALIFIED"
+evidence_file = "test/phase_e_bridge.jl"
+evidence_testset = "Phase E proof-promotion firewall"
+
+[[workflow]]
+id = "WF-G-STATEMENT-TARGETS"
+description = "G-THM-04 through G-THM-06 retain exact statement-target coverage while proof status remains deferred."
+edges = ["DEP-F-G-01", "DEP-B-G-01", "FW-G-D-01"]
+status = "DEFERRED"
+evidence_file = "test/hardening/phase_g.jl"
+evidence_testset = "Phase G deterministic signature, calculus, and theorem-target hardening"
+
+[[finding]]
+id = "FG-FORM-01"
+disposition = "Previously fixed; mapped to recursive formation and semantic-set firewalls."
+edges = ["DEP-B-F-01", "FW-F-B-01", "FW-G-B-01"]
+
+[[finding]]
+id = "G-COMP-01"
+disposition = "Historical bare-variable repair was incomplete; compound lowering is covered by the external-audit regression."
+edges = ["DEP-A-G-01", "DEP-B-G-01", "DEP-F-G-01", "ID-A-B-01"]
+
+[[finding]]
+id = "H-TRACE-01"
+disposition = "Previously fixed; top-level trace target binding and diagnostic authority firewall are mapped."
+edges = ["AUTH-H-D-01", "FW-H-D-01"]
+
+[[finding]]
+id = "EXT-BIND-01"
+disposition = "Previously fixed; compound map, pair, and family replacements are covered by the binder and set/map composition edges."
+edges = ["DEP-A-G-01", "DEP-B-G-01", "DEP-F-G-01", "DEP-G-I-01", "ID-A-B-01"]
+
+[[finding]]
+id = "EXT-MUT-01"
+disposition = "Previously fixed; pristine controls, source-path checks, assertion-only kills, and error rejection remain in the mutation campaign."
+edges = ["DEP-A-B-01", "DEP-B-C-01", "AUTH-A-C-01", "REPLAY-D-D-01", "DEP-B-F-01", "FW-F-B-01", "FW-G-B-01", "DEP-F-G-01", "DEP-G-I-01", "AUTH-H-D-01"]
+
+[[mutation]]
+id = "MUT-A-BINDER-KIND"
+file = "test/hardening/mutation/mut_a_binder_kind.jl"
+testset = "MUTATION KILLER A-BINDER-KIND"
+campaign = "scripts/hardening/run_mutation_campaign.ps1"
+edges = ["DEP-A-B-01"]
+
+[[mutation]]
+id = "MUT-B-FORMATION-QUALIFICATION"
+file = "test/hardening/mutation/mut_b_formation.jl"
+testset = "MUTATION KILLER B-FORMATION-QUALIFICATION"
+campaign = "scripts/hardening/run_mutation_campaign.ps1"
+edges = ["DEP-B-C-01", "DEP-B-F-01"]
+
+[[mutation]]
+id = "MUT-C-KERNEL-TARGET"
+file = "test/hardening/mutation/mut_c_kernel_target.jl"
+testset = "MUTATION KILLER C-KERNEL-TARGET"
+campaign = "scripts/hardening/run_mutation_campaign.ps1"
+edges = ["DEP-A-C-01", "AUTH-A-C-01"]
+
+[[mutation]]
+id = "MUT-D-UNKNOWN-CODEC-TAG"
+file = "test/hardening/mutation/mut_d_codec_tag.jl"
+testset = "MUTATION KILLER D-UNKNOWN-CODEC-TAG"
+campaign = "scripts/hardening/run_mutation_campaign.ps1"
+edges = ["REPLAY-D-D-01", "FW-D-D-01"]
+
+[[mutation]]
+id = "MUT-F-PRODUCT-FORMATION"
+file = "test/hardening/mutation/mut_f_product_formation.jl"
+testset = "MUTATION KILLER F-PRODUCT-FORMATION"
+campaign = "scripts/hardening/run_mutation_campaign.ps1"
+edges = ["DEP-B-F-01", "FW-F-B-01"]
+
+[[mutation]]
+id = "MUT-F-MAP-RESULT-DOMAIN"
+file = "test/hardening/mutation/mut_f_map_result_domain.jl"
+testset = "MUTATION KILLER F-SETKIND-MAP-RESULT"
+campaign = "scripts/hardening/run_mutation_campaign.ps1"
+edges = ["FW-G-B-01"]
+
+[[mutation]]
+id = "MUT-G-SURFACE-SUBSTITUTION"
+file = "test/hardening/mutation/mut_g_substitution.jl"
+testset = "MUTATION KILLER G-SURFACE-SUBSTITUTION"
+campaign = "scripts/hardening/run_mutation_campaign.ps1"
+edges = ["DEP-F-G-01", "DEP-G-I-01"]
+
+[[mutation]]
+id = "MUT-G-COMPOUND-LOWERING"
+file = "test/hardening/final_integration.jl"
+testset = "External audit compound substitution boundaries"
+campaign = "scripts/hardening/run_mutation_campaign.ps1"
+edges = ["ID-A-B-01", "DEP-F-G-01", "DEP-G-I-01"]
+
+[[mutation]]
+id = "MUT-H-TRACE-TARGET-BINDING"
+file = "test/hardening/mutation/mut_h_trace_target.jl"
+testset = "MUTATION KILLER H-TRACE-TARGET"
+campaign = "scripts/hardening/run_mutation_campaign.ps1"
+edges = ["AUTH-H-D-01", "FW-H-D-01"]
+
+[[theorem_status]]
+id = "G-THM-01"
+status = "KERNEL_CHECKED"
+proof_status = "KERNEL_CHECKED"
+evidence = "test/hardening/phase_g.jl"
+testset = "Phase G image-union and relation-associativity kernel theorems"
+
+[[theorem_status]]
+id = "G-THM-02"
+status = "KERNEL_CHECKED"
+proof_status = "KERNEL_CHECKED"
+evidence = "test/hardening/phase_g.jl"
+testset = "Phase G preimage-of-union kernel theorem coverage"
+
+[[theorem_status]]
+id = "G-THM-03"
+status = "KERNEL_CHECKED"
+proof_status = "KERNEL_CHECKED"
+evidence = "test/hardening/phase_g.jl"
+testset = "Phase G image-union and relation-associativity kernel theorems"
+
+[[theorem_status]]
+id = "G-THM-04"
+status = "STATEMENT_ONLY"
+proof_status = "DEFERRED"
+evidence = "test/hardening/phase_g.jl"
+testset = "Phase G deterministic signature, calculus, and theorem-target hardening"
+
+[[theorem_status]]
+id = "G-THM-05"
+status = "STATEMENT_ONLY"
+proof_status = "DEFERRED"
+evidence = "test/hardening/phase_g.jl"
+testset = "Phase G deterministic signature, calculus, and theorem-target hardening"
+
+[[theorem_status]]
+id = "G-THM-06"
+status = "STATEMENT_ONLY"
+proof_status = "DEFERRED"
+evidence = "test/hardening/phase_g.jl"
+testset = "Phase G deterministic signature, calculus, and theorem-target hardening"
+
+[future_paper_case_schema]
+required_fields = ["paper_case", "phase_nodes", "dependency_edges", "authority_path", "assumptions", "kernel_checked_targets", "deferred_steps", "replay_boundary"]
+implemented_paper_cases = []

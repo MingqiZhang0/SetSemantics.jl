@@ -1,9 +1,22 @@
+param([string]$Julia = '')
 $ErrorActionPreference = 'Stop'
 
+if ([string]::IsNullOrWhiteSpace($Julia)) {
+    $candidate = 'C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\bin\julia.exe'
+    if (Test-Path -LiteralPath $candidate) { $Julia = $candidate }
+    else {
+        $command = Get-Command julia -ErrorAction SilentlyContinue
+        if ($null -ne $command) { $Julia = $command.Source }
+        else { throw 'Julia was not found. Pass -Julia with the Julia executable path.' }
+    }
+}
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$tempPrefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
-$tempRoot = Join-Path $tempPrefix `
-    ("setsemantics-mutants-" + [Guid]::NewGuid().ToString('N'))
+$repoPrefix = [IO.Path]::GetFullPath($repoRoot).TrimEnd('\') + '\'
+$tempRoot = Join-Path $repoRoot `
+    (".mutation-campaign-" + [Guid]::NewGuid().ToString('N'))
+$savedLoadPath = $env:JULIA_LOAD_PATH
+$env:JULIA_LOAD_PATH = '@;@stdlib'
 
 function Copy-CampaignTree([string]$destination) {
     New-Item -ItemType Directory -Path $destination | Out-Null
@@ -39,7 +52,7 @@ function Invoke-Mutant(
     Push-Location $destination
     try {
         $ErrorActionPreference = 'Continue'
-        $control = & julia --compiled-modules=no --project=. --startup-file=no $loaderPath $runner 2>&1
+        $control = & $Julia --compiled-modules=no --project=. --startup-file=no $loaderPath $runner 2>&1
         $controlExit = $LASTEXITCODE
     }
     finally {
@@ -55,7 +68,7 @@ function Invoke-Mutant(
     $savedErrorPreference = $ErrorActionPreference
     try {
         $ErrorActionPreference = 'Continue'
-        $output = & julia --compiled-modules=no --project=. --startup-file=no $loaderPath $runner 2>&1
+        $output = & $Julia --compiled-modules=no --project=. --startup-file=no $loaderPath $runner 2>&1
         $exitCode = $LASTEXITCODE
     }
     finally {
@@ -124,10 +137,12 @@ try {
         'MUTATION KILLER H-TRACE-TARGET'
 }
 finally {
+    $env:JULIA_LOAD_PATH = $savedLoadPath
     $resolvedTempRoot = [IO.Path]::GetFullPath($tempRoot)
-    if (-not $resolvedTempRoot.StartsWith($tempPrefix,
-            [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Refusing to remove path outside the system temp directory: $resolvedTempRoot"
+    if ($resolvedTempRoot -eq [IO.Path]::GetFullPath($repoRoot) -or
+            -not $resolvedTempRoot.StartsWith($repoPrefix, [StringComparison]::OrdinalIgnoreCase) -or
+            -not (Split-Path -Leaf $resolvedTempRoot).StartsWith('.mutation-campaign-', [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Refusing to remove an unsafe mutation-campaign path: $resolvedTempRoot"
     }
     Remove-Item -LiteralPath $resolvedTempRoot -Recurse -Force
 }
