@@ -182,6 +182,7 @@ function _form_relation_formula(relation::FormalRelationSymbol, left::FormalTerm
 end
 
 function _check_scoped_term(term::FormalTerm, facts)
+    term isa _ScopedRecipeSet && throw(ArgumentError("unresolved scoped set is not canonical"))
     if term isa MapApplicationTerm
         _check_qualification(facts, term.qualification, "map application";
             structural_terms=(term.argument,))
@@ -221,6 +222,7 @@ function _check_scoped_term(term::FormalTerm, facts)
 end
 
 function _check_scoped_formula(formula::FormalFormula, facts)
+    formula isa _ScopedMembershipFormula && throw(ArgumentError("unresolved scoped formula is not canonical"))
     check(term) = _check_scoped_term(term, facts)
     if formula isa MembershipFormula
         check(formula.element); check(formula.set)

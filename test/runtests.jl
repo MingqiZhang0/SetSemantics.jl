@@ -137,7 +137,7 @@ const _PHASE_TEST_FILES = Dict(
     "D" => ("phase_d_identity.jl", "phase_d_research_declarations.jl",
         "phase_d_complete.jl", "hardening/phase_d.jl"),
     "E" => ("phase_e_bridge.jl", "hardening/phase_e.jl"),
-    "F" => ("phase_f_set_calculus.jl", "hardening/phase_f.jl"),
+    "F" => ("phase_f_set_calculus.jl", "hardening/phase_f.jl", "hardening/scoped_binder_provenance.jl"),
     "G" => ("phase_g_relation_map_calculus.jl", "hardening/phase_g.jl"),
     "H" => ("phase_h_finite_reasoning.jl", "hardening/phase_h.jl"),
     "I" => ("phase_i_structured_proof_ux.jl", "hardening/phase_i.jl"))

@@ -18,8 +18,11 @@ include("formal/formulas.jl")
 include("formal/binders.jl")
 include("formal/scoped.jl")
 include("formal/substitution.jl")
+include("formal/binder_recipe_types.jl")
 include("formal/set_calculus.jl")
+include("formal/binder_recipes.jl")
 include("formal/relation_map_calculus.jl")
+
 
 include("theory/semantic_ids.jl")
 include("theory/research_declarations.jl")

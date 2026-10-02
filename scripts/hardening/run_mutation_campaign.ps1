@@ -1,3 +1,4 @@
+param([string]$Julia = 'julia')
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -39,7 +40,7 @@ function Invoke-Mutant(
     Push-Location $destination
     try {
         $ErrorActionPreference = 'Continue'
-        $control = & julia --compiled-modules=no --project=. --startup-file=no $loaderPath $runner 2>&1
+        $control = & $Julia --compiled-modules=no --project=. --startup-file=no $loaderPath $runner 2>&1
         $controlExit = $LASTEXITCODE
     }
     finally {
@@ -55,7 +56,7 @@ function Invoke-Mutant(
     $savedErrorPreference = $ErrorActionPreference
     try {
         $ErrorActionPreference = 'Continue'
-        $output = & julia --compiled-modules=no --project=. --startup-file=no $loaderPath $runner 2>&1
+        $output = & $Julia --compiled-modules=no --project=. --startup-file=no $loaderPath $runner 2>&1
         $exitCode = $LASTEXITCODE
     }
     finally {
@@ -117,6 +118,21 @@ try {
         'return _canonicalize_term(term, binders)' 'return term' `
         'test/hardening/final_integration.jl' `
         'External audit compound substitution boundaries'
+    Invoke-Mutant 'M10-drop-capture-provenance' 'src/formal/set_calculus.jl' `
+        'recipe = _ScopedSetFamily(index_set, index_kind, ambient, element_kind, variable, body)`n    isempty(_recipe_captures(recipe)) || return recipe' `
+        'recipe = _ScopedSetFamily(index_set, index_kind, ambient, element_kind, variable, body)`n    nothing' `
+        'test/hardening/mutation/mut_provenance_escape.jl' `
+        'MUTATION KILLER BIND-02 FOREIGN CAPTURE'
+    Invoke-Mutant 'M11-positional-rebinding' 'src/formal/binders.jl' `
+        'return findfirst(id -> id === identity, binders)' `
+        'return isempty(binders) ? nothing : 1' `
+        'test/hardening/mutation/mut_provenance_escape.jl' `
+        'MUTATION KILLER BIND-02 FOREIGN CAPTURE'
+    Invoke-Mutant 'M12-reduction-before-validation' 'src/formal/binder_recipes.jl' `
+        'return _ScopedMembershipFormula(element, set, required)' `
+        'set isa _ScopedIndexedSet && set.family.body isa EmptySetTerm && return BottomFormula()`n        return _ScopedMembershipFormula(element, set, required)' `
+        'test/hardening/mutation/mut_provenance_reduction.jl' `
+        'MUTATION KILLER PROV-14 SOURCE BEFORE REDUCTION'
     Invoke-Mutant 'H-trace-target-binding' 'src/reasoning/finite_reasoning.jl' `
         'event.kind === :witness && _ir_equal(event.formula, result.target)' `
         'event.kind === :witness' `
@@ -131,3 +147,6 @@ finally {
     }
     Remove-Item -LiteralPath $resolvedTempRoot -Recurse -Force
 }
+
+# Expected mutant child failures must not become the successful campaign exit.
+exit 0
