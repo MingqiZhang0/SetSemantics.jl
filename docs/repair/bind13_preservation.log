@@ -1,0 +1,17 @@
+base: 4f85252559982bad78a0b7d12152699752286425
+main branch:
+codex/v0.3-split-foundation-prototypes
+main HEAD:
+71ab6d7c4918a574aa85b891260438b79959140a
+v0.2.0 peeled:
+38f6e69a55d0c83e6d3fc7d6d80392f9550f01a6
+v0.3 ref:
+71ab6d7c4918a574aa85b891260438b79959140a
+research note SHA256:
+61B63D4A9F918CDF6804915A135F00CC9EA6680E79F875DBA85C463AC42B1D41
+main status:
+?? SetSemantics_v0.2_Research_Design.md
+repair branch:
+codex/v0.2.1-bind13-contextual-derivation-fix
+protected source / public exports / Project / historical reports diff:
+repair Manifest exists: False

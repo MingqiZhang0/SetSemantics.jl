@@ -1,0 +1,8 @@
+Test Summary:                      | Pass  Total     Time
+Phase H certified finite reasoning |   93     93  1m43.8s
+Test Summary:                                             | Pass  Total  Time
+Phase H trace extraction is bound to the top-level target |    4      4  0.1s
+Test Summary:                                           | Pass  Total  Time
+Phase H eight representative compiler and replay stress |   57     57  5.9s
+Test Summary:                                          | Pass  Total   Time
+Phase H wrapper dogfood and negative property evidence |   32     32  17.6s

@@ -1,0 +1,11 @@
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+comprehension: actual=ElementEqualityFormula; oracle=ElementEqualityFormula; equal=true; bytes_equal=true; digest_equal=true
+indexed union: actual=ExistsInFormula; oracle=ExistsInFormula; equal=true; bytes_equal=true; digest_equal=true
+indexed intersection: actual=ForAllInFormula; oracle=ForAllInFormula; equal=true; bytes_equal=true; digest_equal=true
+Test Summary:                                      | Pass  Total  Time
+Independent BIND-11 historical statement signature |   12     12  2.7s

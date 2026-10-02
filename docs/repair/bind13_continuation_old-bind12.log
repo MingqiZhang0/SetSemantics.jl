@@ -1,0 +1,113 @@
+PRISTINE OWNER: V03-BIND12-family-self-authority
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                                                 | Pass  Total  Time
+V03-BIND-12 transformed membership requirement stays deferred |   27     27  4.0s
+Test Summary:                                       | Pass  Total  Time
+V03-BIND-12 family index requirement stays deferred |   18     18  0.7s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+Test Summary:                                                 | Pass  Total  Time
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+V03-BIND-12 transformed membership requirement stays deferred |   27     27  4.0s
+
+V03-BIND-12 family index requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:111
+  Expression: transformed isa B12._ScopedFamilyValue
+   Evaluated: EmptySetTerm(DeclaredConstantTerm("bind12.test.domain", SetKind), ObjectKind, SetKind) isa SetSemantics._ScopedFamilyValue
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:111 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-12 family index requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:113
+  Expression: !(is_portable(transformed))
+   Evaluated: !(is_portable(EmptySetTerm(DeclaredConstantTerm("bind12.test.domain", SetKind), ObjectKind, SetKind)))
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:113 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-12 family index requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:114
+  Expression: canonicalize(transformed)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:114 [inlined]
+
+V03-BIND-12 family index requirement stays deferred: Error During Test at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:146
+  Test threw exception
+  Expression: canonicalize(structural; context = FormationContext(membership_formula(q, B12_E))) == empty_set(B12_D)
+  ArgumentError: map application requires the scoped fact ParameterTerm("bind12.test.index-map-argument", ObjectKind) ∈ DeclaredConstantTerm("bind12.test.other-domain", SetKind)
+  Stacktrace:
+    [1] _check_qualification(facts::Tuple{MembershipFormula}, fact::MembershipFormula, role::String; structural_terms::Tuple{ParameterTerm})
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\scoped.jl:62
+    [2] kwcall(::@NamedTuple{structural_terms::Tuple{ParameterTerm}}, ::typeof(SetSemantics._check_qualification), facts::Tuple{MembershipFormula}, fact::MembershipFormula, role::String)
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\scoped.jl:55
+    [3] _check_scoped_term(term::MapApplicationTerm, facts::Tuple{MembershipFormula})
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\scoped.jl:215
+    [4] _derive_structural_formation(term::MapApplicationTerm, facts::Tuple{MembershipFormula})
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\scoped.jl:130
+    [5] _available_formation_facts(context::FormationContext, terms::MapApplicationTerm)
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\scoped.jl:39
+    [6] family_value(family::FormalSetFamily, index::MapApplicationTerm; context::FormationContext)
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\set_calculus.jl:726
+    [7] kwcall(::@NamedTuple{context::FormationContext}, ::typeof(family_value), family::FormalSetFamily, index::MapApplicationTerm)
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\set_calculus.jl:719
+    [8] _lower_recipe(recipe::Any, binders::Any; context::FormationContext)
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\binder_recipes.jl:139
+    [9] _lower_recipe
+      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\binder_recipes.jl:108 [inlined]
+   [10] _canonicalize_term
+      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\binders.jl:166 [inlined]
+   [11] canonicalize(term::SetSemantics._ScopedFamilyValue{FormalSetFamily}; context::FormationContext)
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\binders.jl:288
+   [12] kwcall(::@NamedTuple{context::FormationContext}, ::typeof(canonicalize), term::SetSemantics._ScopedFamilyValue{FormalSetFamily})
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\binders.jl:287
+   [13] top-level scope
+      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88
+   [14] macro expansion
+      @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [15] macro expansion
+      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:146 [inlined]
+   [16] macro expansion
+      @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:750 [inlined]
+Test Summary:                                       | Pass  Fail  Error  Total  Time
+V03-BIND-12 family index requirement stays deferred |   14     3      1     18  2.6s
+RNG of the outermost testset: Random.Xoshiro(0x9a362c8c8e7ea78c, 0xa7e476cefe264106, 0x8b74605a637fd77a, 0x8ca056d53f4c71cd, 0x238bd2923587bc9b)
+ERROR: LoadError: Some tests did not pass: 14 passed, 3 failed, 1 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:87
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\mutation\mut_bind12_family_self_authority.jl:1
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\audit_loader.jl:1
+Exception: C:\Users\pc\AppData\Local\Temp\bind13-continuation-20261002\old-bind12.ps1:81
+Line |
+  81 |          throw "INVALID MUTATION RESULT: $name did not fail in its iso …
+     |          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | INVALID MUTATION RESULT: V03-BIND12-family-self-authority did not fail in its isolated owning testset SOURCE
+     | VERIFIED:
+     | C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\SetSemantics.jl WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown. WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown. Test Summary:                                                 | Pass  Total  Time WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test. WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test. WARNING: Imported binding Logging.Info was undeclared at import time during import to Test. WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test. V03-BIND-12 transformed membership requirement stays deferred |   27     27  4.0s  V03-BIND-12 family index requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:111   Expression: transformed isa B12._ScopedFamilyValue    Evaluated: EmptySetTerm(DeclaredConstantTerm("bind12.test.domain", SetKind), ObjectKind, SetKind) isa SetSemantics._ScopedFamilyValue   Stacktrace:    [1] top-level scope      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88    [2] macro expansion      @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]    [3] macro expansion      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:111 [inlined]    [4] macro expansion      @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]  V03-BIND-12 family index requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:113   Expression: !(is_portable(transformed))    Evaluated: !(is_portable(EmptySetTerm(DeclaredConstantTerm("bind12.test.domain", SetKind), ObjectKind, SetKind)))   Stacktrace:    [1] top-level scope      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88    [2] macro expansion      @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]    [3] macro expansion      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:113 [inlined]    [4] macro expansion      @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]  V03-BIND-12 family index requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:114   Expression: canonicalize(transformed)     Expected: ArgumentError   No exception thrown   Stacktrace:    [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)      @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910    [2] top-level scope      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88    [3] macro expansion      @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]    [4] macro expansion      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:114 [inlined]  V03-BIND-12 family index requirement stays deferred: Error During Test at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:146   Test threw exception   Expression: canonicalize(structural; context = FormationContext(membership_formula(q, B12_E))) == empty_set(B12_D)   ArgumentError: map application requires the scoped fact ParameterTerm("bind12.test.index-map-argument", ObjectKind) ∈ DeclaredConstantTerm("bind12.test.other-domain", SetKind)   Stacktrace:     [1] _check_qualification(facts::Tuple{MembershipFormula}, fact::MembershipFormula, role::String; structural_terms::Tuple{ParameterTerm})       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\scoped.jl:62     [2] kwcall(::@NamedTuple{structural_terms::Tuple{ParameterTerm}}, ::typeof(SetSemantics._check_qualification), facts::Tuple{MembershipFormula}, fact::MembershipFormula, role::String)       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\scoped.jl:55     [3] _check_scoped_term(term::MapApplicationTerm, facts::Tuple{MembershipFormula})       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\scoped.jl:215     [4] _derive_structural_formation(term::MapApplicationTerm, facts::Tuple{MembershipFormula})       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\scoped.jl:130     [5] _available_formation_facts(context::FormationContext, terms::MapApplicationTerm)       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\scoped.jl:39     [6] family_value(family::FormalSetFamily, index::MapApplicationTerm; context::FormationContext)       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\set_calculus.jl:726     [7] kwcall(::@NamedTuple{context::FormationContext}, ::typeof(family_value), family::FormalSetFamily, index::MapApplicationTerm)       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\set_calculus.jl:719     [8] _lower_recipe(recipe::Any, binders::Any; context::FormationContext)       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\binder_recipes.jl:139     [9] _lower_recipe       @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\binder_recipes.jl:108 [inlined]    [10] _canonicalize_term       @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\binders.jl:166 [inlined]    [11] canonicalize(term::SetSemantics._ScopedFamilyValue{FormalSetFamily}; context::FormationContext)       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\binders.jl:288    [12] kwcall(::@NamedTuple{context::FormationContext}, ::typeof(canonicalize), term::SetSemantics._ScopedFamilyValue{FormalSetFamily})       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\src\formal\binders.jl:287    [13] top-level scope       @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88    [14] macro expansion       @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]    [15] macro expansion       @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:146 [inlined]    [16] macro expansion       @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:750 [inlined] Test Summary:                                       | Pass  Fail  Error  Total  Time V03-BIND-12 family index requirement stays deferred |   14     3      1     18  2.6s RNG of the outermost testset: Random.Xoshiro(0x9a362c8c8e7ea78c, 0xa7e476cefe264106, 0x8b74605a637fd77a, 0x8ca056d53f4c71cd, 0x238bd2923587bc9b) ERROR: LoadError: Some tests did not pass: 14 passed, 3 failed, 1 errored, 0 broken. in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:87 in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\test\hardening\mutation\mut_bind12_family_self_authority.jl:1 in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-bcb1a91ee8a24106a5868cf8a5f606c0\V03-BIND12-family-self-authority\audit_loader.jl:1

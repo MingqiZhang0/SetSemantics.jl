@@ -1,0 +1,86 @@
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+
+V03-BIND-11 capture elimination restores comprehension semantics: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:46
+  Expression: !(membership isa MembershipFormula)
+   Evaluated: !(MembershipFormula(ParameterTerm("binder.bind11.q", ObjectKind), ComprehensionSetTerm(DeclaredConstantTerm("binder.bind11.D", SetKind), ObjectKind, ElementEqualityFormula(DeclaredConstantTerm("binder.bind11.D", SetKind), BoundVariableTerm(0, ObjectKind), ParameterTerm("binder.bind11.p", ObjectKind), MembershipFormula(BoundVariableTerm(0, ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind)), MembershipFormula(ParameterTerm("binder.bind11.p", ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind))), SetKind)) isa MembershipFormula)
+  Stacktrace:
+   [1] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+   [2] (::var"#4#5"{Base.RefValue{Any}, Base.RefValue{Any}})(z::SetSemantics._SurfaceVariableTerm, zctx::FormationContext)
+     @ Main C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:46
+   [3] forall_in(body_builder::var"#4#5"{Base.RefValue{Any}, Base.RefValue{Any}}, domain::DeclaredConstantTerm; name::Symbol, kind::FormalKind, context::Nothing)
+     @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\src\formal\binders.jl:61
+   [4] kwcall(::@NamedTuple{name::Symbol}, ::typeof(forall_in), body_builder::Function, domain::DeclaredConstantTerm)
+     @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\src\formal\binders.jl:52
+   [5] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:23
+   [6] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [7] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:25 [inlined]
+
+V03-BIND-11 capture elimination restores comprehension semantics: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:52
+  Expression: actual[] isa ElementEqualityFormula
+   Evaluated: MembershipFormula(ParameterTerm("binder.bind11.q", ObjectKind), ComprehensionSetTerm(DeclaredConstantTerm("binder.bind11.D", SetKind), ObjectKind, ElementEqualityFormula(DeclaredConstantTerm("binder.bind11.D", SetKind), BoundVariableTerm(0, ObjectKind), ParameterTerm("binder.bind11.p", ObjectKind), MembershipFormula(BoundVariableTerm(0, ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind)), MembershipFormula(ParameterTerm("binder.bind11.p", ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind))), SetKind)) isa ElementEqualityFormula
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:23
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:52 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-11 capture elimination restores comprehension semantics: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:53
+  Expression: actual[] == oracle
+   Evaluated: MembershipFormula(ParameterTerm("binder.bind11.q", ObjectKind), ComprehensionSetTerm(DeclaredConstantTerm("binder.bind11.D", SetKind), ObjectKind, ElementEqualityFormula(DeclaredConstantTerm("binder.bind11.D", SetKind), BoundVariableTerm(0, ObjectKind), ParameterTerm("binder.bind11.p", ObjectKind), MembershipFormula(BoundVariableTerm(0, ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind)), MembershipFormula(ParameterTerm("binder.bind11.p", ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind))), SetKind)) == ElementEqualityFormula(DeclaredConstantTerm("binder.bind11.D", SetKind), ParameterTerm("binder.bind11.q", ObjectKind), ParameterTerm("binder.bind11.p", ObjectKind), MembershipFormula(ParameterTerm("binder.bind11.q", ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind)), MembershipFormula(ParameterTerm("binder.bind11.p", ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind)))
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:23
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:53 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-11 capture elimination restores comprehension semantics: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:54
+  Expression: b11_bytes(actual[]) == b11_bytes(oracle)
+   Evaluated: UInt8[0x0a, 0x02, 0x00, 0x00, 0x00, 0x0f, 0x62, 0x69, 0x6e, 0x64  …  0x2e, 0x62, 0x69, 0x6e, 0x64, 0x31, 0x31, 0x2e, 0x44, 0x02] == UInt8[0x0c, 0x03, 0x00, 0x00, 0x00, 0x0f, 0x62, 0x69, 0x6e, 0x64  …  0x2e, 0x62, 0x69, 0x6e, 0x64, 0x31, 0x31, 0x2e, 0x44, 0x02]
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:23
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:54 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-11 capture elimination restores comprehension semantics: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:55
+  Expression: semantic_digest(actual[]) == semantic_digest(oracle)
+   Evaluated: d18c0e2e271e63179c17cb4713260f7ec0a39871beba99b249d51515812d99b5 == 221d1b64740b696898351de478b420aa79d8a82e3b1d551523ab05e716d0629a
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:23
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:55 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+Test Summary:                                                    | Pass  Fail  Total  Time
+V03-BIND-11 capture elimination restores comprehension semantics |   18     5     23  5.9s
+RNG of the outermost testset: Random.Xoshiro(0x5310e4227326f27f, 0x2b6f679111a4b533, 0xdbc1c88677ecbe2d, 0x5867efbcb4417f2c, 0x8aff939eed7f432d)
+ERROR: LoadError: Some tests did not pass: 18 passed, 5 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:22
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\test\hardening\mutation\mut_bind11_zero_capture_dispatch.jl:1
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-b2aaa33a064a4752bf253bd723ab2d98\N-BIND11-zero-capture-dispatch\audit_loader.jl:1
+KILLED: N-BIND11-zero-capture-dispatch by isolated testset 'V03-BIND-11 capture elimination restores comprehension semantics' (pristine control passed; disposable source verified; assertion failure)

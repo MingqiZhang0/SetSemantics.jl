@@ -1,0 +1,12 @@
+Test Summary:                            | Pass  Total     Time
+Phase G formal relation and map calculus |  473    473  1m11.9s
+Test Summary:                                                           | Pass  Total  Time
+Phase G deterministic signature, calculus, and theorem-target hardening | 1012   1012  2.8s
+Test Summary:                                     | Pass  Total  Time
+Phase G preimage-of-union kernel theorem coverage |    3      3  1.9s
+Test Summary:                                                  | Pass  Total  Time
+Phase G image-union and relation-associativity kernel theorems |    6      6  6.4s
+Test Summary:                                          | Pass  Total  Time
+Phase G heterogeneous map and relation scenario matrix |  484    484  6.7s
+Test Summary:                                   | Pass  Total  Time
+External audit compound substitution boundaries |    8      8  1.4s

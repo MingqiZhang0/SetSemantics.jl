@@ -1,0 +1,10 @@
+Test Summary:                                           | Pass  Total   Time
+BIND-13 valid contextual reduction theorem fresh replay |    4      4  14.8s
+Test Summary:                                     | Pass  Total   Time
+scoped_binder_provenance.jl unchanged-base sanity |  273    273  23.5s
+Test Summary:                                 | Pass  Total  Time
+bind11_normalization.jl unchanged-base sanity |  123    123  3.4s
+Test Summary:                                            | Pass  Total  Time
+bind12_qualification_provenance.jl unchanged-base sanity |   45     45  0.9s
+Test Summary:                              | Pass  Total  Time
+BIND-13 contextual map and pair derivation |   92     92  3.0s

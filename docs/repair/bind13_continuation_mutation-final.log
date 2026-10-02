@@ -1,0 +1,1411 @@
+PRISTINE OWNER: A-binder-kind
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\A-binder-kind\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+Test Summary:                 | Pass  Total  Time
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+MUTATION KILLER A-BINDER-KIND |    1      1  2.3s
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\A-binder-kind\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER A-BINDER-KIND: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\A-binder-kind\test\hardening\mutation\mut_a_binder_kind.jl:6
+  Expression: forall_in(domain; kind = ObjectKind) do _
+    #= C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\A-binder-kind\test\hardening\mutation\mut_a_binder_kind.jl:7 =#
+    membership_formula(BoundVariableTerm(0, SetKind), domain)
+end
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\A-binder-kind\test\hardening\mutation\mut_a_binder_kind.jl:5
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\A-binder-kind\test\hardening\mutation\mut_a_binder_kind.jl:6 [inlined]
+Test Summary:                 | Fail  Total  Time
+MUTATION KILLER A-BINDER-KIND |    1      1  3.6s
+RNG of the outermost testset: Random.Xoshiro(0xf6ae47085e3293d1, 0x802d9fc078c2578d, 0xc5a2c85bab658d56, 0xcee4380d413edfda, 0xfba29870ea2d7c1c)
+ERROR: LoadError: Some tests did not pass: 0 passed, 1 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\A-binder-kind\test\hardening\mutation\mut_a_binder_kind.jl:4
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\A-binder-kind\audit_loader.jl:1
+KILLED: A-binder-kind by isolated testset 'MUTATION KILLER A-BINDER-KIND' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: B-formation-qualification
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\B-formation-qualification\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                             | Pass  Total  Time
+MUTATION KILLER B-FORMATION-QUALIFICATION |    2      2  1.3s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\B-formation-qualification\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER B-FORMATION-QUALIFICATION: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\B-formation-qualification\test\hardening\mutation\mut_b_formation.jl:10
+  Expression: apply_term(map, point)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\B-formation-qualification\test\hardening\mutation\mut_b_formation.jl:5
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\B-formation-qualification\test\hardening\mutation\mut_b_formation.jl:10 [inlined]
+
+MUTATION KILLER B-FORMATION-QUALIFICATION: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\B-formation-qualification\test\hardening\mutation\mut_b_formation.jl:11
+  Expression: apply_term(map, point; context = FormationContext(membership_formula(point, source)))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\B-formation-qualification\test\hardening\mutation\mut_b_formation.jl:5
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\B-formation-qualification\test\hardening\mutation\mut_b_formation.jl:11 [inlined]
+Test Summary:                             | Fail  Total  Time
+MUTATION KILLER B-FORMATION-QUALIFICATION |    2      2  2.8s
+RNG of the outermost testset: Random.Xoshiro(0x3823526486384b8f, 0x85bee568dc5ab7ba, 0xe367a0af57bf639f, 0x868a700798c003ea, 0xe82f3640ff45803e)
+ERROR: LoadError: Some tests did not pass: 0 passed, 2 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\B-formation-qualification\test\hardening\mutation\mut_b_formation.jl:4
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\B-formation-qualification\audit_loader.jl:1
+KILLED: B-formation-qualification by isolated testset 'MUTATION KILLER B-FORMATION-QUALIFICATION' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: C-exact-kernel-target
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\C-exact-kernel-target\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+Test Summary:                   | Pass  Total  Time
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER C-KERNEL-TARGET |    1      1  2.2s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\C-exact-kernel-target\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER C-KERNEL-TARGET: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\C-exact-kernel-target\test\hardening\mutation\mut_c_kernel_target.jl:9
+  Expression: !(proof_accepted(result))
+   Evaluated: !(proof_accepted(KernelCheckResult(true, BottomFormula(), nothing)))
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\C-exact-kernel-target\test\hardening\mutation\mut_c_kernel_target.jl:5
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\C-exact-kernel-target\test\hardening\mutation\mut_c_kernel_target.jl:9 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+Test Summary:                   | Fail  Total  Time
+MUTATION KILLER C-KERNEL-TARGET |    1      1  3.8s
+RNG of the outermost testset: Random.Xoshiro(0x458892f99f9744fe, 0x306c3d77c633b083, 0xf9d5c75538a6326b, 0xf30d678fe790885f, 0x5d5804fa62650d37)
+ERROR: LoadError: Some tests did not pass: 0 passed, 1 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\C-exact-kernel-target\test\hardening\mutation\mut_c_kernel_target.jl:4
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\C-exact-kernel-target\audit_loader.jl:1
+KILLED: C-exact-kernel-target by isolated testset 'MUTATION KILLER C-KERNEL-TARGET' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: D-unknown-portable-tag
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\D-unknown-portable-tag\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+Test Summary:                       | Pass  Total  Time
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER D-UNKNOWN-CODEC-TAG |    1      1  3.4s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\D-unknown-portable-tag\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER D-UNKNOWN-CODEC-TAG: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\D-unknown-portable-tag\test\hardening\mutation\mut_d_codec_tag.jl:6
+  Expression: SetSemantics._rformal(reader)
+    Expected: PortableArtifactParseError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\D-unknown-portable-tag\test\hardening\mutation\mut_d_codec_tag.jl:5
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\D-unknown-portable-tag\test\hardening\mutation\mut_d_codec_tag.jl:6 [inlined]
+Test Summary:                       | Fail  Total  Time
+MUTATION KILLER D-UNKNOWN-CODEC-TAG |    1      1  4.7s
+RNG of the outermost testset: Random.Xoshiro(0xc469f264e3bc7af4, 0xdc33a2fbdcc7fc71, 0x445026da17d0061b, 0xfc93efdd8ec1f801, 0x96a12ca9d87256d5)
+ERROR: LoadError: Some tests did not pass: 0 passed, 1 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\D-unknown-portable-tag\test\hardening\mutation\mut_d_codec_tag.jl:4
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\D-unknown-portable-tag\audit_loader.jl:1
+KILLED: D-unknown-portable-tag by isolated testset 'MUTATION KILLER D-UNKNOWN-CODEC-TAG' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: F-product-recursion
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-product-recursion\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+Test Summary:                       | Pass  Total  Time
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER F-PRODUCT-FORMATION |    3      3  1.2s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-product-recursion\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER F-PRODUCT-FORMATION: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-product-recursion\test\hardening\mutation\mut_f_product_formation.jl:9
+  Expression: !(SetSemantics._is_core_formation_domain(wrapped))
+   Evaluated: !(SetSemantics._is_core_formation_domain(ProductSetTerm(EmptySetTerm(DeclaredConstantTerm("mutation.F.domain", SetKind), ObjectKind, SetKind), DeclaredConstantTerm("mutation.F.domain", SetKind), SetKind)))
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-product-recursion\test\hardening\mutation\mut_f_product_formation.jl:5
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-product-recursion\test\hardening\mutation\mut_f_product_formation.jl:9 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+MUTATION KILLER F-PRODUCT-FORMATION: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-product-recursion\test\hardening\mutation\mut_f_product_formation.jl:10
+  Expression: empty_set(wrapped)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-product-recursion\test\hardening\mutation\mut_f_product_formation.jl:5
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-product-recursion\test\hardening\mutation\mut_f_product_formation.jl:10 [inlined]
+Test Summary:                       | Pass  Fail  Total  Time
+MUTATION KILLER F-PRODUCT-FORMATION |    1     2      3  2.7s
+RNG of the outermost testset: Random.Xoshiro(0xfe78562ad76586d1, 0x23d80790634c3af9, 0x9453c816e84739d8, 0x170a9a0517e4c0cd, 0xf0ed8b7231ef9e8f)
+ERROR: LoadError: Some tests did not pass: 1 passed, 2 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-product-recursion\test\hardening\mutation\mut_f_product_formation.jl:4
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-product-recursion\audit_loader.jl:1
+KILLED: F-product-recursion by isolated testset 'MUTATION KILLER F-PRODUCT-FORMATION' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: F-set-map-result-domain
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-set-map-result-domain\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                        | Pass  Total  Time
+MUTATION KILLER F-SETKIND-MAP-RESULT |    3      3  1.4s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-set-map-result-domain\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER F-SETKIND-MAP-RESULT: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-set-map-result-domain\test\hardening\mutation\mut_f_map_result_domain.jl:13
+  Expression: !(SetSemantics._is_core_formation_domain(result))
+   Evaluated: !(SetSemantics._is_core_formation_domain(MapApplicationTerm(FormalMapSymbol("mutation.F.set-map", DeclaredConstantTerm("mutation.F.map-domain", SetKind), DeclaredConstantTerm("mutation.F.map-domain", SetKind), DeclaredConstantTerm("mutation.F.map-target", SetKind), ObjectKind, SetKind, MapKind), ParameterTerm("mutation.F.map-point", ObjectKind), MembershipFormula(ParameterTerm("mutation.F.map-point", ObjectKind), DeclaredConstantTerm("mutation.F.map-domain", SetKind)), SetKind)))
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-set-map-result-domain\test\hardening\mutation\mut_f_map_result_domain.jl:5
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-set-map-result-domain\test\hardening\mutation\mut_f_map_result_domain.jl:13 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+Test Summary:                        | Pass  Fail  Total  Time
+MUTATION KILLER F-SETKIND-MAP-RESULT |    2     1      3  2.9s
+RNG of the outermost testset: Random.Xoshiro(0x339a544328a09e22, 0x063f2629ad442e7d, 0x918aa709d8a116b1, 0x0b32d246c6a8ba94, 0x6c70c9e0da2fb51a)
+ERROR: LoadError: Some tests did not pass: 2 passed, 1 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-set-map-result-domain\test\hardening\mutation\mut_f_map_result_domain.jl:4
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\F-set-map-result-domain\audit_loader.jl:1
+KILLED: F-set-map-result-domain by isolated testset 'MUTATION KILLER F-SETKIND-MAP-RESULT' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: G-surface-substitution
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-surface-substitution\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                          | Pass  Total  Time
+MUTATION KILLER G-SURFACE-SUBSTITUTION |    1      1  2.3s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-surface-substitution\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER G-SURFACE-SUBSTITUTION: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-surface-substitution\test\hardening\mutation\mut_g_substitution.jl:20
+  Expression: actual == expected
+   Evaluated: ElementEqualityFormula(DeclaredConstantTerm("mutation.G.ambient", SetKind), BoundVariableTerm(0, ObjectKind), ParameterTerm("mutation.G.witness", ObjectKind), MembershipFormula(BoundVariableTerm(0, ObjectKind), DeclaredConstantTerm("mutation.G.ambient", SetKind)), MembershipFormula(ParameterTerm("mutation.G.witness", ObjectKind), DeclaredConstantTerm("mutation.G.ambient", SetKind))) == ElementEqualityFormula(DeclaredConstantTerm("mutation.G.ambient", SetKind), ParameterTerm("mutation.G.candidate", ObjectKind), ParameterTerm("mutation.G.witness", ObjectKind), MembershipFormula(ParameterTerm("mutation.G.candidate", ObjectKind), DeclaredConstantTerm("mutation.G.ambient", SetKind)), MembershipFormula(ParameterTerm("mutation.G.witness", ObjectKind), DeclaredConstantTerm("mutation.G.ambient", SetKind)))
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-surface-substitution\test\hardening\mutation\mut_g_substitution.jl:5
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-surface-substitution\test\hardening\mutation\mut_g_substitution.jl:20 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+Test Summary:                          | Fail  Total  Time
+MUTATION KILLER G-SURFACE-SUBSTITUTION |    1      1  4.1s
+RNG of the outermost testset: Random.Xoshiro(0xa17bae69a1cc3ce2, 0xe1c389fb0bca80ca, 0x50f10ffa4a43312e, 0xdef8ddc258b630b9, 0xf449ac8ea5770a35)
+ERROR: LoadError: Some tests did not pass: 0 passed, 1 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-surface-substitution\test\hardening\mutation\mut_g_substitution.jl:4
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-surface-substitution\audit_loader.jl:1
+KILLED: G-surface-substitution by isolated testset 'MUTATION KILLER G-SURFACE-SUBSTITUTION' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: G-compound-lowering
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                                   | Pass  Total  Time
+External audit compound substitution boundaries |    8      8  5.1s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+External audit compound substitution boundaries: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\test\hardening\final_integration.jl:29
+  Expression: actual == expected
+   Evaluated: ArgumentError("scoped membership requirement no longer matches its element and set") == ForAllInFormula(DeclaredConstantTerm("external.audit.A", SetKind), ObjectKind, ForAllInFormula(DeclaredConstantTerm("external.audit.A", SetKind), ObjectKind, MembershipFormula(MapApplicationTerm(FormalMapSymbol("external.audit.f", DeclaredConstantTerm("external.audit.A", SetKind), DeclaredConstantTerm("external.audit.A", SetKind), DeclaredConstantTerm("external.audit.A", SetKind), ObjectKind, ObjectKind, MapKind), BoundVariableTerm(1, ObjectKind), MembershipFormula(BoundVariableTerm(1, ObjectKind), DeclaredConstantTerm("external.audit.A", SetKind)), ObjectKind), DeclaredConstantTerm("external.audit.A", SetKind))))
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\test\hardening\final_integration.jl:13
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\test\hardening\final_integration.jl:29 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+External audit compound substitution boundaries: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\test\hardening\final_integration.jl:30
+  Expression: actual isa FormalFormula && is_closed(actual)
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\test\hardening\final_integration.jl:13
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\test\hardening\final_integration.jl:30 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+External audit compound substitution boundaries: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\test\hardening\final_integration.jl:54
+  Expression: paired == pair_expected
+   Evaluated: ArgumentError("scoped membership requirement no longer matches its element and set") == ForAllInFormula(DeclaredConstantTerm("external.audit.A", SetKind), ObjectKind, ForAllInFormula(DeclaredConstantTerm("external.audit.A", SetKind), ObjectKind, ExistsInFormula(DeclaredConstantTerm("external.audit.A", SetKind), ObjectKind, MembershipFormula(PairTerm(ProductSetTerm(DeclaredConstantTerm("external.audit.A", SetKind), DeclaredConstantTerm("external.audit.A", SetKind), SetKind), BoundVariableTerm(2, ObjectKind), BoundVariableTerm(1, ObjectKind), MembershipFormula(BoundVariableTerm(2, ObjectKind), DeclaredConstantTerm("external.audit.A", SetKind)), MembershipFormula(BoundVariableTerm(1, ObjectKind), DeclaredConstantTerm("external.audit.A", SetKind)), ObjectKind), ProductSetTerm(DeclaredConstantTerm("external.audit.A", SetKind), DeclaredConstantTerm("external.audit.A", SetKind), SetKind)))))
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\test\hardening\final_integration.jl:13
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\test\hardening\final_integration.jl:54 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+External audit compound substitution boundaries: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\test\hardening\final_integration.jl:55
+  Expression: paired isa FormalFormula && is_closed(paired)
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\test\hardening\final_integration.jl:13
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\test\hardening\final_integration.jl:55 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+Test Summary:                                   | Pass  Fail  Total  Time
+External audit compound substitution boundaries |    4     4      8  6.3s
+RNG of the outermost testset: Random.Xoshiro(0xac0ad54dde44a64c, 0x893bb1f637669c39, 0x6c3e59754bdb40f1, 0x5c4bff3443148f17, 0xeb09a4e8d550a94d)
+ERROR: LoadError: Some tests did not pass: 4 passed, 4 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\test\hardening\final_integration.jl:12
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\G-compound-lowering\audit_loader.jl:1
+KILLED: G-compound-lowering by isolated testset 'External audit compound substitution boundaries' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: M10-drop-capture-provenance
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M10-drop-capture-provenance\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                           | Pass  Total  Time
+MUTATION KILLER BIND-02 FOREIGN CAPTURE |    2      2  2.8s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M10-drop-capture-provenance\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER BIND-02 FOREIGN CAPTURE: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M10-drop-capture-provenance\test\hardening\mutation\mut_provenance_escape.jl:15
+  Expression: actual isa ArgumentError
+   Evaluated: ForAllInFormula(DeclaredConstantTerm("mut.provenance.D", SetKind), ObjectKind, ExistsInFormula(DeclaredConstantTerm("mut.provenance.D", SetKind), ObjectKind, ElementEqualityFormula(DeclaredConstantTerm("mut.provenance.D", SetKind), BoundVariableTerm(1, ObjectKind), BoundVariableTerm(1, ObjectKind), MembershipFormula(BoundVariableTerm(1, ObjectKind), DeclaredConstantTerm("mut.provenance.D", SetKind)), MembershipFormula(BoundVariableTerm(1, ObjectKind), DeclaredConstantTerm("mut.provenance.D", SetKind))))) isa ArgumentError
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M10-drop-capture-provenance\test\hardening\mutation\mut_provenance_escape.jl:3
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M10-drop-capture-provenance\test\hardening\mutation\mut_provenance_escape.jl:15 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+MUTATION KILLER BIND-02 FOREIGN CAPTURE: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M10-drop-capture-provenance\test\hardening\mutation\mut_provenance_escape.jl:15
+  Expression: actual isa ArgumentError
+   Evaluated: ForAllInFormula(DeclaredConstantTerm("mut.provenance.D", SetKind), ObjectKind, ExistsInFormula(DeclaredConstantTerm("mut.provenance.D", SetKind), ObjectKind, ElementEqualityFormula(DeclaredConstantTerm("mut.provenance.D", SetKind), BoundVariableTerm(1, ObjectKind), BoundVariableTerm(1, ObjectKind), MembershipFormula(BoundVariableTerm(1, ObjectKind), DeclaredConstantTerm("mut.provenance.D", SetKind)), MembershipFormula(BoundVariableTerm(1, ObjectKind), DeclaredConstantTerm("mut.provenance.D", SetKind))))) isa ArgumentError
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M10-drop-capture-provenance\test\hardening\mutation\mut_provenance_escape.jl:3
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M10-drop-capture-provenance\test\hardening\mutation\mut_provenance_escape.jl:15 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+Test Summary:                           | Fail  Total  Time
+MUTATION KILLER BIND-02 FOREIGN CAPTURE |    2      2  4.9s
+RNG of the outermost testset: Random.Xoshiro(0x6f0f06c5155a35f4, 0x2b33fecf97cd44ef, 0x26e8b0eb131a6b8c, 0xb5f035956e3aefc0, 0xacc7eee13fe2acbd)
+ERROR: LoadError: Some tests did not pass: 0 passed, 2 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M10-drop-capture-provenance\test\hardening\mutation\mut_provenance_escape.jl:2
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M10-drop-capture-provenance\audit_loader.jl:1
+KILLED: M10-drop-capture-provenance by isolated testset 'MUTATION KILLER BIND-02 FOREIGN CAPTURE' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: M11-positional-rebinding
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M11-positional-rebinding\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                           | Pass  Total  Time
+MUTATION KILLER BIND-02 FOREIGN CAPTURE |    2      2  2.6s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M11-positional-rebinding\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER BIND-02 FOREIGN CAPTURE: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M11-positional-rebinding\test\hardening\mutation\mut_provenance_escape.jl:15
+  Expression: actual isa ArgumentError
+   Evaluated: ForAllInFormula(DeclaredConstantTerm("mut.provenance.D", SetKind), ObjectKind, ExistsInFormula(DeclaredConstantTerm("mut.provenance.D", SetKind), ObjectKind, ElementEqualityFormula(DeclaredConstantTerm("mut.provenance.D", SetKind), BoundVariableTerm(1, ObjectKind), BoundVariableTerm(0, ObjectKind), MembershipFormula(BoundVariableTerm(1, ObjectKind), DeclaredConstantTerm("mut.provenance.D", SetKind)), MembershipFormula(BoundVariableTerm(0, ObjectKind), DeclaredConstantTerm("mut.provenance.D", SetKind))))) isa ArgumentError
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M11-positional-rebinding\test\hardening\mutation\mut_provenance_escape.jl:3
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M11-positional-rebinding\test\hardening\mutation\mut_provenance_escape.jl:15 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+MUTATION KILLER BIND-02 FOREIGN CAPTURE: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M11-positional-rebinding\test\hardening\mutation\mut_provenance_escape.jl:15
+  Expression: actual isa ArgumentError
+   Evaluated: ForAllInFormula(DeclaredConstantTerm("mut.provenance.D", SetKind), ObjectKind, ExistsInFormula(DeclaredConstantTerm("mut.provenance.D", SetKind), ObjectKind, ElementEqualityFormula(DeclaredConstantTerm("mut.provenance.D", SetKind), BoundVariableTerm(1, ObjectKind), BoundVariableTerm(0, ObjectKind), MembershipFormula(BoundVariableTerm(1, ObjectKind), DeclaredConstantTerm("mut.provenance.D", SetKind)), MembershipFormula(BoundVariableTerm(0, ObjectKind), DeclaredConstantTerm("mut.provenance.D", SetKind))))) isa ArgumentError
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M11-positional-rebinding\test\hardening\mutation\mut_provenance_escape.jl:3
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M11-positional-rebinding\test\hardening\mutation\mut_provenance_escape.jl:15 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+Test Summary:                           | Fail  Total  Time
+MUTATION KILLER BIND-02 FOREIGN CAPTURE |    2      2  4.8s
+RNG of the outermost testset: Random.Xoshiro(0xd1f599b04e6208c8, 0x7d5e350cab2c7aea, 0x9a0b4f6bc46dd755, 0x87e841053ca96b51, 0x03a28d15ceae9d66)
+ERROR: LoadError: Some tests did not pass: 0 passed, 2 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M11-positional-rebinding\test\hardening\mutation\mut_provenance_escape.jl:2
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M11-positional-rebinding\audit_loader.jl:1
+KILLED: M11-positional-rebinding by isolated testset 'MUTATION KILLER BIND-02 FOREIGN CAPTURE' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: M12-reduction-before-validation
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M12-reduction-before-validation\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                                   | Pass  Total  Time
+MUTATION KILLER PROV-14 SOURCE BEFORE REDUCTION |    1      1  2.6s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M12-reduction-before-validation\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER PROV-14 SOURCE BEFORE REDUCTION: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M12-reduction-before-validation\test\hardening\mutation\mut_provenance_reduction.jl:16
+  Expression: actual isa ArgumentError
+   Evaluated: BottomFormula() isa ArgumentError
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M12-reduction-before-validation\test\hardening\mutation\mut_provenance_reduction.jl:3
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M12-reduction-before-validation\test\hardening\mutation\mut_provenance_reduction.jl:16 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+Test Summary:                                   | Fail  Total  Time
+MUTATION KILLER PROV-14 SOURCE BEFORE REDUCTION |    1      1  3.8s
+RNG of the outermost testset: Random.Xoshiro(0xfeffa90b5775bc66, 0xc1d31658ff80e52c, 0xd285cbcbdc84b573, 0x7e7ffab9b8fccc0a, 0xd695c225b3798b6f)
+ERROR: LoadError: Some tests did not pass: 0 passed, 1 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M12-reduction-before-validation\test\hardening\mutation\mut_provenance_reduction.jl:2
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\M12-reduction-before-validation\audit_loader.jl:1
+KILLED: M12-reduction-before-validation by isolated testset 'MUTATION KILLER PROV-14 SOURCE BEFORE REDUCTION' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: N-BIND11-zero-capture-dispatch
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                                                    | Pass  Total  Time
+V03-BIND-11 capture elimination restores comprehension semantics |   23     23  4.7s
+Test Summary:                                  | Pass  Total  Time
+V03-BIND-11 N-to-zero transformation lifecycle |   26     26  1.1s
+Test Summary:                                                          | Pass  Total  Time
+V03-BIND-11 transformation walkers preserve provenance and BV controls |   12     12  0.3s
+Test Summary:                                               | Pass  Total  Time
+V03-BIND-11 indexed union/intersection keep their operators |   12     12  1.2s
+Test Summary:                                                 | Pass  Total  Time
+V03-BIND-11 compound consumers recognize zero-capture recipes |    3      3  1.8s
+Test Summary:                                                          | Pass  Total  Time
+V03-BIND-11 family_value normalizes after argument capture elimination |   10     10  0.7s
+Test Summary:                                                | Pass  Total  Time
+V03-BIND-11 family consumers normalize zero-capture children |    2      2  1.4s
+Test Summary:                                                               | Pass  Total  Time
+V03-BIND-11 delegated map and relation recipes normalize after substitution |   19     19  1.2s
+Test Summary:                                             | Pass  Total  Time
+V03-BIND-11 recursively normalizes nested recipe children |    8      8  0.2s
+Test Summary:                                             | Pass  Total  Time
+V03-BIND-11 canonical wire and digest stay on existing IR |    8      8  3.8s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+V03-BIND-11 capture elimination restores comprehension semantics: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:46
+  Expression: !(membership isa MembershipFormula)
+   Evaluated: !(MembershipFormula(ParameterTerm("binder.bind11.q", ObjectKind), ComprehensionSetTerm(DeclaredConstantTerm("binder.bind11.D", SetKind), ObjectKind, ElementEqualityFormula(DeclaredConstantTerm("binder.bind11.D", SetKind), BoundVariableTerm(0, ObjectKind), ParameterTerm("binder.bind11.p", ObjectKind), MembershipFormula(BoundVariableTerm(0, ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind)), MembershipFormula(ParameterTerm("binder.bind11.p", ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind))), SetKind)) isa MembershipFormula)
+  Stacktrace:
+   [1] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+   [2] (::var"#4#5"{Base.RefValue{Any}, Base.RefValue{Any}})(z::SetSemantics._SurfaceVariableTerm, zctx::FormationContext)
+     @ Main C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:46
+   [3] forall_in(body_builder::var"#4#5"{Base.RefValue{Any}, Base.RefValue{Any}}, domain::DeclaredConstantTerm; name::Symbol, kind::FormalKind, context::Nothing)
+     @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\src\formal\binders.jl:61
+   [4] kwcall(::@NamedTuple{name::Symbol}, ::typeof(forall_in), body_builder::Function, domain::DeclaredConstantTerm)
+     @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\src\formal\binders.jl:52
+   [5] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:23
+   [6] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [7] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:25 [inlined]
+
+V03-BIND-11 capture elimination restores comprehension semantics: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:52
+  Expression: actual[] isa ElementEqualityFormula
+   Evaluated: MembershipFormula(ParameterTerm("binder.bind11.q", ObjectKind), ComprehensionSetTerm(DeclaredConstantTerm("binder.bind11.D", SetKind), ObjectKind, ElementEqualityFormula(DeclaredConstantTerm("binder.bind11.D", SetKind), BoundVariableTerm(0, ObjectKind), ParameterTerm("binder.bind11.p", ObjectKind), MembershipFormula(BoundVariableTerm(0, ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind)), MembershipFormula(ParameterTerm("binder.bind11.p", ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind))), SetKind)) isa ElementEqualityFormula
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:23
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:52 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-11 capture elimination restores comprehension semantics: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:53
+  Expression: actual[] == oracle
+   Evaluated: MembershipFormula(ParameterTerm("binder.bind11.q", ObjectKind), ComprehensionSetTerm(DeclaredConstantTerm("binder.bind11.D", SetKind), ObjectKind, ElementEqualityFormula(DeclaredConstantTerm("binder.bind11.D", SetKind), BoundVariableTerm(0, ObjectKind), ParameterTerm("binder.bind11.p", ObjectKind), MembershipFormula(BoundVariableTerm(0, ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind)), MembershipFormula(ParameterTerm("binder.bind11.p", ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind))), SetKind)) == ElementEqualityFormula(DeclaredConstantTerm("binder.bind11.D", SetKind), ParameterTerm("binder.bind11.q", ObjectKind), ParameterTerm("binder.bind11.p", ObjectKind), MembershipFormula(ParameterTerm("binder.bind11.q", ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind)), MembershipFormula(ParameterTerm("binder.bind11.p", ObjectKind), DeclaredConstantTerm("binder.bind11.D", SetKind)))
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:23
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:53 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-11 capture elimination restores comprehension semantics: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:54
+  Expression: b11_bytes(actual[]) == b11_bytes(oracle)
+   Evaluated: UInt8[0x0a, 0x02, 0x00, 0x00, 0x00, 0x0f, 0x62, 0x69, 0x6e, 0x64  …  0x2e, 0x62, 0x69, 0x6e, 0x64, 0x31, 0x31, 0x2e, 0x44, 0x02] == UInt8[0x0c, 0x03, 0x00, 0x00, 0x00, 0x0f, 0x62, 0x69, 0x6e, 0x64  …  0x2e, 0x62, 0x69, 0x6e, 0x64, 0x31, 0x31, 0x2e, 0x44, 0x02]
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:23
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:54 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-11 capture elimination restores comprehension semantics: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:55
+  Expression: semantic_digest(actual[]) == semantic_digest(oracle)
+   Evaluated: d18c0e2e271e63179c17cb4713260f7ec0a39871beba99b249d51515812d99b5 == 221d1b64740b696898351de478b420aa79d8a82e3b1d551523ab05e716d0629a
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:23
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:55 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+Test Summary:                                                    | Pass  Fail  Total  Time
+V03-BIND-11 capture elimination restores comprehension semantics |   18     5     23  5.9s
+RNG of the outermost testset: Random.Xoshiro(0x202edc774334b72d, 0x8d40a07d1355a827, 0x47c7973f833b5898, 0x38bd4c222e23e179, 0xbc03c71b505994e9)
+ERROR: LoadError: Some tests did not pass: 18 passed, 5 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:22
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\test\hardening\mutation\mut_bind11_zero_capture_dispatch.jl:1
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\N-BIND11-zero-capture-dispatch\audit_loader.jl:1
+KILLED: N-BIND11-zero-capture-dispatch by isolated testset 'V03-BIND-11 capture elimination restores comprehension semantics' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: V03-BIND12-membership-self-authority
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                                                 | Pass  Total  Time
+V03-BIND-12 transformed membership requirement stays deferred |   27     27  4.1s
+Test Summary:                                       | Pass  Total  Time
+V03-BIND-12 family index requirement stays deferred |   18     18  0.7s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+V03-BIND-12 transformed membership requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:30
+  Expression: transformed isa B12._ScopedMembershipFormula
+   Evaluated: BottomFormula() isa SetSemantics._ScopedMembershipFormula
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:9
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:30 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-12 transformed membership requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:37
+  Expression: false
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:9
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:37 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-12 transformed membership requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:39
+  Expression: !(is_portable(transformed))
+   Evaluated: !(is_portable(BottomFormula()))
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:9
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:39 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-12 transformed membership requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:40
+  Expression: canonicalize(transformed)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:9
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:40 [inlined]
+
+V03-BIND-12 transformed membership requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:41
+  Expression: semantic_digest(transformed)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:9
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:41 [inlined]
+
+V03-BIND-12 transformed membership requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:68
+  Expression: canonicalize(transformed; context = wrong_context)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:9
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:68 [inlined]
+Test Summary:                                                 | Pass  Fail  Total  Time
+V03-BIND-12 transformed membership requirement stays deferred |   20     6     26  5.4s
+RNG of the outermost testset: Random.Xoshiro(0x02bb689a87cef8b2, 0xfec6704b743f4ba6, 0x2119c3b6130f686d, 0x5d7f3dc2d619ffe3, 0x330a3c5f1e8fe4fa)
+ERROR: LoadError: Some tests did not pass: 20 passed, 6 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\bind12_qualification_provenance.jl:8
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\test\hardening\mutation\mut_bind12_membership_self_authority.jl:1
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-membership-self-authority\audit_loader.jl:1
+KILLED: V03-BIND12-membership-self-authority by isolated testset 'V03-BIND-12 transformed membership requirement stays deferred' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: V03-BIND12-family-self-authority
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+Test Summary:                                                 | Pass  Total  Time
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+V03-BIND-12 transformed membership requirement stays deferred |   27     27  4.4s
+Test Summary:                                       | Pass  Total  Time
+V03-BIND-12 family index requirement stays deferred |   18     18  0.8s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                                                 | Pass  Total  Time
+V03-BIND-12 transformed membership requirement stays deferred |   27     27  4.0s
+
+V03-BIND-12 family index requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:111
+  Expression: transformed isa B12._ScopedFamilyValue
+   Evaluated: EmptySetTerm(DeclaredConstantTerm("bind12.test.domain", SetKind), ObjectKind, SetKind) isa SetSemantics._ScopedFamilyValue
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:111 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-12 family index requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:113
+  Expression: !(is_portable(transformed))
+   Evaluated: !(is_portable(EmptySetTerm(DeclaredConstantTerm("bind12.test.domain", SetKind), ObjectKind, SetKind)))
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:113 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-12 family index requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:114
+  Expression: canonicalize(transformed)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:114 [inlined]
+Test Summary:                                       | Pass  Fail  Total  Time
+V03-BIND-12 family index requirement stays deferred |   15     3     18  2.0s
+RNG of the outermost testset: Random.Xoshiro(0xca56f98af65772ab, 0x8972c46579a22cfe, 0xdd2e0652c8c8bd69, 0xd6575dd238ce8df1, 0x94f8f718dccf8e49)
+ERROR: LoadError: Some tests did not pass: 15 passed, 3 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:87
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\test\hardening\mutation\mut_bind12_family_self_authority.jl:1
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\V03-BIND12-family-self-authority\audit_loader.jl:1
+KILLED: V03-BIND12-family-self-authority by isolated testset 'V03-BIND-12 family index requirement stays deferred' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: H-trace-target-binding
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\H-trace-target-binding\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                  | Pass  Total  Time
+MUTATION KILLER H-TRACE-TARGET |    1      1  0.8s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\H-trace-target-binding\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+MUTATION KILLER H-TRACE-TARGET: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\H-trace-target-binding\test\hardening\mutation\mut_h_trace_target.jl:11
+  Expression: finite_witness(result) === nothing
+   Evaluated: (ParameterTerm("mutation.H.witness", ObjectKind),) === nothing
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\H-trace-target-binding\test\hardening\mutation\mut_h_trace_target.jl:5
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\H-trace-target-binding\test\hardening\mutation\mut_h_trace_target.jl:11 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+Test Summary:                  | Fail  Total  Time
+MUTATION KILLER H-TRACE-TARGET |    1      1  2.2s
+RNG of the outermost testset: Random.Xoshiro(0xca5aa707e4dd1f30, 0x9e5f9f789326a9f7, 0x3622f06657cd2f55, 0x47b6a73f796ad904, 0xaa26ca2da73ef8da)
+ERROR: LoadError: Some tests did not pass: 0 passed, 1 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\H-trace-target-binding\test\hardening\mutation\mut_h_trace_target.jl:4
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\H-trace-target-binding\audit_loader.jl:1
+KILLED: H-trace-target-binding by isolated testset 'MUTATION KILLER H-TRACE-TARGET' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: BIND13-map-unconditional-conclusion
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+Test Summary:                              | Pass  Total   Time
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+BIND-13 contextual map and pair derivation |   92     92  10.2s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:20
+  Expression: set_membership_formula(term, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:20 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:22
+  Expression: set_membership_formula(term, empty_set(target); context = FormationContext(membership_formula(term, target)))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:22 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:26
+  Expression: apply_term(g, app)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:26 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:29
+  Expression: set_membership_formula(nested, empty_set(U))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:29 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:30
+  Expression: pair_term(product, app, q; context = FormationContext(membership_formula(q, T)))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:30 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:32
+  Expression: pair_term(product, q, app; context = FormationContext(membership_formula(q, T)))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:32 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:34
+  Expression: set_membership_formula(app, empty_set(T); context = FormationContext(membership_formula(p, U)))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:34 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:42
+  Expression: set_membership_formula(deep, empty_set(D))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:42 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:48
+  Expression: family_value(family, app)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:48 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:49
+  Expression: singleton_set(T, app)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:49 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:51
+  Expression: finite_set(T, q, app; context = FormationContext(membership_formula(q, T)))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:51 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:54
+  Expression: map_apply_term(identity_map(T), app)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:54 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:57
+  Expression: relation_holds_formula(relation, app, q; context = FormationContext(membership_formula(q, T)))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:57 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:78
+  Expression: set_membership_formula(stale, empty_set(T); context = ctx)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:78 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:85
+  Expression: set_membership_formula(shifted, empty_set(T); context = bvctx)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:85 [inlined]
+Test Summary:                              | Pass  Fail  Total   Time
+BIND-13 contextual map and pair derivation |   63    29     92  10.5s
+RNG of the outermost testset: Random.Xoshiro(0xdaafdd09762200df, 0xb791717904dabd77, 0x5fe31224bf3e0d51, 0xe0839e59cc77cecb, 0x046ce0a0d82f2366)
+ERROR: LoadError: Some tests did not pass: 63 passed, 29 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:3
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-map-unconditional-conclusion\audit_loader.jl:1
+KILLED: BIND13-map-unconditional-conclusion by isolated testset 'BIND-13 contextual map and pair derivation' (pristine control passed; disposable source verified; assertion failure)
+PRISTINE OWNER: BIND13-pair-unconditional-conclusion
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+Test Summary:                              | Pass  Total  Time
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+BIND-13 contextual map and pair derivation |   92     92  9.5s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:20
+  Expression: set_membership_formula(term, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:20 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:22
+  Expression: set_membership_formula(term, empty_set(target); context = FormationContext(membership_formula(term, target)))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:22 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+
+BIND-13 contextual map and pair derivation: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73
+  Expression: set_membership_formula(stored, empty_set(target))
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:4
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:73 [inlined]
+Test Summary:                              | Pass  Fail  Total   Time
+BIND-13 contextual map and pair derivation |   83     9     92  10.5s
+RNG of the outermost testset: Random.Xoshiro(0xe170aaa8f1a49c31, 0xa2ea37310a5933ab, 0x092a9d19a0c827b4, 0x097a39df0d8ea039, 0x3a5bf6d5937f5f45)
+ERROR: LoadError: Some tests did not pass: 83 passed, 9 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\test\hardening\bind13_structural_authority.jl:3
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-d4e7a8ceaff24ec98574f5700b94fdfa\BIND13-pair-unconditional-conclusion\audit_loader.jl:1
+KILLED: BIND13-pair-unconditional-conclusion by isolated testset 'BIND-13 contextual map and pair derivation' (pristine control passed; disposable source verified; assertion failure)

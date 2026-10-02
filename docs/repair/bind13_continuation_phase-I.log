@@ -1,0 +1,10 @@
+Test Summary:               | Pass  Total   Time
+Phase I structured proof UX |  242    242  47.2s
+Test Summary:                                                           | Pass  Total   Time
+Phase I deep context, branch isolation, and external artifact hardening |  330    330  19.6s
+Test Summary:                                                  | Pass  Total  Time
+Phase I composed quantifier, application, and branch workflows |   35     35  0.4s
+Test Summary:                                                        | Pass  Total  Time
+Phase I failed application recovery and nested Or/Exists elimination |   38     38  0.8s
+Test Summary:                                          | Pass  Total  Time
+Phase I checked theorem reuse under nested assumptions |   10     10  0.1s

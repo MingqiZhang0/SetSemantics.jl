@@ -82,9 +82,15 @@ function _finite_enumerator_data(enumerator::FormalTerm)
     if enumerator isa EmptySetTerm
         return enumerator.ambient, enumerator.element_kind, (), ()
     elseif enumerator isa SingletonSetTerm
+        _check_scoped_term(enumerator.element, (enumerator.qualification,))
         return enumerator.ambient, enumerator.element_kind,
             (enumerator.element,), (enumerator.qualification,)
     elseif enumerator isa FiniteSetTerm
+        # Enumerator hypotheses can qualify atomic representatives, but an
+        # outer representative fact never substitutes for a strict leaf premise.
+        for representative in enumerator.elements
+            _check_scoped_term(representative, enumerator.qualifications)
+        end
         return enumerator.ambient, enumerator.element_kind,
             enumerator.elements, enumerator.qualifications
     end
@@ -130,9 +136,10 @@ function _finite_disjunction(formulas::Tuple)
 end
 
 function _finite_member_formula(target::FormalTerm, ambient::FormalTerm,
-        representative::FormalTerm, qualification::MembershipFormula)
+        representative::FormalTerm, qualification::MembershipFormula;
+        facts=(qualification,))
     return set_membership_formula(representative, target;
-        context=FormationContext((qualification,)))
+        context=FormationContext(facts))
 end
 
 """Build the ordinary Formula IR proposition that the enumerator presents `target_set`."""
@@ -148,7 +155,7 @@ function finite_presentation_formula(target_set::FormalTerm,
         "finite enumerator and target have different element kinds"))
 
     soundness = Tuple(_finite_member_formula(target_set, target_ambient,
-        representative, qualification) for (representative, qualification) in
+        representative, qualification; facts=qualifications) for (representative, qualification) in
         zip(representatives, qualifications))
     enumerator_context = FormationContext(qualifications)
     coverage = forall_in_set(target_set, target_ambient;
@@ -235,11 +242,11 @@ function certify_finite_presentation(theory::TheorySnapshot,
                 "qualification evidence proves membership of no listed representative"))
     end
     structurally_qualified = all(pair ->
-        SetSemantics._has_formation_fact(formation_context(first(pair)).facts,
+        SetSemantics._has_formation_fact(_derive_structural_formation(first(pair), qualifications),
             last(pair)), zip(representatives, qualifications))
     if !structurally_qualified
         for (representative, qualification) in zip(representatives, qualifications)
-            SetSemantics._has_formation_fact(formation_context(representative).facts,
+            SetSemantics._has_formation_fact(_derive_structural_formation(representative, qualifications),
                 qualification) && continue
             expected_membership = _qualification_evidence_formula(target_set,
                 target_ambient, representative)
@@ -588,7 +595,7 @@ function _finite_member_from_presentation!(builder::_ProofBuilder,
     (enum_ambient, _, _, qualifications) =
         _finite_enumerator_data(presentation.enumerator)
     member = _finite_member_formula(presentation.target_set, enum_ambient,
-        presentation.representatives[index], qualifications[index])
+        presentation.representatives[index], qualifications[index]; facts=qualifications)
     soundness_root = _finite_emit!(builder, AndElimLeftNode(presentation_root))
     return _finite_extract_conjunct!(builder, soundness_root,
         proposition.left, member)
@@ -636,7 +643,8 @@ function finite_compile_exists(presentation::CertifiedFinitePresentation,
     if presentation.target_set isa _BoundedSetTerm
         _ir_equal(instance, AndFormula(_finite_member_formula(
             presentation.target_set, presentation.formation_ambient,
-            representative, _finite_enumerator_data(presentation.enumerator)[4][index]),
+            representative, _finite_enumerator_data(presentation.enumerator)[4][index];
+            facts=_finite_enumerator_data(presentation.enumerator)[4]),
             expected_case)) || throw(ArgumentError(
                 "existential body does not match the certified finite case"))
         body_root = _finite_emit!(builder, AndIntroNode(member_root, case_root))
@@ -760,7 +768,7 @@ function _finite_coverage_equalities(presentation::CertifiedFinitePresentation,
         presentation.formation_ambient)
     return Tuple(element_equality_formula(presentation.formation_ambient,
         eigen, representative; formation_context=FormationContext((
-            left_qualification, qualification))) for
+            left_qualification, qualifications...))) for
         (representative, qualification) in zip(presentation.representatives,
             qualifications))
 end
@@ -1344,7 +1352,8 @@ function _finite_presentation_member_source(presentation::CertifiedFinitePresent
     formula isa AndFormula || return nothing
     finite_membership = _finite_member_formula(presentation.target_set,
         presentation.formation_ambient, representative,
-        _finite_enumerator_data(presentation.enumerator)[4][index])
+        _finite_enumerator_data(presentation.enumerator)[4][index];
+        facts=_finite_enumerator_data(presentation.enumerator)[4])
     _finite_contains_conjunct(formula.left, finite_membership) || return nothing
     builder = _ProofBuilder()
     _, root = _finite_presentation_sources!(builder, presentation)

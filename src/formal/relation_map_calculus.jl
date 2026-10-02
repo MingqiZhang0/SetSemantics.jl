@@ -280,6 +280,7 @@ compose_maps(after::FormalTerm, before::FormalTerm) =
 """Elaborate a formal map application into the existing atomic map IR."""
 function map_apply_term(map::FormalTerm, argument::FormalTerm;
         context::FormationContext=FormationContext())
+    _check_scoped_term(map, context.facts)
     sig = _formal_map_signature(map)
     _require_object_term(argument, "map argument")
     formal_kind(argument) === sig.argument_kind || throw(ArgumentError(

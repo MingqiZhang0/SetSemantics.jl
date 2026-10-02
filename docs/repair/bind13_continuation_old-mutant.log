@@ -1,0 +1,62 @@
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+V03-BIND-11 capture elimination restores comprehension semantics: Error During Test at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:22
+  Got exception outside of a @test
+  ArgumentError: unresolved scoped set is not canonical
+  Stacktrace:
+    [1] _check_scoped_term(term::SetSemantics._ScopedComprehension, facts::NTuple{5, MembershipFormula})
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\scoped.jl:212
+    [2] _derive_structural_formation(term::SetSemantics._ScopedComprehension, facts::NTuple{5, MembershipFormula})
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\scoped.jl:130
+    [3] _available_formation_facts(::FormationContext, ::ParameterTerm, ::Vararg{FormalTerm})
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\scoped.jl:39
+    [4] set_membership_formula(element::ParameterTerm, set::SetSemantics._ScopedComprehension; context::FormationContext)
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\set_calculus.jl:763
+    [5] kwcall(::@NamedTuple{context::FormationContext}, ::typeof(set_membership_formula), element::ParameterTerm, set::SetSemantics._ScopedComprehension)
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\set_calculus.jl:745
+    [6] (::var"#4#5"{Base.RefValue{Any}, Base.RefValue{Any}})(z::SetSemantics._SurfaceVariableTerm, zctx::FormationContext)
+      @ Main C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:45
+    [7] forall_in(body_builder::var"#4#5"{Base.RefValue{Any}, Base.RefValue{Any}}, domain::DeclaredConstantTerm; name::Symbol, kind::FormalKind, context::Nothing)
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\binders.jl:61
+    [8] kwcall(::@NamedTuple{name::Symbol}, ::typeof(forall_in), body_builder::Function, domain::DeclaredConstantTerm)
+      @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\binders.jl:52
+    [9] top-level scope
+      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:23
+   [10] macro expansion
+      @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [11] macro expansion
+      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:25 [inlined]
+   [12] include(mapexpr::Function, mod::Module, _path::String)
+      @ Base .\Base.jl:310
+   [13] top-level scope
+      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\mutation\mut_bind11_zero_capture_dispatch.jl:1
+   [14] include(mapexpr::Function, mod::Module, _path::String)
+      @ Base .\Base.jl:310
+   [15] top-level scope
+      @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\audit_loader.jl:1
+   [16] include(mod::Module, _path::String)
+      @ Base .\Base.jl:309
+   [17] exec_options(opts::Base.JLOptions)
+      @ Base .\client.jl:344
+   [18] _start()
+      @ Base .\client.jl:577
+Test Summary:                                                    | Pass  Error  Total  Time
+V03-BIND-11 capture elimination restores comprehension semantics |   10      1     11  3.9s
+RNG of the outermost testset: Random.Xoshiro(0x0d2b5b8b91bdaadd, 0xc09224ae0efe0028, 0xef2d6a35892b50e8, 0x445356d1b6142543, 0xd90c3c5d671d44b2)
+ERROR: LoadError: Some tests did not pass: 10 passed, 0 failed, 1 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:22
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\mutation\mut_bind11_zero_capture_dispatch.jl:1
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\audit_loader.jl:1
+Exception: C:\Users\pc\AppData\Local\Temp\bind13-continuation-20261002\old-mutant-logged.ps1:77
+Line |
+  77 |          throw "INVALID MUTATION RESULT: $name did not fail in its iso …
+     |          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | INVALID MUTATION RESULT: N-BIND11-zero-capture-dispatch did not fail in its isolated owning testset SOURCE
+     | VERIFIED:
+     | C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\SetSemantics.jl WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.  WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown. WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test. WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test. WARNING: Imported binding Logging.Info was undeclared at import time during import to Test. WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test. V03-BIND-11 capture elimination restores comprehension semantics: Error During Test at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:22   Got exception outside of a @test   ArgumentError: unresolved scoped set is not canonical   Stacktrace:     [1] _check_scoped_term(term::SetSemantics._ScopedComprehension, facts::NTuple{5, MembershipFormula})       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\scoped.jl:212     [2] _derive_structural_formation(term::SetSemantics._ScopedComprehension, facts::NTuple{5, MembershipFormula})       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\scoped.jl:130     [3] _available_formation_facts(::FormationContext, ::ParameterTerm, ::Vararg{FormalTerm})       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\scoped.jl:39     [4] set_membership_formula(element::ParameterTerm, set::SetSemantics._ScopedComprehension; context::FormationContext)       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\set_calculus.jl:763     [5] kwcall(::@NamedTuple{context::FormationContext}, ::typeof(set_membership_formula), element::ParameterTerm, set::SetSemantics._ScopedComprehension)       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\set_calculus.jl:745     [6] (::var"#4#5"{Base.RefValue{Any}, Base.RefValue{Any}})(z::SetSemantics._SurfaceVariableTerm, zctx::FormationContext)       @ Main C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:45     [7] forall_in(body_builder::var"#4#5"{Base.RefValue{Any}, Base.RefValue{Any}}, domain::DeclaredConstantTerm; name::Symbol, kind::FormalKind, context::Nothing)       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\binders.jl:61     [8] kwcall(::@NamedTuple{name::Symbol}, ::typeof(forall_in), body_builder::Function, domain::DeclaredConstantTerm)       @ SetSemantics C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\src\formal\binders.jl:52     [9] top-level scope       @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:23    [10] macro expansion       @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]    [11] macro expansion       @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:25 [inlined]    [12] include(mapexpr::Function, mod::Module, _path::String)       @ Base .\Base.jl:310    [13] top-level scope       @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\mutation\mut_bind11_zero_capture_dispatch.jl:1    [14] include(mapexpr::Function, mod::Module, _path::String)       @ Base .\Base.jl:310    [15] top-level scope       @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\audit_loader.jl:1    [16] include(mod::Module, _path::String)       @ Base .\Base.jl:309    [17] exec_options(opts::Base.JLOptions)       @ Base .\client.jl:344    [18] _start()       @ Base .\client.jl:577 Test Summary:                                                    | Pass  Error  Total  Time V03-BIND-11 capture elimination restores comprehension semantics |   10      1     11  3.9s RNG of the outermost testset: Random.Xoshiro(0x0d2b5b8b91bdaadd, 0xc09224ae0efe0028, 0xef2d6a35892b50e8, 0x445356d1b6142543, 0xd90c3c5d671d44b2) ERROR: LoadError: Some tests did not pass: 10 passed, 0 failed, 1 errored, 0 broken. in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\bind11_normalization.jl:22 in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\test\hardening\mutation\mut_bind11_zero_capture_dispatch.jl:1 in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-c5ce301869ca4b8882d1d8f1b1c411dc\N-BIND11-zero-capture-dispatch\audit_loader.jl:1

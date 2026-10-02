@@ -1,0 +1,10 @@
+Test Summary:                                               | Pass  Total  Time
+formal kinds and terms keep syntax separate from membership |   27     27  2.9s
+Test Summary:                                               | Pass  Total  Time
+formal formulas have sealed formation and canonical binders |   20     20  1.4s
+Test Summary:                                          | Pass  Total  Time
+formal substitutions are capture-safe and kind-checked |   11     11  0.5s
+Test Summary:                                  | Pass  Total  Time
+logical constructors preserve formula identity |    6      6  0.1s
+Test Summary:                                      | Pass  Total   Time
+Phase A hardening: IR identity, kinds, and nesting |   67     67  34.6s

@@ -1,0 +1,38 @@
+Test Summary:                    | Pass  Total  Time
+Phase E interpretation substrate |   37     37  0.5s
+Test Summary:                     | Pass  Total  Time
+Phase E structural binding checks |    9      9  0.4s
+Test Summary:                    | Pass  Total  Time
+Phase E runtime term realization |   17     17  0.4s
+Test Summary:                | Pass  Total  Time
+Phase E runtime observations |   35     35  0.5s
+Test Summary:            | Pass  Total  Time
+Phase E formal judgments |   15     15  0.8s
+Test Summary:                      | Pass  Total  Time
+Phase E interpreted formal support |   15     15  0.1s
+Test Summary:                  | Pass  Total  Time
+Phase E comparison diagnostics |   12     12  0.1s
+Test Summary:                                   | Pass  Total  Time
+Phase E flagship three-interpretation benchmark |   14     14  0.1s
+Test Summary:                    | Pass  Total  Time
+Phase E proof-promotion firewall |   18     18  0.0s
+Test Summary:                                       | Pass  Total   Time
+Phase E portability firewall and Phase D regression |   17     17  20.7s
+Test Summary:                     | Pass  Total  Time
+Phase E Julia-equality separation |    6      6  0.0s
+Test Summary:                        | Pass  Total  Time
+Phase E bridge inference spot checks |    6      6  0.0s
+Test Summary:                          | Pass  Total  Time
+Phase E exact formal signature sealing |   25     25  0.1s
+Test Summary:                       | Pass  Total  Time
+Phase E recursive exact formal tree |   21     21  0.3s
+Test Summary:                      | Pass  Total  Time
+Phase E bridge constructor sealing |    7      7  0.1s
+Test Summary:                                         | Pass  Total  Time
+Phase E hardening: binding and observation boundaries |  225    225  0.7s
+Test Summary:                                                    | Pass  Total  Time
+Phase E exact theory scope and whole-tree provider prevalidation |   31     31  0.1s
+Test Summary:                                                 | Pass  Total  Time
+Phase E checked binding endpoints and realized compound terms |   64     64  0.6s
+Test Summary:                                           | Pass  Total  Time
+Phase E prevalidation reaches every nested formal child |   26     26  0.1s

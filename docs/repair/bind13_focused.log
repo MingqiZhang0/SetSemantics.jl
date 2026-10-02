@@ -1,0 +1,92 @@
+FOCUSED PHASE A
+Test Summary:                                               | Pass  Total  Time
+formal kinds and terms keep syntax separate from membership |   27     27  2.9s
+Test Summary:                                               | Pass  Total  Time
+formal formulas have sealed formation and canonical binders |   20     20  1.4s
+Test Summary:                                          | Pass  Total  Time
+formal substitutions are capture-safe and kind-checked |   11     11  0.5s
+Test Summary:                                  | Pass  Total  Time
+logical constructors preserve formula identity |    6      6  0.2s
+Test Summary:                                      | Pass  Total   Time
+Phase A hardening: IR identity, kinds, and nesting |   67     67  31.9s
+FOCUSED PHASE B
+Test Summary:                                               | Pass  Total  Time
+formal map application requires actual-domain qualification |   15     15  3.3s
+Test Summary:                                   | Pass  Total  Time
+pair formation is tied to the specified product |    9      9  1.1s
+Test Summary:                                                     | Pass  Total  Time
+contextual equality and respectfulness stay ordinary propositions |   18     18  2.5s
+Test Summary:                                               | Pass  Total  Time
+formal set terms remain objects without a unique parent set |    6      6  0.1s
+Test Summary:                           | Pass  Total  Time
+many-sorted map and relation signatures |   28     28  0.6s
+Test Summary:                                                          | Pass  Total  Time
+contextual equality and relation atoms require endpoint qualifications |   14     14  0.3s
+Test Summary:                                       | Pass  Total  Time
+dependent signatures canonicalize with binder scope |   29     29  0.8s
+Test Summary:                              | Pass  Total  Time
+portable IR fails closed for foreign nodes |    7      7  0.1s
+Test Summary:                                            | Pass  Total  Time
+Phase B hardening: exact setoid and formation boundaries |  163    163  0.9s
+FOCUSED PHASE C
+Test Summary:                               | Pass  Total  Time
+closed-world natural-deduction proof kernel |   28     28  3.5s
+Test Summary:                                         | Pass  Total  Time
+Phase C hardening: natural-deduction rejection matrix |   37     37  0.5s
+FOCUSED PHASE D
+Test Summary:                                   | Pass  Total  Time
+Phase D trust and semantic identity foundations |  101    101  3.6s
+Test Summary:                                      | Pass  Total  Time
+conservative definitions and research declarations |   39     39  1.0s
+Test Summary:                                         | Pass  Total  Time
+Phase D proof portability and exact signature closure |   25     25  7.5s
+Test Summary:                                 | Pass  Total  Time
+Phase D explicit IR and proof-node codec tags |   50     50  3.4s
+Test Summary:                                                  | Pass  Total   Time
+Phase D mathematical admission, proofs, provenance, and replay |  202    202  53.2s
+Test Summary:                                              | Pass  Total  Time
+Phase D hardening: exact identity, proof basis, and replay |   71     71  0.8s
+Test Summary:                                               | Pass  Total  Time
+Phase D deterministic portable formula and proof properties |  838    838  1.3s
+FOCUSED PHASE E
+Test Summary:                    | Pass  Total  Time
+Phase E interpretation substrate |   37     37  0.6s
+Test Summary:                     | Pass  Total  Time
+Phase E structural binding checks |    9      9  0.4s
+Test Summary:                    | Pass  Total  Time
+Phase E runtime term realization |   17     17  0.5s
+Test Summary:                | Pass  Total  Time
+Phase E runtime observations |   35     35  0.5s
+Test Summary:            | Pass  Total  Time
+Phase E formal judgments |   15     15  1.0s
+Test Summary:                      | Pass  Total  Time
+Phase E interpreted formal support |   15     15  0.2s
+Test Summary:                  | Pass  Total  Time
+Phase E comparison diagnostics |   12     12  0.1s
+Test Summary:                                   | Pass  Total  Time
+Phase E flagship three-interpretation benchmark |   14     14  0.1s
+Test Summary:                    | Pass  Total  Time
+Phase E proof-promotion firewall |   18     18  0.0s
+Test Summary:                                       | Pass  Total   Time
+Phase E portability firewall and Phase D regression |   17     17  25.0s
+Test Summary:                     | Pass  Total  Time
+Phase E Julia-equality separation |    6      6  0.0s
+Test Summary:                        | Pass  Total  Time
+Phase E bridge inference spot checks |    6      6  0.0s
+Test Summary:                          | Pass  Total  Time
+Phase E exact formal signature sealing |   25     25  0.1s
+Test Summary:                       | Pass  Total  Time
+Phase E recursive exact formal tree |   21     21  0.3s
+Test Summary:                      | Pass  Total  Time
+Phase E bridge constructor sealing |    7      7  0.0s
+Test Summary:                                         | Pass  Total  Time
+Phase E hardening: binding and observation boundaries |  225    225  0.8s
+Test Summary:                                                    | Pass  Total  Time
+Phase E exact theory scope and whole-tree provider prevalidation |   31     31  0.2s
+Test Summary:                                                 | Pass  Total  Time
+Phase E checked binding endpoints and realized compound terms |   64     64  0.7s
+Test Summary:                                           | Pass  Total  Time
+Phase E prevalidation reaches every nested formal child |   26     26  0.1s
+FOCUSED PHASE F
+Test Summary:                       | Pass  Total   Time
+Phase F bounded formal set calculus |  272    272  14.7s

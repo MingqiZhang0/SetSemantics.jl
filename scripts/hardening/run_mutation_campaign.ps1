@@ -1,4 +1,4 @@
-param([string]$Julia = 'julia')
+param([string]$Julia = 'julia', [string]$Only = '')
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -19,6 +19,7 @@ function Replace-First([string]$path, [string]$oldText, [string]$newText) {
     $content = [IO.File]::ReadAllText($path).Replace("`r`n", "`n")
     $position = $content.IndexOf($oldText, [StringComparison]::Ordinal)
     if ($position -lt 0) { throw "Mutation anchor was not found in $path" }
+    if ($content.IndexOf($oldText, $position + $oldText.Length, [StringComparison]::Ordinal) -ge 0) { throw "Mutation anchor is ambiguous in $path" }
     $updated = $content.Substring(0, $position) + $newText + `
         $content.Substring($position + $oldText.Length)
     [IO.File]::WriteAllText($path, $updated, [Text.UTF8Encoding]::new($false))
@@ -31,6 +32,7 @@ function Invoke-Mutant(
     [string]$newText,
     [string]$runner,
     [string]$expectedTestset) {
+    if ($Only -and $name -ne $Only) { return }
     $destination = Join-Path $tempRoot $name
     Copy-CampaignTree $destination
     $loader = 'using SetSemantics; @assert realpath(pathof(SetSemantics)) == realpath(joinpath(pwd(), "src", "SetSemantics.jl")); println("SOURCE VERIFIED: ", pathof(SetSemantics)); include(ARGS[1])'
@@ -50,6 +52,8 @@ function Invoke-Mutant(
     if ($controlExit -ne 0 -or ($control -join "`n").Contains('Error During Test')) {
         throw "INVALID CONTROL: $name pristine owner failed`n$($control -join "`n")"
     }
+    Write-Output "PRISTINE OWNER: $name"
+    Write-Output ($control -join "`n")
     Replace-First (Join-Path $destination $relativeSource) $oldText $newText
 
     Push-Location $destination
@@ -65,6 +69,7 @@ function Invoke-Mutant(
     }
 
     $report = $output -join "`n"
+    Write-Output $report
     if ($exitCode -eq 0) {
         throw "SURVIVED: $name passed its isolated owning regression"
     }
@@ -76,12 +81,16 @@ function Invoke-Mutant(
         throw "INVALID MUTATION RESULT: $name did not fail in its isolated owning testset`n$report"
     }
     Write-Output "KILLED: $name by isolated testset '$expectedTestset' (pristine control passed; disposable source verified; assertion failure)"
+    $resolvedDestination = [IO.Path]::GetFullPath($destination)
+    if (-not $resolvedDestination.StartsWith($tempRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw "Unsafe mutant cleanup target" }
+    Remove-Item -LiteralPath $resolvedDestination -Recurse -Force
 }
 
 New-Item -ItemType Directory -Path $tempRoot | Out-Null
 try {
     Invoke-Mutant 'A-binder-kind' 'src/formal/binders.jl' `
-        '_check_bound_kinds(body, (binder_kind,))' 'nothing' `
+        '_require_kind(domain, SetKind, "universal binder domain")`n        _require_term_kind(binder_kind)`n        _check_bound_kinds(body, (binder_kind,))' `
+        '_require_kind(domain, SetKind, "universal binder domain")`n        _require_term_kind(binder_kind)`n        nothing' `
         'test/hardening/mutation/mut_a_binder_kind.jl' `
         'MUTATION KILLER A-BINDER-KIND'
     Invoke-Mutant 'B-formation-qualification' 'src/formal/scoped.jl' `
@@ -134,8 +143,8 @@ try {
         'test/hardening/mutation/mut_provenance_reduction.jl' `
         'MUTATION KILLER PROV-14 SOURCE BEFORE REDUCTION'
     Invoke-Mutant 'N-BIND11-zero-capture-dispatch' 'src/formal/set_calculus.jl' `
-        'if set isa _ScopedRecipeSet' `
-        'if set isa _ScopedRecipeSet && _has_free_surface_variables(set)' `
+        'return set_membership_formula(element, normalization.value; context)' `
+        'return membership_formula(element, normalization.value)' `
         'test/hardening/mutation/mut_bind11_zero_capture_dispatch.jl' `
         'V03-BIND-11 capture elimination restores comprehension semantics'
     Invoke-Mutant 'V03-BIND12-membership-self-authority' 'src/formal/binder_recipes.jl' `
@@ -145,7 +154,7 @@ try {
         'V03-BIND-12 transformed membership requirement stays deferred'
     Invoke-Mutant 'V03-BIND12-family-self-authority' 'src/formal/binder_recipes.jl' `
         'return family_value(family, index; context=authority)' `
-        'domain = _semantic_domain(family.index_set, family.index_kind).formation_domain`n        return family_value(family, index;`n            context=FormationContext(membership_formula(index, domain)))' `
+        'return family_value(family, index; context=(index isa ParameterTerm ?`n            extend_formation_context(authority, membership_formula(index,`n                _semantic_domain(family.index_set, family.index_kind).formation_domain)) : authority))' `
         'test/hardening/mutation/mut_bind12_family_self_authority.jl' `
         'V03-BIND-12 family index requirement stays deferred'
     Invoke-Mutant 'H-trace-target-binding' 'src/reasoning/finite_reasoning.jl' `
@@ -153,6 +162,16 @@ try {
         'event.kind === :witness' `
         'test/hardening/mutation/mut_h_trace_target.jl' `
         'MUTATION KILLER H-TRACE-TARGET'
+    Invoke-Mutant 'BIND13-map-unconditional-conclusion' 'src/formal/scoped.jl' `
+        '_check_scoped_term(term, facts)`n    if term isa MapApplicationTerm' `
+        'term isa MapApplicationTerm || _check_scoped_term(term, facts)`n    if term isa MapApplicationTerm' `
+        'test/hardening/bind13_structural_authority.jl' `
+        'BIND-13 contextual map and pair derivation'
+    Invoke-Mutant 'BIND13-pair-unconditional-conclusion' 'src/formal/scoped.jl' `
+        '_check_scoped_term(term, facts)`n    if term isa MapApplicationTerm' `
+        'term isa PairTerm || _check_scoped_term(term, facts)`n    if term isa MapApplicationTerm' `
+        'test/hardening/bind13_structural_authority.jl' `
+        'BIND-13 contextual map and pair derivation'
 }
 finally {
     $resolvedTempRoot = [IO.Path]::GetFullPath($tempRoot)

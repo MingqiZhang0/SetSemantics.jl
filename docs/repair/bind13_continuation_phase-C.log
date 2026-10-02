@@ -1,0 +1,4 @@
+Test Summary:                               | Pass  Total  Time
+closed-world natural-deduction proof kernel |   28     28  3.4s
+Test Summary:                                         | Pass  Total  Time
+Phase C hardening: natural-deduction rejection matrix |   37     37  0.5s

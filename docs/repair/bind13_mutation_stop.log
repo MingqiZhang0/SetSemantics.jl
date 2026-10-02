@@ -1,0 +1,13 @@
+Campaign stopped under user prompt section 192: mutation attribution failure.
+12 mutants validly killed. N-BIND11-zero-capture-dispatch pristine owner PASS;
+mutant owner ERROR, not an ordinary assertion failure. No valid kill attribution.
+Error: ArgumentError: unresolved scoped set is not canonical.
+Path: _check_scoped_term -> _derive_structural_formation ->
+_available_formation_facts(context, element, set) -> set_membership_formula.
+Mutant changed the zero-capture recipe dispatch condition. The new fail-closed
+prevalidation intercepted the unresolved recipe before the historical owner could
+assert its canonical result. This is not a pristine BIND-11 regression.
+Remaining three existing mutants and both new BIND-13 mutants were not reached.
+No successful 15/15 or 17/17 claim. Full/focused running processes stopped.
+Next authorized campaign must repair the mutation owner attribution without
+weakening formation validation, then rerun all qualification gates.

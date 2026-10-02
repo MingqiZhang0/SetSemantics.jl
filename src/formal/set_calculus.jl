@@ -718,6 +718,7 @@ family's index subset.
 """
 function family_value(family::FormalSetFamily, index::FormalTerm;
         context::FormationContext=FormationContext())
+    _check_scoped_term(indexed_union(family), context.facts)
     formal_kind(index) === family.index_kind ||
         throw(ArgumentError("family index kind mismatch"))
     index_domain = _semantic_domain(family.index_set, family.index_kind)
@@ -758,11 +759,13 @@ function set_membership_formula(element::FormalTerm, set::FormalTerm;
     if _has_free_surface_variables(element)
         return _scoped_membership(element, set, context)
     end
+    # Validate before any branch can erase or substitute structural input.
+    _available_formation_facts(context, element, set)
     if set isa PowerSetTerm
         formal_kind(element) === SetKind ||
             throw(ArgumentError("PowerSet elements must be SetKind"))
         return formal_subset_formula(element, set.base;
-            element_kind=set.element_kind)
+            element_kind=set.element_kind, context)
     elseif !(set isa _BoundedSetTerm)
         return membership_formula(element, set)
     end
@@ -819,14 +822,16 @@ function set_membership_formula(element::FormalTerm, set::FormalTerm;
         index_fact = membership_formula(index, shifted_domain.formation_domain)
         element_fact = membership_formula(shifted_element, shifted_ambient)
         body = set_membership_formula(shifted_element, value;
-            context=FormationContext((index_fact, element_fact)))
+            context=FormationContext((index_fact, element_fact,
+                Tuple(_shift_formula(fact, 1, 0) for fact in local_context.facts)...)))
         if _has_free_surface_variables(body)
             outer = _surface_context_binders(context)
             body_context = _canonicalization_context_under_binder(context, index_fact)
             body_context = FormationContext((body_context.facts..., element_fact))
             body = _canonicalize_formula(body, (nothing, outer...), body_context)
         end
-        index_context = FormationContext((index_fact,))
+        index_context = FormationContext((index_fact,
+            Tuple(_shift_formula(fact, 1, 0) for fact in local_context.facts)...))
         index_guard = _semantic_domain_guard(shifted_domain, index,
             index_context)
         index_guard === nothing && return set isa IndexedUnionSetTerm ?

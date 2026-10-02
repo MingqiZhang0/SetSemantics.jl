@@ -1,0 +1,69 @@
+PRISTINE OWNER: V03-BIND12-family-self-authority
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                                                 | Pass  Total  Time
+V03-BIND-12 transformed membership requirement stays deferred |   27     27  3.9s
+Test Summary:                                       | Pass  Total  Time
+V03-BIND-12 family index requirement stays deferred |   18     18  0.7s
+SOURCE VERIFIED: C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\src\SetSemantics.jl
+WARNING: Imported binding StyledStrings.@styled_str was undeclared at import time during import to Markdown.
+WARNING: Imported binding StyledStrings.styled was undeclared at import time during import to Markdown.
+WARNING: Imported binding Logging.AbstractLogger was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.LogLevel was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.Info was undeclared at import time during import to Test.
+WARNING: Imported binding Logging.with_logger was undeclared at import time during import to Test.
+Test Summary:                                                 | Pass  Total  Time
+V03-BIND-12 transformed membership requirement stays deferred |   27     27  4.1s
+
+V03-BIND-12 family index requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:111
+  Expression: transformed isa B12._ScopedFamilyValue
+   Evaluated: EmptySetTerm(DeclaredConstantTerm("bind12.test.domain", SetKind), ObjectKind, SetKind) isa SetSemantics._ScopedFamilyValue
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:111 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-12 family index requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:113
+  Expression: !(is_portable(transformed))
+   Evaluated: !(is_portable(EmptySetTerm(DeclaredConstantTerm("bind12.test.domain", SetKind), ObjectKind, SetKind)))
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88
+   [2] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [3] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:113 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:753 [inlined]
+
+V03-BIND-12 family index requirement stays deferred: Test Failed at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:114
+  Expression: canonicalize(transformed)
+    Expected: ArgumentError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:910
+   [2] top-level scope
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:88
+   [3] macro expansion
+     @ C:\Users\pc\.julia\juliaup\julia-1.13.0+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1962 [inlined]
+   [4] macro expansion
+     @ C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:114 [inlined]
+Test Summary:                                       | Pass  Fail  Total  Time
+V03-BIND-12 family index requirement stays deferred |   15     3     18  2.0s
+RNG of the outermost testset: Random.Xoshiro(0x1461ff02950d3044, 0xa1ea2bec4a0b6e4a, 0x82628a37d21ea23d, 0xacaeabd28b6a771b, 0x3ed3e8a05db1e810)
+ERROR: LoadError: Some tests did not pass: 15 passed, 3 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\test\hardening\bind12_qualification_provenance.jl:87
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\test\hardening\mutation\mut_bind12_family_self_authority.jl:1
+in expression starting at C:\Users\pc\AppData\Local\Temp\setsemantics-mutants-1723a532a7e545a790bda9b662a7357c\V03-BIND12-family-self-authority\audit_loader.jl:1
+KILLED: V03-BIND12-family-self-authority by isolated testset 'V03-BIND-12 family index requirement stays deferred' (pristine control passed; disposable source verified; assertion failure)

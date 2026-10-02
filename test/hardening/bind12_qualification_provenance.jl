@@ -54,10 +54,15 @@ const B12_E = DeclaredConstantTerm("bind12.test.other-domain", SetKind)
     q = ParameterTerm("bind12.test.map-argument", ObjectKind)
     map_q = apply_term(map, q;
         context=FormationContext(membership_formula(q, B12_E)))
-    @test membership_formula(map_q, B12_D) in B12.formation_context(map_q).facts
+    # BIND-13 contract correction: construction context installs no permanent
+    # structural authority. Substitution is syntax; resupply the leaf premise.
+    @test isempty(B12.formation_context(map_q).facts)
     structural = substitute_term(saved[], captured[], map_q)
-    @test structural == BottomFormula()
-    @test is_portable(structural)
+    @test structural isa B12._ScopedMembershipFormula
+    @test !is_portable(structural)
+    @test_throws ArgumentError canonicalize(structural)
+    @test canonicalize(structural;
+        context=FormationContext(membership_formula(q, B12_E))) == BottomFormula()
 
     wrong_context = FormationContext(membership_formula(replacement, B12_E))
     @test_throws ArgumentError canonicalize(transformed; context=wrong_context)
@@ -135,7 +140,11 @@ end
     map_q = apply_term(map, q;
         context=FormationContext(membership_formula(q, B12_E)))
     structural = substitute_term(saved[], captured[], map_q)
-    @test structural == empty_set(B12_D)
+    # BIND-13: constant bodies cannot erase an unqualified structural index.
+    @test structural isa B12._ScopedFamilyValue
+    @test_throws ArgumentError canonicalize(structural)
+    @test canonicalize(structural;
+        context=FormationContext(membership_formula(q, B12_E))) == empty_set(B12_D)
 
     wrong_domain = try
         forall_in(B12_E; name=:i) do p, _

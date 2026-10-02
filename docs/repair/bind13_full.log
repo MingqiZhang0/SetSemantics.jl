@@ -1,0 +1,188 @@
+Test Summary:                                         | Pass  Total  Time
+judgments separate proposition polarity from evidence |   26     26  0.3s
+Test Summary:                                             | Pass  Total  Time
+predicate sets are mathematical contexts, not collections |   17     17  0.1s
+Test Summary:                                            | Pass  Total  Time
+descriptor collisions do not establish endpoint identity |    3      3  0.0s
+Test Summary:                   | Pass  Total  Time
+logical requirement conjunction |    4      4  0.0s
+Test Summary:                                         | Pass  Total  Time
+relations and equivalence evidence use open protocols |   22     22  0.2s
+Test Summary:                                  | Pass  Total  Time
+foreign relation and set can define a quotient |    6      6  0.1s
+Test Summary:                                          | Pass  Total  Time
+subset queries are conservative mathematical judgments |   10     10  0.1s
+Test Summary:                                              | Pass  Total  Time
+subset inclusion evidence is bound, sealed, and composable |   14     14  0.1s
+Test Summary:                                            | Pass  Total  Time
+total-map domain inclusion is structural and established |   11     11  0.1s
+Test Summary:                                                   | Pass  Total  Time
+validated inclusions rebind endpoints and propagate assumptions |   18     18  0.2s
+Test Summary:                                                     | Pass  Total  Time
+canonical inclusion validation still rejects mismatched endpoints |    4      4  0.0s
+Test Summary:                                   | Pass  Total  Time
+maps carry endpoints and compose conservatively |   26     26  0.4s
+Test Summary:                                            | Pass  Total  Time
+foreign maps compose in either order with reference maps |    2      2  0.1s
+Test Summary:                                         | Pass  Total  Time
+partial maps use their actual domain as applicability |   26     26  0.7s
+Test Summary:                                        | Pass  Total  Time
+composed domains have stable direct context identity |    6      6  0.2s
+Test Summary:                                                | Pass  Total  Time
+invariant-bearing map constructors reject low-level bypasses |    2      2  0.1s
+Test Summary:                                                       | Pass  Total  Time
+domain inclusion and restriction compose proposition-bound evidence |   23     23  0.6s
+Test Summary:                                                | Pass  Total  Time
+lazy image descriptors keep existential membership undecided |   14     14  0.2s
+Test Summary:                                                    | Pass  Total  Time
+preimage membership follows domain, action, and target judgments |   20     20  0.6s
+Test Summary:                                    | Pass  Total  Time
+indexed families use mathematical index contexts |   13     13  0.2s
+Test Summary:                                      | Pass  Total  Time
+quotient classes are distinct from representatives |   12     12  0.2s
+Test Summary:                                                 | Pass  Total  Time
+EquivalenceClass rejects fake quotients at typed construction |    3      3  0.0s
+Test Summary:                                                 | Pass  Total  Time
+EquivalenceClass preserves representative evidence validation |    3      3  0.1s
+Test Summary:                            | Pass  Total  Time
+canonical quotient map and class context |   12     12  0.1s
+Test Summary:                                    | Pass  Total  Time
+controlled operation-descent implication samples |   12     12  0.2s
+Test Summary:                            | Pass  Total  Time
+software equality remains container-safe |    7      7  0.4s
+Test Summary:                                               | Pass  Total  Time
+formal kinds and terms keep syntax separate from membership |   27     27  2.8s
+Test Summary:                                               | Pass  Total  Time
+formal formulas have sealed formation and canonical binders |   20     20  1.5s
+Test Summary:                                          | Pass  Total  Time
+formal substitutions are capture-safe and kind-checked |   11     11  0.4s
+Test Summary:                                  | Pass  Total  Time
+logical constructors preserve formula identity |    6      6  0.1s
+Test Summary:                                      | Pass  Total   Time
+Phase A hardening: IR identity, kinds, and nesting |   67     67  31.9s
+Test Summary:                                               | Pass  Total  Time
+formal map application requires actual-domain qualification |   15     15  0.8s
+Test Summary:                                   | Pass  Total  Time
+pair formation is tied to the specified product |    9      9  0.7s
+Test Summary:                                                     | Pass  Total  Time
+contextual equality and respectfulness stay ordinary propositions |   18     18  2.0s
+Test Summary:                                               | Pass  Total  Time
+formal set terms remain objects without a unique parent set |    6      6  0.0s
+Test Summary:                           | Pass  Total  Time
+many-sorted map and relation signatures |   28     28  0.4s
+Test Summary:                                                          | Pass  Total  Time
+contextual equality and relation atoms require endpoint qualifications |   14     14  0.3s
+Test Summary:                                       | Pass  Total  Time
+dependent signatures canonicalize with binder scope |   29     29  1.1s
+Test Summary:                              | Pass  Total  Time
+portable IR fails closed for foreign nodes |    7      7  0.0s
+Test Summary:                                            | Pass  Total  Time
+Phase B hardening: exact setoid and formation boundaries |  163    163  0.7s
+Test Summary:                               | Pass  Total  Time
+closed-world natural-deduction proof kernel |   28     28  2.6s
+Test Summary:                                         | Pass  Total  Time
+Phase C hardening: natural-deduction rejection matrix |   37     37  0.5s
+Test Summary:                                   | Pass  Total  Time
+Phase D trust and semantic identity foundations |  101    101  1.6s
+Test Summary:                                      | Pass  Total  Time
+conservative definitions and research declarations |   39     39  0.8s
+Test Summary:                                         | Pass  Total  Time
+Phase D proof portability and exact signature closure |   25     25  6.6s
+Test Summary:                                 | Pass  Total  Time
+Phase D explicit IR and proof-node codec tags |   50     50  3.2s
+Test Summary:                                                  | Pass  Total   Time
+Phase D mathematical admission, proofs, provenance, and replay |  202    202  51.4s
+Test Summary:                                              | Pass  Total  Time
+Phase D hardening: exact identity, proof basis, and replay |   71     71  0.7s
+Test Summary:                                               | Pass  Total  Time
+Phase D deterministic portable formula and proof properties |  838    838  1.1s
+Test Summary:                    | Pass  Total  Time
+Phase E interpretation substrate |   37     37  0.4s
+Test Summary:                     | Pass  Total  Time
+Phase E structural binding checks |    9      9  0.4s
+Test Summary:                    | Pass  Total  Time
+Phase E runtime term realization |   17     17  0.4s
+Test Summary:                | Pass  Total  Time
+Phase E runtime observations |   35     35  0.5s
+Test Summary:            | Pass  Total  Time
+Phase E formal judgments |   15     15  0.1s
+Test Summary:                      | Pass  Total  Time
+Phase E interpreted formal support |   15     15  0.2s
+Test Summary:                  | Pass  Total  Time
+Phase E comparison diagnostics |   12     12  0.0s
+Test Summary:                                   | Pass  Total  Time
+Phase E flagship three-interpretation benchmark |   14     14  0.1s
+Test Summary:                    | Pass  Total  Time
+Phase E proof-promotion firewall |   18     18  0.0s
+Test Summary:                                       | Pass  Total   Time
+Phase E portability firewall and Phase D regression |   17     17  20.3s
+Test Summary:                     | Pass  Total  Time
+Phase E Julia-equality separation |    6      6  0.1s
+Test Summary:                        | Pass  Total  Time
+Phase E bridge inference spot checks |    6      6  0.0s
+Test Summary:                          | Pass  Total  Time
+Phase E exact formal signature sealing |   25     25  0.0s
+Test Summary:                       | Pass  Total  Time
+Phase E recursive exact formal tree |   21     21  0.2s
+Test Summary:                      | Pass  Total  Time
+Phase E bridge constructor sealing |    7      7  0.0s
+Test Summary:                                         | Pass  Total  Time
+Phase E hardening: binding and observation boundaries |  225    225  0.9s
+Test Summary:                                                    | Pass  Total  Time
+Phase E exact theory scope and whole-tree provider prevalidation |   31     31  0.1s
+Test Summary:                                                 | Pass  Total  Time
+Phase E checked binding endpoints and realized compound terms |   64     64  0.7s
+Test Summary:                                           | Pass  Total  Time
+Phase E prevalidation reaches every nested formal child |   26     26  0.1s
+Test Summary:                       | Pass  Total  Time
+Phase F bounded formal set calculus |  272    272  8.7s
+Test Summary:                                    | Pass  Total   Time
+Phase F constructive set laws are kernel checked |   29     29  17.8s
+Test Summary:                                                 | Pass  Total  Time
+Phase F deterministic set-term generation and domain firewall |  892    892  2.4s
+Test Summary:                                         | Pass  Total  Time
+Phase F semantic-constructor product formation matrix |  316    316  1.4s
+Test Summary:                                 | Pass  Total  Time
+BIND-01 valid SetKind family canonical oracle |    6      6  0.5s
+Test Summary:                                       | Pass  Total  Time
+BIND-02 exact capture lifecycle and foreign closure |   33     33  2.0s
+Test Summary:                                     | Pass  Total  Time
+BIND-03 comprehension canonical oracle and escape |   10     10  0.3s
+Test Summary:                                    | Pass  Total  Time
+BIND-04 BIND-05 BIND-06 delegated capture owners |   12     12  0.7s
+Test Summary:                                           | Pass  Total  Time
+PROV-14 source validation before simplifying membership |    4      4  0.2s
+Test Summary:                                        | Pass  Total  Time
+Capture-free compatibility and nested scoped recipes |   23     23  1.7s
+Test Summary:                                                  | Pass  Total  Time
+Mixed three captures, copy, transforms, and semantic consumers |   24     24  1.8s
+Test Summary:                                          | Pass  Total  Time
+Binder provenance fixed-seed name and depth properties |   32     32  1.5s
+Test Summary:                               | Pass  Total  Time
+Valid scoped theorem canonical fresh replay |    6      6  8.3s
+Test Summary:                                                    | Pass  Total  Time
+V03-BIND-11 capture elimination restores comprehension semantics |   23     23  0.3s
+Test Summary:                                  | Pass  Total  Time
+V03-BIND-11 N-to-zero transformation lifecycle |   26     26  0.4s
+Test Summary:                                                          | Pass  Total  Time
+V03-BIND-11 transformation walkers preserve provenance and BV controls |   12     12  0.2s
+Test Summary:                                               | Pass  Total  Time
+V03-BIND-11 indexed union/intersection keep their operators |   12     12  0.3s
+Test Summary:                                                 | Pass  Total  Time
+V03-BIND-11 compound consumers recognize zero-capture recipes |    3      3  1.0s
+Test Summary:                                                          | Pass  Total  Time
+V03-BIND-11 family_value normalizes after argument capture elimination |   10     10  0.4s
+Test Summary:                                                | Pass  Total  Time
+V03-BIND-11 family consumers normalize zero-capture children |    2      2  0.7s
+Test Summary:                                                               | Pass  Total  Time
+V03-BIND-11 delegated map and relation recipes normalize after substitution |   19     19  0.3s
+Test Summary:                                             | Pass  Total  Time
+V03-BIND-11 recursively normalizes nested recipe children |    8      8  0.2s
+Test Summary:                                             | Pass  Total  Time
+V03-BIND-11 canonical wire and digest stay on existing IR |    8      8  1.9s
+Test Summary:                                                 | Pass  Total  Time
+V03-BIND-12 transformed membership requirement stays deferred |   27     27  0.5s
+Test Summary:                                       | Pass  Total  Time
+V03-BIND-12 family index requirement stays deferred |   18     18  0.3s
+Test Summary:                              | Pass  Total  Time
+BIND-13 contextual map and pair derivation |   92     92  3.1s

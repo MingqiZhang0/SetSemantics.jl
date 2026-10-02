@@ -185,8 +185,8 @@
     object_map = formal_map("hardening.G.object-valued", A, A, E)
     object_value = map_apply_term(object_map, x; context=x_context)
     @test formal_kind(object_value) === ObjectKind
-    @test membership_formula(object_value, E) in
-        formation_context(object_value).facts
+    # BIND-13 contract correction: target membership requires current premises.
+    @test isempty(formation_context(object_value).facts)
 end
 
 @testset "Phase G preimage-of-union kernel theorem coverage" begin

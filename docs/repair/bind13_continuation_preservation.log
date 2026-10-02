@@ -1,0 +1,9 @@
+Sealed annotated v0.2.0 target: 38f6e69a55d0c83e6d3fc7d6d80392f9550f01a6
+Protected note SHA256: 61B63D4A9F918CDF6804915A135F00CC9EA6680E79F875DBA85C463AC42B1D41
+Main v0.3 HEAD: 71ab6d7c4918a574aa85b891260438b79959140a
+Project version: 0.2.0
+Repository Manifest: absent
+Kernel/codec/semantic_ids/exports/Project/binder_recipes/binders/substitution: unchanged
+No remote action, push, tag, release, merge, version bump, or forward-port
+Original production/test diff hunks preserved; all original untracked files backed up externally
+All final qualification processes exited 0; 17 unique anchors; 17 owning assertion kills with 0 errored
