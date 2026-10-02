@@ -4,6 +4,11 @@
 
 Proposed. Campaign 3A only. Human acceptance and the design gate remain pending.
 
+Campaign 3B0: [split prototype review](../docs/V0.3_Campaign3B0_Split_Prototype_Review.md)
+tests origin/coverage as separate keys. The B audit records V03-BIND-01 P2 in a
+bounded public helper composition; source defect review precedes implementation.
+Status remains Proposed; no consumer API is implemented.
+
 Campaign 3A.1 clarification: this ADR governs consumption/verification with an
 independently authorized carrier. [Proposed ADR-0022](ADR-0022-carrier-origin-authority.md)
 addresses origin; neither proposal grants existence or production authority.

@@ -4,6 +4,13 @@
 
 Proposed. Campaign 3A.1 design only. Human acceptance and implementation gates pending.
 
+Campaign 3B0: [protocol findings](../docs/V0.3_Campaign3B0_Protocol_Findings.md)
+demonstrate persistent staged identity/DAG/replay with an external trusted issuer
+fixture. [Foundation findings](../docs/V0.3_Campaign3B0_Foundation_Findings.md)
+keep cover capability assumed and mathematics external. Range-independent syntax
+and production equality/issuer contracts still need review; V03-BIND-01 requires
+separate source defect triage. Status remains Proposed.
+
 ## Context and problem
 
 PC-001 needs element support for an arbitrary functional set-valued family.
