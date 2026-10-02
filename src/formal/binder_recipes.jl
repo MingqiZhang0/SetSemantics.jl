@@ -30,6 +30,37 @@ function _recipe_captures(recipe)
     return Tuple(v for v in result if v isa _SurfaceVariableTerm)
 end
 
+"""Normalize a capture-free scoped recipe through the canonical validation path.
+
+Recipes with live nominal dependencies remain session-local source syntax. A
+capture-free recipe is lowered only when canonical formation validation can
+complete with the facts currently available; otherwise it stays recipe-aware
+for a later semantic consumer that can supply those facts.
+"""
+function _scoped_recipe_normalization(recipe; context=nothing)
+    recipe isa Union{_ScopedRecipeSet,_ScopedMembershipFormula} ||
+        return (state=:canonical, value=recipe)
+    isempty(_recipe_captures(recipe)) ||
+        return (state=:captured, value=recipe)
+    normalization_context = context
+    if normalization_context === nothing && recipe isa _ScopedMembershipFormula
+        normalization_context = FormationContext(recipe.qualification)
+    end
+    try
+        return (state=:normalized,
+            value=canonicalize(recipe; context=normalization_context))
+    catch error
+        if error isa ArgumentError &&
+                occursin("requires the scoped fact", sprint(showerror, error))
+            return (state=:deferred, value=recipe)
+        end
+        rethrow()
+    end
+end
+
+_normalize_scoped_recipe(recipe; context=nothing) =
+    _scoped_recipe_normalization(recipe; context).value
+
 _phase_f_ambient(s::_ScopedComprehension) = s.ambient
 _phase_f_ambient(s::Union{_ScopedIndexedSet,_ScopedFamilyValue}) = s.family.ambient
 _phase_f_element_kind(s::_ScopedComprehension) = s.element_kind
@@ -114,27 +145,29 @@ _is_recipe_formula(f) = f isa Union{_ScopedMembershipFormula,
 # owned binders; nominal captures keep their identity and are never shifted.
 Base.@nospecializeinfer function _recipe_rebuild(recipe, mt, mf, depth)
     Base.@nospecialize recipe mt mf
-    if recipe isa FormalSetFamily
-        return _phase_f_rebuild(indexed_union(recipe), mt, mf, depth).family
+    rebuilt = if recipe isa FormalSetFamily
+        _phase_f_rebuild(indexed_union(recipe), mt, mf, depth).family
     elseif recipe isa _ScopedComprehension
-        return _ScopedComprehension(mt(recipe.ambient, depth), recipe.element_kind,
+        _ScopedComprehension(mt(recipe.ambient, depth), recipe.element_kind,
             recipe.variable, mf(recipe.body, depth + 1))
     elseif recipe isa _ScopedSetFamily
-        return _ScopedSetFamily(mt(recipe.index_set, depth), recipe.index_kind,
+        _ScopedSetFamily(mt(recipe.index_set, depth), recipe.index_kind,
             mt(recipe.ambient, depth), recipe.element_kind, recipe.variable,
             mt(recipe.body, depth + 1))
     elseif recipe isa _ScopedIndexedSet
-        return _ScopedIndexedSet(_recipe_rebuild(recipe.family, mt, mf, depth),
+        _ScopedIndexedSet(_recipe_rebuild(recipe.family, mt, mf, depth),
             recipe.universal)
     elseif recipe isa _ScopedFamilyValue
-        return _ScopedFamilyValue(_recipe_rebuild(recipe.family, mt, mf, depth),
+        _ScopedFamilyValue(_recipe_rebuild(recipe.family, mt, mf, depth),
             mt(recipe.index, depth))
     elseif recipe isa _ScopedMembershipFormula
-        return _ScopedMembershipFormula(mt(recipe.element, depth), mt(recipe.set, depth),
+        _ScopedMembershipFormula(mt(recipe.element, depth), mt(recipe.set, depth),
             mf(recipe.qualification, depth))
     elseif recipe isa Union{_SurfaceForAllInFormula,_SurfaceExistsInFormula}
-        return typeof(recipe)(mt(recipe.domain, depth), recipe.variable,
+        typeof(recipe)(mt(recipe.domain, depth), recipe.variable,
             mf(recipe.body, depth + 1))
+    else
+        throw(ArgumentError("unknown scoped recipe"))
     end
-    throw(ArgumentError("unknown scoped recipe"))
+    return _normalize_scoped_recipe(rebuilt)
 end

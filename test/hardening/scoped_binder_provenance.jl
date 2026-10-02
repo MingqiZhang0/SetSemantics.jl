@@ -350,3 +350,5 @@ end
         @test success(command)
     end
 end
+
+include("bind11_normalization.jl")

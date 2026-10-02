@@ -133,6 +133,11 @@ try {
         'set isa _ScopedIndexedSet && set.family.body isa EmptySetTerm && return BottomFormula()`n        return _ScopedMembershipFormula(element, set, required)' `
         'test/hardening/mutation/mut_provenance_reduction.jl' `
         'MUTATION KILLER PROV-14 SOURCE BEFORE REDUCTION'
+    Invoke-Mutant 'N-BIND11-zero-capture-dispatch' 'src/formal/set_calculus.jl' `
+        'if set isa _ScopedRecipeSet' `
+        'if set isa _ScopedRecipeSet && _has_free_surface_variables(set)' `
+        'test/hardening/mutation/mut_bind11_zero_capture_dispatch.jl' `
+        'V03-BIND-11 capture elimination restores comprehension semantics'
     Invoke-Mutant 'H-trace-target-binding' 'src/reasoning/finite_reasoning.jl' `
         'event.kind === :witness && _ir_equal(event.formula, result.target)' `
         'event.kind === :witness' `
