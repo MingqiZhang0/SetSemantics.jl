@@ -641,8 +641,9 @@ function _surface_context_binders(context::FormationContext)
 end
 
 # Explicit frames are supplied only by actual enclosing binder traversal.
-function _lower_substitution_replacement(term::FormalTerm, binders::Tuple)
-    return _canonicalize_term(term, binders)
+function _lower_substitution_replacement(term::FormalTerm, binders::Tuple,
+        context=nothing)
+    return _canonicalize_term(term, binders, context)
 end
 
 function _lower_substitution_replacement(term::FormalTerm,
@@ -650,7 +651,7 @@ function _lower_substitution_replacement(term::FormalTerm,
     _has_free_surface_variables(term) || return term
     facts = _available_formation_facts(context, term)
     binders = _surface_context_binders(FormationContext(facts))
-    return _lower_substitution_replacement(term, binders)
+    return _lower_substitution_replacement(term, binders, context)
 end
 
 function comprehension_set(body_builder::Function, ambient::FormalTerm;
@@ -666,11 +667,11 @@ function comprehension_set(body_builder::Function, ambient::FormalTerm;
     recipe = _ScopedComprehension(ambient, element_kind, variable, body)
     isempty(_recipe_captures(recipe)) || return recipe
     outer = _surface_context_binders(context)
-    canonical_ambient = _canonicalize_term(ambient, outer)
+    canonical_ambient = _canonicalize_term(ambient, outer, context)
     binders = (variable.identity, outer...)
-    canonical_body = _canonicalize_formula(body, binders)
+    canonical_body = _canonicalize_formula(body, binders, local_context)
     _validate_canonical_formations(canonical_body,
-        FormationContext(Tuple(_canonicalize_formula(fact, binders)
+        FormationContext(Tuple(_canonicalize_formula(fact, binders, local_context)
             for fact in local_context.facts)))
     return ComprehensionSetTerm(canonical_ambient, element_kind, canonical_body,
         _SET_CALCULUS_SEAL)
@@ -696,12 +697,12 @@ function set_family(body_builder::Function, index_set::FormalTerm,
     recipe = _ScopedSetFamily(index_set, index_kind, ambient, element_kind, variable, body)
     isempty(_recipe_captures(recipe)) || return recipe
     outer = _surface_context_binders(context)
-    canonical_index_set = _canonicalize_term(index_set, outer)
-    canonical_ambient = _canonicalize_term(ambient, outer)
+    canonical_index_set = _canonicalize_term(index_set, outer, context)
+    canonical_ambient = _canonicalize_term(ambient, outer, context)
     binders = (variable.identity, outer...)
-    canonical_body = _canonicalize_term(body, binders)
+    canonical_body = _canonicalize_term(body, binders, local_context)
     _validate_canonical_formations(canonical_body,
-        FormationContext(Tuple(_canonicalize_formula(fact, binders)
+        FormationContext(Tuple(_canonicalize_formula(fact, binders, local_context)
             for fact in local_context.facts)))
     return FormalSetFamily(canonical_index_set, index_kind,
         canonical_ambient, element_kind,
@@ -821,7 +822,9 @@ function set_membership_formula(element::FormalTerm, set::FormalTerm;
             context=FormationContext((index_fact, element_fact)))
         if _has_free_surface_variables(body)
             outer = _surface_context_binders(context)
-            body = _canonicalize_formula(body, (nothing, outer...))
+            body_context = _canonicalization_context_under_binder(context, index_fact)
+            body_context = FormationContext((body_context.facts..., element_fact))
+            body = _canonicalize_formula(body, (nothing, outer...), body_context)
         end
         index_context = FormationContext((index_fact,))
         index_guard = _semantic_domain_guard(shifted_domain, index,

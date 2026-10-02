@@ -115,7 +115,7 @@ try {
         'test/hardening/mutation/mut_g_substitution.jl' `
         'MUTATION KILLER G-SURFACE-SUBSTITUTION'
     Invoke-Mutant 'G-compound-lowering' 'src/formal/set_calculus.jl' `
-        'return _canonicalize_term(term, binders)' 'return term' `
+        'return _canonicalize_term(term, binders, context)' 'return term' `
         'test/hardening/final_integration.jl' `
         'External audit compound substitution boundaries'
     Invoke-Mutant 'M10-drop-capture-provenance' 'src/formal/set_calculus.jl' `
@@ -138,6 +138,16 @@ try {
         'if set isa _ScopedRecipeSet && _has_free_surface_variables(set)' `
         'test/hardening/mutation/mut_bind11_zero_capture_dispatch.jl' `
         'V03-BIND-11 capture elimination restores comprehension semantics'
+    Invoke-Mutant 'V03-BIND12-membership-self-authority' 'src/formal/binder_recipes.jl' `
+        'value=canonicalize(recipe; context)' `
+        'value=canonicalize(recipe; context=(context === nothing && recipe isa _ScopedMembershipFormula ? FormationContext(recipe.qualification) : context))' `
+        'test/hardening/mutation/mut_bind12_membership_self_authority.jl' `
+        'V03-BIND-12 transformed membership requirement stays deferred'
+    Invoke-Mutant 'V03-BIND12-family-self-authority' 'src/formal/binder_recipes.jl' `
+        'return family_value(family, index; context=authority)' `
+        'domain = _semantic_domain(family.index_set, family.index_kind).formation_domain`n        return family_value(family, index;`n            context=FormationContext(membership_formula(index, domain)))' `
+        'test/hardening/mutation/mut_bind12_family_self_authority.jl' `
+        'V03-BIND-12 family index requirement stays deferred'
     Invoke-Mutant 'H-trace-target-binding' 'src/reasoning/finite_reasoning.jl' `
         'event.kind === :witness && _ir_equal(event.formula, result.target)' `
         'event.kind === :witness' `
