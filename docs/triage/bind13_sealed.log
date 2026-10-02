@@ -1,0 +1,3 @@
+raw parameter => THROW ArgumentError: bounded set membership requires the scoped fact ParameterTerm("b13.history.p", ObjectKind) ∈ DeclaredConstantTerm("b13.history.D", SetKind)
+bad canonical => THROW ArgumentError: map application requires the scoped fact ParameterTerm("b13.history.p", ObjectKind) ∈ DeclaredConstantTerm("b13.history.D", SetKind)
+bad empty membership => RETURN BottomFormula() portable=true

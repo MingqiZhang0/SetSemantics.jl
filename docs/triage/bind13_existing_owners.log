@@ -1,0 +1,6 @@
+Test Summary:                                     | Pass  Total   Time
+scoped_binder_provenance.jl unchanged-base sanity |  273    273  31.2s
+Test Summary:                                 | Pass  Total  Time
+bind11_normalization.jl unchanged-base sanity |  123    123  3.2s
+Test Summary:                                            | Pass  Total  Time
+bind12_qualification_provenance.jl unchanged-base sanity |   41     41  0.9s

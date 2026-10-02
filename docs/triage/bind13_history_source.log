@@ -1,0 +1,600 @@
+REVISION 38f6e69a55d0c83e6d3fc7d6d80392f9550f01a6 -- src/formal/scoped.jl
+"""A local collection of membership hypotheses used only for formation."""
+struct FormationContext
+    facts::Tuple
+
+    function FormationContext(facts::Tuple=())
+        all(fact -> fact isa MembershipFormula, facts) || throw(ArgumentError(
+            "formation contexts contain only membership formulas"))
+        return new(facts)
+    end
+end
+
+FormationContext(facts::FormalFormula...) = FormationContext(facts)
+
+"Return a new formation context with one additional scoped membership fact."
+function extend_formation_context(context::FormationContext, fact::FormalFormula)
+    fact isa MembershipFormula || throw(ArgumentError(
+        "only a membership formula can qualify a formal term"))
+    return FormationContext((context.facts..., fact))
+end
+
+formation_context(::FormalTerm) = FormationContext()
+formation_context(variable::_SurfaceVariableTerm) = FormationContext(
+    membership_formula(variable, variable.binder_domain))
+
+function _available_formation_facts(context, terms::FormalTerm...)
+    facts = ()
+    if context !== nothing
+        context isa FormationContext || throw(ArgumentError(
+            "formation_context must be a FormationContext"))
+        facts = (facts..., context.facts...)
+    end
+    for term in terms
+        facts = (facts..., formation_context(term).facts...)
+    end
+    return facts
+end
+
+function _formation_facts(context)
+    context === nothing && return ()
+    context isa FormationContext || throw(ArgumentError(
+        "context must be a FormationContext"))
+    return Tuple(_canonicalize_formula(fact, ()) for fact in context.facts)
+end
+
+function _has_formation_fact(facts, expected::MembershipFormula)
+    return any(fact -> _ir_equal(fact, expected), facts)
+end
+
+function _check_qualification(facts, fact::MembershipFormula, role::AbstractString;
+        structural_terms=())
+    structurally_qualified = any(term -> _has_formation_fact(
+        formation_context(term).facts, fact), structural_terms)
+    (_has_formation_fact(facts, fact) || structurally_qualified) || throw(ArgumentError(
+        "$role requires the scoped fact $(fact.element) ∈ $(fact.set)"))
+    return nothing
+end
+
+struct _ScopedTermSeal end
+const _SCOPED_TERM_SEAL = _ScopedTermSeal()
+
+"""A formal map application carrying its required actual-domain membership fact."""
+struct MapApplicationTerm <: FormalTerm
+    map::FormalMapSymbol
+    argument::FormalTerm
+    qualification::MembershipFormula
+    kind::FormalKind
+
+    function MapApplicationTerm(map::FormalMapSymbol, argument::FormalTerm,
+            qualification::MembershipFormula, ::_ScopedTermSeal)
+        _require_object_term(argument, "map argument")
+        formal_kind(argument) === map.argument_kind || throw(ArgumentError(
+            "map argument has the wrong formal kind"))
+        _ir_equal(qualification.element, argument) || throw(ArgumentError(
+            "map application qualification concerns a different argument"))
+        _ir_equal(qualification.set, map.actual_domain) || throw(ArgumentError(
+            "map application qualification must use the actual domain"))
+        return new(map, argument, qualification, map.result_kind)
+    end
+end
+
+"""An ordered pair carrying both component-membership formation facts."""
+struct PairTerm <: FormalTerm
+    product::ProductSetTerm
+    first::FormalTerm
+    second::FormalTerm
+    first_qualification::MembershipFormula
+    second_qualification::MembershipFormula
+    kind::FormalKind
+
+    function PairTerm(product::ProductSetTerm, first::FormalTerm, second::FormalTerm,
+            first_qualification::MembershipFormula,
+            second_qualification::MembershipFormula, ::_ScopedTermSeal)
+        _require_object_term(first, "first pair component")
+        _require_object_term(second, "second pair component")
+        _ir_equal(first_qualification.element, first) || throw(ArgumentError(
+            "first pair qualification concerns a different element"))
+        _ir_equal(second_qualification.element, second) || throw(ArgumentError(
+            "second pair qualification concerns a different element"))
+        _ir_equal(first_qualification.set, product.left_set) || throw(ArgumentError(
+            "first pair qualification must use the left product factor"))
+        _ir_equal(second_qualification.set, product.right_set) || throw(ArgumentError(
+            "second pair qualification must use the right product factor"))
+        return new(product, first, second, first_qualification,
+            second_qualification, ObjectKind)
+    end
+end
+
+_make_map_application(map, argument, qualification) =
+    MapApplicationTerm(map, argument, qualification, _SCOPED_TERM_SEAL)
+_make_pair(product, first, second, first_qualification, second_qualification) =
+    PairTerm(product, first, second, first_qualification, second_qualification,
+        _SCOPED_TERM_SEAL)
+
+formation_context(term::MapApplicationTerm) = FormationContext(
+    membership_formula(term, term.map.target_set))
+formation_context(term::PairTerm) = FormationContext(
+    membership_formula(term, term.product))
+
+portability(term::MapApplicationTerm) =
+    _combine_portability(term.map, term.argument, term.qualification)
+portability(term::PairTerm) = _combine_portability(term.product, term.first,
+    term.second, term.first_qualification, term.second_qualification)
+
+"""Form `f(x)` only when the current formation context contains `x ∈ domain(f)`."""
+function apply_term(map::FormalMapSymbol, argument::FormalTerm;
+        context::FormationContext=FormationContext())
+    signature = _formal_map_signature(map)
+    _require_object_term(argument, "map argument")
+    formal_kind(argument) === signature.argument_kind || throw(ArgumentError(
+        "map argument has the wrong formal kind"))
+    required = membership_formula(argument, signature.domain)
+    facts = (context.facts..., formation_context(argument).facts...)
+    _has_formation_fact(facts, required) || throw(ArgumentError(
+        "formal map application requires membership in the map's actual domain"))
+    return _make_map_application(map, argument, required)
+end
+
+"""Form a pair in its specified product after qualifying both components."""
+function pair_term(product::ProductSetTerm, first::FormalTerm, second::FormalTerm;
+        context::FormationContext=FormationContext())
+    first_fact = membership_formula(first, product.left_set)
+    second_fact = membership_formula(second, product.right_set)
+    facts = (context.facts..., formation_context(first).facts...,
+        formation_context(second).facts...)
+    _has_formation_fact(facts, first_fact) || throw(ArgumentError(
+        "pair formation requires membership in the product's left factor"))
+    _has_formation_fact(facts, second_fact) || throw(ArgumentError(
+        "pair formation requires membership in the product's right factor"))
+    return _make_pair(product, first, second, first_fact, second_fact)
+REVISION 8033cd7094ed9c3f4836128d47815707efff51f9 -- src/formal/scoped.jl
+"""A local collection of membership hypotheses used only for formation."""
+struct FormationContext
+    facts::Tuple
+
+    function FormationContext(facts::Tuple=())
+        all(fact -> fact isa MembershipFormula, facts) || throw(ArgumentError(
+            "formation contexts contain only membership formulas"))
+        return new(facts)
+    end
+end
+
+FormationContext(facts::FormalFormula...) = FormationContext(facts)
+
+"Return a new formation context with one additional scoped membership fact."
+function extend_formation_context(context::FormationContext, fact::FormalFormula)
+    fact isa MembershipFormula || throw(ArgumentError(
+        "only a membership formula can qualify a formal term"))
+    return FormationContext((context.facts..., fact))
+end
+
+formation_context(::FormalTerm) = FormationContext()
+formation_context(variable::_SurfaceVariableTerm) = FormationContext(
+    membership_formula(variable, variable.binder_domain))
+
+function _available_formation_facts(context, terms::FormalTerm...)
+    facts = ()
+    if context !== nothing
+        context isa FormationContext || throw(ArgumentError(
+            "formation_context must be a FormationContext"))
+        facts = (facts..., context.facts...)
+    end
+    for term in terms
+        facts = (facts..., formation_context(term).facts...)
+    end
+    return facts
+end
+
+function _formation_facts(context)
+    context === nothing && return ()
+    context isa FormationContext || throw(ArgumentError(
+        "context must be a FormationContext"))
+    return Tuple(_canonicalize_formula(fact, ()) for fact in context.facts)
+end
+
+function _has_formation_fact(facts, expected::MembershipFormula)
+    return any(fact -> _ir_equal(fact, expected), facts)
+end
+
+function _check_qualification(facts, fact::MembershipFormula, role::AbstractString;
+        structural_terms=())
+    structurally_qualified = any(term -> _has_formation_fact(
+        formation_context(term).facts, fact), structural_terms)
+    (_has_formation_fact(facts, fact) || structurally_qualified) || throw(ArgumentError(
+        "$role requires the scoped fact $(fact.element) ∈ $(fact.set)"))
+    return nothing
+end
+
+struct _ScopedTermSeal end
+const _SCOPED_TERM_SEAL = _ScopedTermSeal()
+
+"""A formal map application carrying its required actual-domain membership fact."""
+struct MapApplicationTerm <: FormalTerm
+    map::FormalMapSymbol
+    argument::FormalTerm
+    qualification::MembershipFormula
+    kind::FormalKind
+
+    function MapApplicationTerm(map::FormalMapSymbol, argument::FormalTerm,
+            qualification::MembershipFormula, ::_ScopedTermSeal)
+        _require_object_term(argument, "map argument")
+        formal_kind(argument) === map.argument_kind || throw(ArgumentError(
+            "map argument has the wrong formal kind"))
+        _ir_equal(qualification.element, argument) || throw(ArgumentError(
+            "map application qualification concerns a different argument"))
+        _ir_equal(qualification.set, map.actual_domain) || throw(ArgumentError(
+            "map application qualification must use the actual domain"))
+        return new(map, argument, qualification, map.result_kind)
+    end
+end
+
+"""An ordered pair carrying both component-membership formation facts."""
+struct PairTerm <: FormalTerm
+    product::ProductSetTerm
+    first::FormalTerm
+    second::FormalTerm
+    first_qualification::MembershipFormula
+    second_qualification::MembershipFormula
+    kind::FormalKind
+
+    function PairTerm(product::ProductSetTerm, first::FormalTerm, second::FormalTerm,
+            first_qualification::MembershipFormula,
+            second_qualification::MembershipFormula, ::_ScopedTermSeal)
+        _require_object_term(first, "first pair component")
+        _require_object_term(second, "second pair component")
+        _ir_equal(first_qualification.element, first) || throw(ArgumentError(
+            "first pair qualification concerns a different element"))
+        _ir_equal(second_qualification.element, second) || throw(ArgumentError(
+            "second pair qualification concerns a different element"))
+        _ir_equal(first_qualification.set, product.left_set) || throw(ArgumentError(
+            "first pair qualification must use the left product factor"))
+        _ir_equal(second_qualification.set, product.right_set) || throw(ArgumentError(
+            "second pair qualification must use the right product factor"))
+        return new(product, first, second, first_qualification,
+            second_qualification, ObjectKind)
+    end
+end
+
+_make_map_application(map, argument, qualification) =
+    MapApplicationTerm(map, argument, qualification, _SCOPED_TERM_SEAL)
+_make_pair(product, first, second, first_qualification, second_qualification) =
+    PairTerm(product, first, second, first_qualification, second_qualification,
+        _SCOPED_TERM_SEAL)
+
+formation_context(term::MapApplicationTerm) = FormationContext(
+    membership_formula(term, term.map.target_set))
+formation_context(term::PairTerm) = FormationContext(
+    membership_formula(term, term.product))
+
+portability(term::MapApplicationTerm) =
+    _combine_portability(term.map, term.argument, term.qualification)
+portability(term::PairTerm) = _combine_portability(term.product, term.first,
+    term.second, term.first_qualification, term.second_qualification)
+
+"""Form `f(x)` only when the current formation context contains `x ∈ domain(f)`."""
+function apply_term(map::FormalMapSymbol, argument::FormalTerm;
+        context::FormationContext=FormationContext())
+    signature = _formal_map_signature(map)
+    _require_object_term(argument, "map argument")
+    formal_kind(argument) === signature.argument_kind || throw(ArgumentError(
+        "map argument has the wrong formal kind"))
+    required = membership_formula(argument, signature.domain)
+    facts = (context.facts..., formation_context(argument).facts...)
+    _has_formation_fact(facts, required) || throw(ArgumentError(
+        "formal map application requires membership in the map's actual domain"))
+    return _make_map_application(map, argument, required)
+end
+
+"""Form a pair in its specified product after qualifying both components."""
+function pair_term(product::ProductSetTerm, first::FormalTerm, second::FormalTerm;
+        context::FormationContext=FormationContext())
+    first_fact = membership_formula(first, product.left_set)
+    second_fact = membership_formula(second, product.right_set)
+    facts = (context.facts..., formation_context(first).facts...,
+        formation_context(second).facts...)
+    _has_formation_fact(facts, first_fact) || throw(ArgumentError(
+        "pair formation requires membership in the product's left factor"))
+    _has_formation_fact(facts, second_fact) || throw(ArgumentError(
+        "pair formation requires membership in the product's right factor"))
+    return _make_pair(product, first, second, first_fact, second_fact)
+REVISION 909d68b0f416b04a3ad545d4592c960deb758577 -- src/formal/scoped.jl
+"""A local collection of membership hypotheses used only for formation."""
+struct FormationContext
+    facts::Tuple
+
+    function FormationContext(facts::Tuple=())
+        all(fact -> fact isa MembershipFormula, facts) || throw(ArgumentError(
+            "formation contexts contain only membership formulas"))
+        return new(facts)
+    end
+end
+
+FormationContext(facts::FormalFormula...) = FormationContext(facts)
+
+"Return a new formation context with one additional scoped membership fact."
+function extend_formation_context(context::FormationContext, fact::FormalFormula)
+    fact isa MembershipFormula || throw(ArgumentError(
+        "only a membership formula can qualify a formal term"))
+    return FormationContext((context.facts..., fact))
+end
+
+formation_context(::FormalTerm) = FormationContext()
+formation_context(variable::_SurfaceVariableTerm) = FormationContext(
+    membership_formula(variable, variable.binder_domain))
+
+function _available_formation_facts(context, terms::FormalTerm...)
+    facts = ()
+    if context !== nothing
+        context isa FormationContext || throw(ArgumentError(
+            "formation_context must be a FormationContext"))
+        facts = (facts..., context.facts...)
+    end
+    for term in terms
+        facts = (facts..., formation_context(term).facts...)
+    end
+    return facts
+end
+
+function _formation_facts(context)
+    context === nothing && return ()
+    context isa FormationContext || throw(ArgumentError(
+        "context must be a FormationContext"))
+    return Tuple(_canonicalize_formula(fact, ()) for fact in context.facts)
+end
+
+function _has_formation_fact(facts, expected::MembershipFormula)
+    return any(fact -> _ir_equal(fact, expected), facts)
+end
+
+function _check_qualification(facts, fact::MembershipFormula, role::AbstractString;
+        structural_terms=())
+    structurally_qualified = any(term -> _has_formation_fact(
+        formation_context(term).facts, fact), structural_terms)
+    (_has_formation_fact(facts, fact) || structurally_qualified) || throw(ArgumentError(
+        "$role requires the scoped fact $(fact.element) ∈ $(fact.set)"))
+    return nothing
+end
+
+struct _ScopedTermSeal end
+const _SCOPED_TERM_SEAL = _ScopedTermSeal()
+
+"""A formal map application carrying its required actual-domain membership fact."""
+struct MapApplicationTerm <: FormalTerm
+    map::FormalMapSymbol
+    argument::FormalTerm
+    qualification::MembershipFormula
+    kind::FormalKind
+
+    function MapApplicationTerm(map::FormalMapSymbol, argument::FormalTerm,
+            qualification::MembershipFormula, ::_ScopedTermSeal)
+        _require_object_term(argument, "map argument")
+        formal_kind(argument) === map.argument_kind || throw(ArgumentError(
+            "map argument has the wrong formal kind"))
+        _ir_equal(qualification.element, argument) || throw(ArgumentError(
+            "map application qualification concerns a different argument"))
+        _ir_equal(qualification.set, map.actual_domain) || throw(ArgumentError(
+            "map application qualification must use the actual domain"))
+        return new(map, argument, qualification, map.result_kind)
+    end
+end
+
+"""An ordered pair carrying both component-membership formation facts."""
+struct PairTerm <: FormalTerm
+    product::ProductSetTerm
+    first::FormalTerm
+    second::FormalTerm
+    first_qualification::MembershipFormula
+    second_qualification::MembershipFormula
+    kind::FormalKind
+
+    function PairTerm(product::ProductSetTerm, first::FormalTerm, second::FormalTerm,
+            first_qualification::MembershipFormula,
+            second_qualification::MembershipFormula, ::_ScopedTermSeal)
+        _require_object_term(first, "first pair component")
+        _require_object_term(second, "second pair component")
+        _ir_equal(first_qualification.element, first) || throw(ArgumentError(
+            "first pair qualification concerns a different element"))
+        _ir_equal(second_qualification.element, second) || throw(ArgumentError(
+            "second pair qualification concerns a different element"))
+        _ir_equal(first_qualification.set, product.left_set) || throw(ArgumentError(
+            "first pair qualification must use the left product factor"))
+        _ir_equal(second_qualification.set, product.right_set) || throw(ArgumentError(
+            "second pair qualification must use the right product factor"))
+        return new(product, first, second, first_qualification,
+            second_qualification, ObjectKind)
+    end
+end
+
+_make_map_application(map, argument, qualification) =
+    MapApplicationTerm(map, argument, qualification, _SCOPED_TERM_SEAL)
+_make_pair(product, first, second, first_qualification, second_qualification) =
+    PairTerm(product, first, second, first_qualification, second_qualification,
+        _SCOPED_TERM_SEAL)
+
+formation_context(term::MapApplicationTerm) = FormationContext(
+    membership_formula(term, term.map.target_set))
+formation_context(term::PairTerm) = FormationContext(
+    membership_formula(term, term.product))
+
+portability(term::MapApplicationTerm) =
+    _combine_portability(term.map, term.argument, term.qualification)
+portability(term::PairTerm) = _combine_portability(term.product, term.first,
+    term.second, term.first_qualification, term.second_qualification)
+
+"""Form `f(x)` only when the current formation context contains `x ∈ domain(f)`."""
+function apply_term(map::FormalMapSymbol, argument::FormalTerm;
+        context::FormationContext=FormationContext())
+    signature = _formal_map_signature(map)
+    _require_object_term(argument, "map argument")
+    formal_kind(argument) === signature.argument_kind || throw(ArgumentError(
+        "map argument has the wrong formal kind"))
+    required = membership_formula(argument, signature.domain)
+    facts = (context.facts..., formation_context(argument).facts...)
+    _has_formation_fact(facts, required) || throw(ArgumentError(
+        "formal map application requires membership in the map's actual domain"))
+    return _make_map_application(map, argument, required)
+end
+
+"""Form a pair in its specified product after qualifying both components."""
+function pair_term(product::ProductSetTerm, first::FormalTerm, second::FormalTerm;
+        context::FormationContext=FormationContext())
+    first_fact = membership_formula(first, product.left_set)
+    second_fact = membership_formula(second, product.right_set)
+    facts = (context.facts..., formation_context(first).facts...,
+        formation_context(second).facts...)
+    _has_formation_fact(facts, first_fact) || throw(ArgumentError(
+        "pair formation requires membership in the product's left factor"))
+    _has_formation_fact(facts, second_fact) || throw(ArgumentError(
+        "pair formation requires membership in the product's right factor"))
+    return _make_pair(product, first, second, first_fact, second_fact)
+REVISION 79e26c4b0fd6f2f397a8384eeaeb95b71576f53a -- src/formal/scoped.jl
+"""A local collection of membership hypotheses used only for formation."""
+struct FormationContext
+    facts::Tuple
+
+    function FormationContext(facts::Tuple=())
+        all(fact -> fact isa MembershipFormula, facts) || throw(ArgumentError(
+            "formation contexts contain only membership formulas"))
+        return new(facts)
+    end
+end
+
+FormationContext(facts::FormalFormula...) = FormationContext(facts)
+
+"Return a new formation context with one additional scoped membership fact."
+function extend_formation_context(context::FormationContext, fact::FormalFormula)
+    fact isa MembershipFormula || throw(ArgumentError(
+        "only a membership formula can qualify a formal term"))
+    return FormationContext((context.facts..., fact))
+end
+
+formation_context(::FormalTerm) = FormationContext()
+formation_context(variable::_SurfaceVariableTerm) = FormationContext(
+    membership_formula(variable, variable.binder_domain))
+
+function _available_formation_facts(context, terms::FormalTerm...)
+    facts = ()
+    if context !== nothing
+        context isa FormationContext || throw(ArgumentError(
+            "formation_context must be a FormationContext"))
+        facts = (facts..., context.facts...)
+    end
+    for term in terms
+        facts = (facts..., formation_context(term).facts...)
+    end
+    return facts
+end
+
+function _formation_facts(context)
+    context === nothing && return ()
+    context isa FormationContext || throw(ArgumentError(
+        "context must be a FormationContext"))
+    return Tuple(_canonicalize_formula(fact, ()) for fact in context.facts)
+end
+
+function _has_formation_fact(facts, expected::MembershipFormula)
+    return any(fact -> _ir_equal(fact, expected), facts)
+end
+
+function _check_qualification(facts, fact::MembershipFormula, role::AbstractString;
+        structural_terms=())
+    structurally_qualified = any(term -> _has_formation_fact(
+        formation_context(term).facts, fact), structural_terms)
+    (_has_formation_fact(facts, fact) || structurally_qualified) || throw(ArgumentError(
+        "$role requires the scoped fact $(fact.element) ∈ $(fact.set)"))
+    return nothing
+end
+
+struct _ScopedTermSeal end
+const _SCOPED_TERM_SEAL = _ScopedTermSeal()
+
+"""A formal map application carrying its required actual-domain membership fact."""
+struct MapApplicationTerm <: FormalTerm
+    map::FormalMapSymbol
+    argument::FormalTerm
+    qualification::MembershipFormula
+    kind::FormalKind
+
+    function MapApplicationTerm(map::FormalMapSymbol, argument::FormalTerm,
+            qualification::MembershipFormula, ::_ScopedTermSeal)
+        _require_object_term(argument, "map argument")
+        formal_kind(argument) === map.argument_kind || throw(ArgumentError(
+            "map argument has the wrong formal kind"))
+        _ir_equal(qualification.element, argument) || throw(ArgumentError(
+            "map application qualification concerns a different argument"))
+        _ir_equal(qualification.set, map.actual_domain) || throw(ArgumentError(
+            "map application qualification must use the actual domain"))
+        return new(map, argument, qualification, map.result_kind)
+    end
+end
+
+"""An ordered pair carrying both component-membership formation facts."""
+struct PairTerm <: FormalTerm
+    product::ProductSetTerm
+    first::FormalTerm
+    second::FormalTerm
+    first_qualification::MembershipFormula
+    second_qualification::MembershipFormula
+    kind::FormalKind
+
+    function PairTerm(product::ProductSetTerm, first::FormalTerm, second::FormalTerm,
+            first_qualification::MembershipFormula,
+            second_qualification::MembershipFormula, ::_ScopedTermSeal)
+        _require_object_term(first, "first pair component")
+        _require_object_term(second, "second pair component")
+        _ir_equal(first_qualification.element, first) || throw(ArgumentError(
+            "first pair qualification concerns a different element"))
+        _ir_equal(second_qualification.element, second) || throw(ArgumentError(
+            "second pair qualification concerns a different element"))
+        _ir_equal(first_qualification.set, product.left_set) || throw(ArgumentError(
+            "first pair qualification must use the left product factor"))
+        _ir_equal(second_qualification.set, product.right_set) || throw(ArgumentError(
+            "second pair qualification must use the right product factor"))
+        return new(product, first, second, first_qualification,
+            second_qualification, ObjectKind)
+    end
+end
+
+_make_map_application(map, argument, qualification) =
+    MapApplicationTerm(map, argument, qualification, _SCOPED_TERM_SEAL)
+_make_pair(product, first, second, first_qualification, second_qualification) =
+    PairTerm(product, first, second, first_qualification, second_qualification,
+        _SCOPED_TERM_SEAL)
+
+formation_context(term::MapApplicationTerm) = FormationContext(
+    membership_formula(term, term.map.target_set))
+formation_context(term::PairTerm) = FormationContext(
+    membership_formula(term, term.product))
+
+portability(term::MapApplicationTerm) =
+    _combine_portability(term.map, term.argument, term.qualification)
+portability(term::PairTerm) = _combine_portability(term.product, term.first,
+    term.second, term.first_qualification, term.second_qualification)
+
+"""Form `f(x)` only when the current formation context contains `x ∈ domain(f)`."""
+function apply_term(map::FormalMapSymbol, argument::FormalTerm;
+        context::FormationContext=FormationContext())
+    signature = _formal_map_signature(map)
+    _require_object_term(argument, "map argument")
+    formal_kind(argument) === signature.argument_kind || throw(ArgumentError(
+        "map argument has the wrong formal kind"))
+    required = membership_formula(argument, signature.domain)
+    facts = (context.facts..., formation_context(argument).facts...)
+    _has_formation_fact(facts, required) || throw(ArgumentError(
+        "formal map application requires membership in the map's actual domain"))
+    return _make_map_application(map, argument, required)
+end
+
+"""Form a pair in its specified product after qualifying both components."""
+function pair_term(product::ProductSetTerm, first::FormalTerm, second::FormalTerm;
+        context::FormationContext=FormationContext())
+    first_fact = membership_formula(first, product.left_set)
+    second_fact = membership_formula(second, product.right_set)
+    facts = (context.facts..., formation_context(first).facts...,
+        formation_context(second).facts...)
+    _has_formation_fact(facts, first_fact) || throw(ArgumentError(
+        "pair formation requires membership in the product's left factor"))
+    _has_formation_fact(facts, second_fact) || throw(ArgumentError(
+        "pair formation requires membership in the product's right factor"))
+    return _make_pair(product, first, second, first_fact, second_fact)

@@ -1,0 +1,13 @@
+Precommit preservation checks, 2026-10-02 America/Denver
+annotated tag object: 5e15bf0e7b196dd8fde884e0b62f51417a54a9b7
+peeled v0.2.0: 38f6e69a55d0c83e6d3fc7d6d80392f9550f01a6
+v0.3 HEAD: 71ab6d7c4918a574aa85b891260438b79959140a
+v0.3 branch: codex/v0.3-split-foundation-prototypes
+research SHA256: 61B63D4A9F918CDF6804915A135F00CC9EA6680E79F875DBA85C463AC42B1D41
+main git status --short:
+?? SetSemantics_v0.2_Research_Design.md
+Source/test/ADR/Project/seal diff against base: empty
+Manifest absent: C:\Users\pc\.codex\worktrees\v021-structural-authority\SetSemantics
+Manifest absent: E:\MathConstructsWorkshop\SetSemanticsWorkspace\SetSemantics
+Project.toml version: 0.2.0 (unchanged from base)
+No remote actions, push, tag, merge, rebase, amend, history rewrite, release, or forward-port performed.
