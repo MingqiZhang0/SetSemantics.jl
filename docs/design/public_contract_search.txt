@@ -1,0 +1,8 @@
+README.md:39:x_context = FormationContext(membership_formula(x, X))
+adr\ADR-0008-scoped-setoid-formation.md:15:variables. A binder introduces a local membership fact in a `FormationContext`;
+adr\ADR-0008-scoped-setoid-formation.md:20:`apply_term` requires an explicit or binder-scoped fact that the argument lies
+adr\ADR-0010-foundation-identities-and-theory-snapshots.md:35:`TheorySnapshot` is a persistent chain. Its root digest includes the foundation
+adr\ADR-0016-runtime-formal-interpretation-bridge.md:19:- `RuntimeInterpretation` binds one exact `TheorySnapshot` to a persistent
+adr\ADR-0017-formal-set-calculus-and-powerset-boundary.md:46:`FormationContext` qualification. PowerSet semantic quantification remains
+adr\ADR-0018-formal-relation-map-calculus-and-descent-boundary.md:51:semantic subset cannot be hidden in a product. A SetKind `MapApplicationTerm`
+adr\ADR-0018-formal-relation-map-calculus-and-descent-boundary.md:101:`PairTerm`.

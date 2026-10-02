@@ -1,0 +1,61 @@
+src\reasoning\finite_reasoning.jl:238:        SetSemantics._has_formation_fact(formation_context(first(pair)).facts,
+src\reasoning\finite_reasoning.jl:242:            SetSemantics._has_formation_fact(formation_context(representative).facts,
+src\proof\structured.jl:835:    _structured_has_formation(session, frame, argument,
+src\proof\structured.jl:860:    _structured_has_formation(session, frame, argument,
+src\proof\structured.jl:885:    _structured_has_formation(session, frame, witness,
+src\proof\structured.jl:952:function _structured_has_formation(session::StructuredProofSession,
+src\proof\structured.jl:965:            return _kernel_has_formation_fact(Tuple(facts), expected, budget)
+src\formal\binder_recipes.jl:72:    _check_qualification(_available_formation_facts(context, index),
+src\formal\binder_recipes.jl:84:        _check_qualification(_available_formation_facts(context, element), required,
+src\formal\binder_recipes.jl:102:function _recipe_formation_context(context, term::FormalTerm, binders)
+src\formal\binder_recipes.jl:103:    facts = _available_formation_facts(context, term)
+src\formal\binder_recipes.jl:137:        authority = _recipe_formation_context(context, recipe.index, binders)
+src\formal\binder_recipes.jl:146:        authority = _recipe_formation_context(context, recipe.element, binders)
+src\formal\binders.jl:59:    local_context = extend_formation_context(parent_context,
+src\formal\binders.jl:83:    local_context = extend_formation_context(parent_context,
+src\formal\set_calculus.jl:169:    _check_qualification(_available_formation_facts(context, element), qualification,
+src\formal\set_calculus.jl:180:        _check_qualification(_available_formation_facts(context, element),
+src\formal\set_calculus.jl:418:            structural_terms=(term.element,))
+src\formal\set_calculus.jl:422:                structural_terms=(element,))
+src\formal\set_calculus.jl:595:        _kernel_has_formation_fact(facts, term.qualification, budget) ||
+src\formal\set_calculus.jl:604:            _kernel_has_formation_fact(facts, qualification, budget) ||
+src\formal\set_calculus.jl:652:    facts = _available_formation_facts(context, term)
+src\formal\set_calculus.jl:662:    local_context = extend_formation_context(context,
+src\formal\set_calculus.jl:691:    local_context = extend_formation_context(context,
+src\formal\set_calculus.jl:725:    _check_qualification(_available_formation_facts(context, index), required,
+src\formal\set_calculus.jl:738:    _check_qualification(_available_formation_facts(context, element), required,
+src\formal\set_calculus.jl:748:        available_facts = _available_formation_facts(context, element)
+src\formal\relation_map_calculus.jl:288:        _check_qualification(_available_formation_facts(context, argument),
+src\formal\relation_map_calculus.jl:436:    _check_qualification(_available_formation_facts(context, value),
+src\formal\relation_map_calculus.jl:471:    facts = _available_formation_facts(context, left, right)
+src\formal\scoped.jl:15:function extend_formation_context(context::FormationContext, fact::FormalFormula)
+src\formal\scoped.jl:21:formation_context(::FormalTerm) = FormationContext()
+src\formal\scoped.jl:22:formation_context(variable::_SurfaceVariableTerm) = FormationContext(
+src\formal\scoped.jl:25:function _available_formation_facts(context, terms::FormalTerm...)
+src\formal\scoped.jl:33:        facts = (facts..., formation_context(term).facts...)
+src\formal\scoped.jl:50:        structural_terms=())
+src\formal\scoped.jl:52:        formation_context(term).facts, fact), structural_terms)
+src\formal\scoped.jl:114:formation_context(term::MapApplicationTerm) = FormationContext(
+src\formal\scoped.jl:116:formation_context(term::PairTerm) = FormationContext(
+src\formal\scoped.jl:132:    facts = (context.facts..., formation_context(argument).facts...)
+src\formal\scoped.jl:143:    facts = (context.facts..., formation_context(first).facts...,
+src\formal\scoped.jl:144:        formation_context(second).facts...)
+src\formal\scoped.jl:161:    facts = _available_formation_facts(explicit_context, left, right)
+src\formal\scoped.jl:178:    facts = _available_formation_facts(explicit_context, left, right)
+src\formal\scoped.jl:188:            structural_terms=(term.argument,))
+src\formal\scoped.jl:194:            structural_terms=(term.first,))
+src\formal\scoped.jl:196:            structural_terms=(term.second,))
+src\formal\scoped.jl:233:            "contextual equality left endpoint"; structural_terms=(formula.left,))
+src\formal\scoped.jl:235:            "contextual equality right endpoint"; structural_terms=(formula.right,))
+src\formal\scoped.jl:241:            "relation left endpoint"; structural_terms=(formula.left,))
+src\formal\scoped.jl:243:            "relation right endpoint"; structural_terms=(formula.right,))
+src\proof\kernel.jl:305:        _kernel_has_formation_fact(facts, qualification, budget) || throw(_KernelReject())
+src\proof\kernel.jl:321:        _kernel_has_formation_fact(facts, first_fact, budget) || throw(_KernelReject())
+src\proof\kernel.jl:322:        _kernel_has_formation_fact(facts, second_fact, budget) || throw(_KernelReject())
+src\proof\kernel.jl:493:        _kernel_has_formation_fact(facts, left_fact, budget) || throw(_KernelReject())
+src\proof\kernel.jl:494:        _kernel_has_formation_fact(facts, right_fact, budget) || throw(_KernelReject())
+src\proof\kernel.jl:518:        _kernel_has_formation_fact(facts, left_fact, budget) || throw(_KernelReject())
+src\proof\kernel.jl:519:        _kernel_has_formation_fact(facts, right_fact, budget) || throw(_KernelReject())
+src\proof\kernel.jl:561:function _kernel_has_formation_fact(facts, expected::MembershipFormula,
+src\proof\kernel.jl:775:            _kernel_has_formation_fact(facts, required, budget) :
+src\proof\kernel.jl:790:            _kernel_has_formation_fact(facts, required, budget) :

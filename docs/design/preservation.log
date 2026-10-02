@@ -1,0 +1,14 @@
+Design-only preservation, 2026-10-02 America/Denver
+Base: 5d729959754e8c8588e6a89ee4d48822862c05ea
+Branch: codex/v0.2.1-structural-derivation-design
+Annotated v0.2.0 object: 5e15bf0e7b196dd8fde884e0b62f51417a54a9b7
+Peeled tag: 38f6e69a55d0c83e6d3fc7d6d80392f9550f01a6
+v0.3 HEAD: 71ab6d7c4918a574aa85b891260438b79959140a
+v0.3 branch: codex/v0.3-split-foundation-prototypes
+Protected research hash (start/end identical): 61B63D4A9F918CDF6804915A135F00CC9EA6680E79F875DBA85C463AC42B1D41
+Main status: ?? SetSemantics_v0.2_Research_Design.md
+src/Project/official tests/historical triage diff: zero
+Manifest absent: C:/Users/pc/.codex/worktrees/v021-structural-derivation-design/SetSemantics
+Manifest absent: E:/MathConstructsWorkshop/SetSemanticsWorkspace/SetSemantics
+Project version: 0.2.0
+No remote operation, tag, release, merge, rebase, amend or forward-port.
