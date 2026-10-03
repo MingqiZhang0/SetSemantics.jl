@@ -103,6 +103,11 @@ formal_kind(::CompositeRelationTerm) = RelationKind
 formal_kind(::RestrictedRelationTerm) = RelationKind
 formal_kind(::MapGraphRelationTerm) = RelationKind
 
+_phase_f_ambient(recipe::_ScopedFullTargetPreimage) =
+    _formal_map_signature(recipe.producer).domain
+_phase_f_element_kind(recipe::_ScopedFullTargetPreimage) =
+    _formal_map_signature(recipe.producer).argument_kind
+
 const _FormalMapExpression = Union{FormalMapSymbol,IdentityMapTerm,CompositeMapTerm}
 const _FormalRelationExpression = Union{FormalRelationSymbol,IdentityRelationTerm,
     ConverseRelationTerm,CompositeRelationTerm,RestrictedRelationTerm,
@@ -285,17 +290,60 @@ function map_apply_term(map::FormalTerm, argument::FormalTerm;
     _require_object_term(argument, "map argument")
     formal_kind(argument) === sig.argument_kind || throw(ArgumentError(
         "map argument has the wrong formal kind"))
+    requirement = membership_formula(argument, sig.domain)
+    retained = _ScopedMapApplication(map, argument, requirement, sig.result_kind)
+    if _has_contextual_source_dependencies(retained)
+        return retained
+    end
+    return _lower_scoped_map_application(retained, (), context,
+        _ReductionEnvironment((), context))
+end
+
+function _apply_map_after_source_validation(map::FormalTerm,
+        argument::FormalTerm, context::FormationContext)
+    sig = _formal_map_signature(map)
     if map isa IdentityMapTerm
         _check_qualification(_available_formation_facts(context, argument),
             membership_formula(argument, sig.domain), "identity map application")
         return argument
     elseif map isa CompositeMapTerm
-        inner = map_apply_term(map.before, argument; context)
-        return map_apply_term(map.after, inner; context)
+        inner = _apply_map_after_source_validation(map.before, argument, context)
+        after_signature = _formal_map_signature(map.after)
+        required = membership_formula(inner, after_signature.domain)
+        facts = _available_formation_facts(context, inner)
+        _check_qualification(facts, required, "composite map intermediate")
+        next_context = FormationContext((context.facts..., required))
+        return _apply_map_after_source_validation(map.after, inner, next_context)
     elseif map isa FormalMapSymbol
         return apply_term(map, argument; context)
     end
     throw(ArgumentError("unsupported formal map expression"))
+end
+
+function _lower_scoped_map_application(recipe::_ScopedMapApplication, binders,
+        context, environment::_ReductionEnvironment)
+    _validate_reduction_source_lexically(recipe, environment)
+    actual_binders = _reduction_binder_identities(environment)
+    producer = _canonicalize_term(recipe.producer, actual_binders, context, environment)
+    argument = _canonicalize_term(recipe.argument, actual_binders, context, environment)
+    stored = _canonicalize_formula(recipe.requirement, actual_binders, context,
+        environment)
+    signature = _formal_map_signature(producer)
+    signature.result_kind === recipe.result_kind || throw(ArgumentError(
+        "scoped map application result kind no longer matches its producer"))
+    expected = membership_formula(argument, signature.domain)
+    _ir_equal(stored, expected) || throw(ArgumentError(
+        "scoped map application requirement no longer matches its producer and argument"))
+
+    current = _reduction_formation_context(context, binders, environment)
+    _validate_canonical_formations(producer, current)
+    _validate_canonical_formations(argument, current)
+    _validate_canonical_formations(stored, current)
+    _check_qualification(_formation_facts(current), expected,
+        "map application", structural_terms=(argument,))
+    result = _apply_map_after_source_validation(producer, argument, current)
+    _validate_canonical_formations(result, current)
+    return result
 end
 
 """Formula stating that two exactly signature-compatible maps agree on D."""
@@ -400,15 +448,65 @@ function map_preimage_set(map::FormalTerm, subset::FormalTerm;
     sig = _formal_map_signature(map)
     _require_semantic_subset_of(subset, sig.target, sig.result_kind)
     if _ir_equal(subset, sig.target)
-        return comprehension_set(sig.domain; element_kind=sig.argument_kind,
-                context) do _, _
-            _phase_g_top_formula()
+        _check_scoped_term(map, context.facts)
+        retained = _ScopedFullTargetPreimage(map, subset)
+        if _has_contextual_source_dependencies(retained)
+            return retained
         end
+        return _lower_scoped_full_target_preimage(retained, (), context,
+            _ReductionEnvironment((), context))
     end
     return comprehension_set(sig.domain; element_kind=sig.argument_kind, context) do x, xctx
         value = map_apply_term(map, x; context=xctx)
         set_membership_formula(value, subset; context=xctx)
     end
+end
+
+function _source_retaining_preimage(map::FormalTerm, subset::FormalTerm,
+        signature::_FormalMapSignature, binders, context,
+        environment::_ReductionEnvironment)
+    current = _reduction_formation_context(context, binders, environment)
+    actual_binders = _reduction_binder_identities(environment)
+    variable = _SurfaceVariableTerm(:preimage, signature.argument_kind,
+        signature.domain)
+    local_fact = membership_formula(variable, signature.domain)
+    local_context = _canonicalization_context_under_binder(current, local_fact)
+    application = _apply_map_after_source_validation(map, variable, local_context)
+    body = set_membership_formula(application, subset; context=local_context)
+    local_environment = _reduction_environment_under(
+        _reduction_environment_context(environment, local_context),
+        variable.identity, variable.kind, local_context)
+    canonical_body = _canonicalize_formula(body,
+        (variable.identity, actual_binders...), local_context, local_environment)
+    result = ComprehensionSetTerm(signature.domain, signature.argument_kind,
+        canonical_body, _SET_CALCULUS_SEAL)
+    _validate_canonical_formations(result, current)
+    return result
+end
+
+function _lower_scoped_full_target_preimage(recipe::_ScopedFullTargetPreimage,
+        binders, context, environment::_ReductionEnvironment)
+    _validate_reduction_source_lexically(recipe, environment)
+    actual_binders = _reduction_binder_identities(environment)
+    producer = _canonicalize_term(recipe.producer, actual_binders, context,
+        environment)
+    subset = _canonicalize_term(recipe.subset, actual_binders, context,
+        environment)
+    signature = _formal_map_signature(producer)
+    current = _reduction_formation_context(context, binders, environment)
+    _validate_canonical_formations(producer, current)
+    _validate_canonical_formations(subset, current)
+    _require_semantic_subset_of(subset, signature.target, signature.result_kind)
+    if _ir_equal(subset, signature.target)
+        result = ComprehensionSetTerm(signature.domain,
+            signature.argument_kind, _phase_g_top_formula(), _SET_CALCULUS_SEAL)
+        _validate_canonical_formations(result, current)
+        return result
+    end
+    # A transformation may turn a formerly full-target preimage into an
+    # ordinary one. Use its complete, currently validated source semantics.
+    return _source_retaining_preimage(producer, subset, signature, binders,
+        current, environment)
 end
 
 """Return `{y ∈ Y | ∃x ∈ subset, y = f(x)}` over the target formation domain."""
@@ -469,6 +567,11 @@ function _relation_argument_context(sig::_FormalRelationSignature, left::FormalT
         "relation left argument has the wrong formal kind"))
     formal_kind(right) === sig.right_kind || throw(ArgumentError(
         "relation right argument has the wrong formal kind"))
+    if any(_contains_deferred_reduction_source, (left, right))
+        # A live contextual source must survive until canonicalization, where
+        # its lexical frame and formation requirements can be checked together.
+        return context
+    end
     facts = _available_formation_facts(context, left, right)
     _check_qualification(facts, membership_formula(left, sig.left),
         "relation left argument")

@@ -83,8 +83,13 @@ using Test, SetSemantics
     bvapp = apply_term(f, bv; context=bvctx)
     shifted = shift_bound_variables(bvapp, 1)
     @test_throws ArgumentError set_membership_formula(shifted, empty_set(T); context=bvctx)
-    @test set_membership_formula(shifted, empty_set(T);
-        context=FormationContext(shift_bound_variables(membership_formula(bv, D), 1))) == BottomFormula()
+    shifted_context = FormationContext(
+        shift_bound_variables(membership_formula(bv, D), 1))
+    shifted_membership = set_membership_formula(shifted, empty_set(T);
+        context=shifted_context)
+    @test shifted_membership isa SetSemantics._ScopedMembershipFormula
+    @test_throws ArgumentError canonicalize(shifted_membership;
+        context=shifted_context)
     active = forall_in(D) do x, xctx
         set_membership_formula(apply_term(f, x; context=xctx), empty_set(T); context=xctx)
     end

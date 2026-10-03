@@ -22,7 +22,7 @@ function _map_term(term::FormalTerm, mapper)
             _map_term(term.right_set, mapper))
     elseif _is_phase_g_expression(term)
         return _phase_g_rebuild(term, child -> _map_term(child, mapper))
-    elseif term isa _ScopedRecipeSet
+    elseif term isa Union{_ScopedRecipeSet,_ScopedMapApplication}
         return _recipe_rebuild(term, (child, _) -> _map_term(child, mapper),
             (child, _) -> _map_formula(child, mapper), 0)
     elseif term isa _PhaseFSetTerm
@@ -81,7 +81,7 @@ function _map_formula(formula::FormalFormula, term_mapper,
 end
 
 function _check_bound_term_kinds(term::FormalTerm, kinds)
-    if term isa _ScopedRecipeSet
+    if term isa Union{_ScopedRecipeSet,_ScopedMapApplication}
         throw(ArgumentError("scoped recipes must be closed before core construction"))
     elseif term isa _SurfaceVariableTerm
         throw(ArgumentError("surface variables must be canonicalized before core construction"))
@@ -185,7 +185,7 @@ function _shift_term(term::FormalTerm, amount::Int, cutoff::Int)
     elseif _is_phase_g_expression(term)
         return _phase_g_rebuild(term,
             child -> _shift_term(child, amount, cutoff))
-    elseif term isa _ScopedRecipeSet
+    elseif term isa Union{_ScopedRecipeSet,_ScopedMapApplication}
         return _recipe_rebuild(term,
             (child, depth) -> _shift_term(child, amount, cutoff + depth),
             (child, depth) -> _shift_formula(child, amount, cutoff + depth), 0)
@@ -287,7 +287,7 @@ function _substitute_bound_term(term::FormalTerm, replacement::FormalTerm,
     elseif _is_phase_g_expression(term)
         return _phase_g_rebuild(term, child -> _substitute_bound_term(
             child, replacement, index, depth))
-    elseif term isa _ScopedRecipeSet
+    elseif term isa Union{_ScopedRecipeSet,_ScopedMapApplication}
         return _recipe_rebuild(term,
             (child, extra) -> _substitute_bound_term(child, replacement, index, depth + extra),
             (child, extra) -> _substitute_bound_formula(child, replacement, index, depth + extra), 0)
@@ -388,7 +388,7 @@ function substitute_parameter(node::_FormalIRNode, semantic_id::AbstractString,
                 walk_term(term.right_set, depth))
         elseif _is_phase_g_expression(term)
             return _phase_g_rebuild(term, child -> walk_term(child, depth))
-        elseif term isa _ScopedRecipeSet
+        elseif term isa Union{_ScopedRecipeSet,_ScopedMapApplication}
             return _recipe_rebuild(term, walk_term, walk_formula, depth)
         elseif term isa _PhaseFSetTerm
             return _phase_f_rebuild(term, walk_term, walk_formula, depth)
@@ -462,7 +462,7 @@ function substitute_term(node::_FormalIRNode, target::FormalTerm, replacement::F
                 walk_term(term.right_set, depth))
         elseif _is_phase_g_expression(term)
             return _phase_g_rebuild(term, child -> walk_term(child, depth))
-        elseif term isa _ScopedRecipeSet
+        elseif term isa Union{_ScopedRecipeSet,_ScopedMapApplication}
             return _recipe_rebuild(term, walk_term, walk_formula, depth)
         elseif term isa _PhaseFSetTerm
             return _phase_f_rebuild(term, walk_term, walk_formula, depth)
@@ -553,7 +553,7 @@ function _collect_free_term!(result, term::FormalTerm, depth::Int, binders)
     elseif _is_phase_g_expression(term)
         foreach(child -> _collect_free_term!(result, child, depth, binders),
             _phase_g_children(term))
-    elseif term isa _ScopedRecipeSet
+    elseif term isa Union{_ScopedRecipeSet,_ScopedMapApplication}
         _recipe_collect_free!(result, term, depth, binders)
     elseif term isa _PhaseFSetTerm
         _phase_f_collect_free!(result, term, depth, binders)
@@ -588,8 +588,8 @@ function _collect_free_formula!(result, formula::FormalFormula, depth::Int, bind
         add(formula.domain)
         _collect_free_formula!(result, formula.body, depth + 1, binders)
     elseif formula isa _SurfaceForAllInFormula || formula isa _SurfaceExistsInFormula
-        add(formula.domain)
-        _collect_free_formula!(result, formula.body, depth,
+        add(formula.domain); add(formula.variable.binder_domain)
+        _collect_free_formula!(result, formula.body, depth + 1,
             (formula.variable.identity, binders...))
     end
     return result

@@ -185,9 +185,11 @@ function _form_element_equality(context::FormalTerm, left::FormalTerm,
         "contextual equality endpoints must have the same formal kind"))
     left_fact = membership_formula(left, context)
     right_fact = membership_formula(right, context)
-    facts = _available_formation_facts(explicit_context, left, right)
-    _check_qualification(facts, left_fact, "contextual equality left endpoint")
-    _check_qualification(facts, right_fact, "contextual equality right endpoint")
+    if !any(_contains_deferred_reduction_source, (left, right))
+        facts = _available_formation_facts(explicit_context, left, right)
+        _check_qualification(facts, left_fact, "contextual equality left endpoint")
+        _check_qualification(facts, right_fact, "contextual equality right endpoint")
+    end
     return _make_element_equality(context, left, right, left_fact, right_fact)
 end
 
@@ -202,14 +204,17 @@ function _form_relation_formula(relation::FormalRelationSymbol, left::FormalTerm
         "right relation term has the wrong formal kind"))
     left_fact = membership_formula(left, signature.left)
     right_fact = membership_formula(right, signature.right)
-    facts = _available_formation_facts(explicit_context, left, right)
-    _check_qualification(facts, left_fact, "relation left endpoint")
-    _check_qualification(facts, right_fact, "relation right endpoint")
+    if !any(_contains_deferred_reduction_source, (left, right))
+        facts = _available_formation_facts(explicit_context, left, right)
+        _check_qualification(facts, left_fact, "relation left endpoint")
+        _check_qualification(facts, right_fact, "relation right endpoint")
+    end
     return _make_relation_formula(relation, left, right, left_fact, right_fact)
 end
 
 function _check_scoped_term(term::FormalTerm, facts)
-    term isa _ScopedRecipeSet && throw(ArgumentError("unresolved scoped set is not canonical"))
+    term isa Union{_ScopedRecipeSet,_ScopedMapApplication} && throw(ArgumentError(
+        "unresolved scoped source recipe is not canonical"))
     if term isa MapApplicationTerm
         _check_scoped_term(term.map, facts)
         _check_qualification(facts, term.qualification, "map application";

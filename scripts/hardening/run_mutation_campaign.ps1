@@ -39,14 +39,18 @@ function Invoke-Mutant(
     $loaderPath = Join-Path $destination 'audit_loader.jl'
     [IO.File]::WriteAllText($loaderPath, $loader, [Text.UTF8Encoding]::new($false))
     $controlErrorPreference = $ErrorActionPreference
+    $previousJuliaLoadPath = $env:JULIA_LOAD_PATH
+    $env:JULIA_LOAD_PATH = (Join-Path $destination 'src') + ';@stdlib'
     Push-Location $destination
     try {
         $ErrorActionPreference = 'Continue'
-        $control = & $Julia --compiled-modules=no --project=. --startup-file=no $loaderPath $runner 2>&1
+        $control = & $Julia --compiled-modules=no --project=@stdlib --startup-file=no $loaderPath $runner 2>&1
         $controlExit = $LASTEXITCODE
     }
     finally {
         $ErrorActionPreference = $controlErrorPreference
+        if ($null -eq $previousJuliaLoadPath) { Remove-Item Env:JULIA_LOAD_PATH -ErrorAction SilentlyContinue }
+        else { $env:JULIA_LOAD_PATH = $previousJuliaLoadPath }
         Pop-Location
     }
     if ($controlExit -ne 0 -or ($control -join "`n").Contains('Error During Test')) {
@@ -56,15 +60,19 @@ function Invoke-Mutant(
     Write-Output ($control -join "`n")
     Replace-First (Join-Path $destination $relativeSource) $oldText $newText
 
+    $previousJuliaLoadPath = $env:JULIA_LOAD_PATH
+    $env:JULIA_LOAD_PATH = (Join-Path $destination 'src') + ';@stdlib'
     Push-Location $destination
     $savedErrorPreference = $ErrorActionPreference
     try {
         $ErrorActionPreference = 'Continue'
-        $output = & $Julia --compiled-modules=no --project=. --startup-file=no $loaderPath $runner 2>&1
+        $output = & $Julia --compiled-modules=no --project=@stdlib --startup-file=no $loaderPath $runner 2>&1
         $exitCode = $LASTEXITCODE
     }
     finally {
         $ErrorActionPreference = $savedErrorPreference
+        if ($null -eq $previousJuliaLoadPath) { Remove-Item Env:JULIA_LOAD_PATH -ErrorAction SilentlyContinue }
+        else { $env:JULIA_LOAD_PATH = $previousJuliaLoadPath }
         Pop-Location
     }
 
@@ -128,7 +136,7 @@ try {
         'test/hardening/final_integration.jl' `
         'External audit compound substitution boundaries'
     Invoke-Mutant 'M10-drop-capture-provenance' 'src/formal/set_calculus.jl' `
-        'recipe = _ScopedSetFamily(index_set, index_kind, ambient, element_kind, variable, body)`n    isempty(_recipe_captures(recipe)) || return recipe' `
+        'recipe = _ScopedSetFamily(index_set, index_kind, ambient, element_kind, variable, body)`n    _has_contextual_source_dependencies(recipe) && return recipe' `
         'recipe = _ScopedSetFamily(index_set, index_kind, ambient, element_kind, variable, body)`n    nothing' `
         'test/hardening/mutation/mut_provenance_escape.jl' `
         'MUTATION KILLER BIND-02 FOREIGN CAPTURE'
@@ -138,8 +146,8 @@ try {
         'test/hardening/mutation/mut_provenance_escape.jl' `
         'MUTATION KILLER BIND-02 FOREIGN CAPTURE'
     Invoke-Mutant 'M12-reduction-before-validation' 'src/formal/binder_recipes.jl' `
-        'return _ScopedMembershipFormula(element, set, required)' `
-        'set isa _ScopedIndexedSet && set.family.body isa EmptySetTerm && return BottomFormula()`n        return _ScopedMembershipFormula(element, set, required)' `
+        'required = membership_formula(element, _phase_f_ambient(set))`n        retained = _ScopedMembershipFormula(element, set, required)' `
+        'required = membership_formula(element, _phase_f_ambient(set))`n        set isa _ScopedIndexedSet && set.family.body isa EmptySetTerm && return BottomFormula()`n        retained = _ScopedMembershipFormula(element, set, required)' `
         'test/hardening/mutation/mut_provenance_reduction.jl' `
         'MUTATION KILLER PROV-14 SOURCE BEFORE REDUCTION'
     Invoke-Mutant 'N-BIND11-zero-capture-dispatch' 'src/formal/set_calculus.jl' `
@@ -172,6 +180,11 @@ try {
         'term isa PairTerm || _check_scoped_term(term, facts)`n    if term isa MapApplicationTerm' `
         'test/hardening/bind13_structural_authority.jl' `
         'BIND-13 contextual map and pair derivation'
+    Invoke-Mutant 'BIND14-open-bv-source-erasure' 'src/formal/binder_recipes.jl' `
+        'for dependency in _open_bound_dependencies(source)`n        index, kind = dependency[2], dependency[3]' `
+        'for dependency in ()`n        index, kind = dependency[2], dependency[3]' `
+        'test/hardening/bind14_contextual_reduction.jl' `
+        'V03-BIND-14 contextual reduction / source retention'
 }
 finally {
     $resolvedTempRoot = [IO.Path]::GetFullPath($tempRoot)

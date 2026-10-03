@@ -665,11 +665,15 @@ function comprehension_set(body_builder::Function, ambient::FormalTerm;
         body_builder(variable, local_context) : body_builder(variable)
     body isa FormalFormula || throw(ArgumentError("comprehension body must be a formula"))
     recipe = _ScopedComprehension(ambient, element_kind, variable, body)
-    isempty(_recipe_captures(recipe)) || return recipe
+    _has_contextual_source_dependencies(recipe) && return recipe
     outer = _surface_context_binders(context)
     canonical_ambient = _canonicalize_term(ambient, outer, context)
     binders = (variable.identity, outer...)
-    canonical_body = _canonicalize_formula(body, binders, local_context)
+    body_environment = _reduction_environment_under(
+        _ReductionEnvironment((), local_context), variable.identity,
+        variable.kind, local_context)
+    canonical_body = _canonicalize_formula(body, binders, local_context,
+        body_environment)
     _validate_canonical_formations(canonical_body,
         FormationContext(Tuple(_canonicalize_formula(fact, binders, local_context)
             for fact in local_context.facts)))
@@ -695,12 +699,16 @@ function set_family(body_builder::Function, index_set::FormalTerm,
     body isa FormalTerm && formal_kind(body) === SetKind ||
         throw(ArgumentError("family body must be a SetKind term"))
     recipe = _ScopedSetFamily(index_set, index_kind, ambient, element_kind, variable, body)
-    isempty(_recipe_captures(recipe)) || return recipe
+    _has_contextual_source_dependencies(recipe) && return recipe
     outer = _surface_context_binders(context)
     canonical_index_set = _canonicalize_term(index_set, outer, context)
     canonical_ambient = _canonicalize_term(ambient, outer, context)
     binders = (variable.identity, outer...)
-    canonical_body = _canonicalize_term(body, binders, local_context)
+    body_environment = _reduction_environment_under(
+        _ReductionEnvironment((), local_context), variable.identity,
+        variable.kind, local_context)
+    canonical_body = _canonicalize_term(body, binders, local_context,
+        body_environment)
     _validate_canonical_formations(canonical_body,
         FormationContext(Tuple(_canonicalize_formula(fact, binders, local_context)
             for fact in local_context.facts)))
@@ -756,11 +764,24 @@ function set_membership_formula(element::FormalTerm, set::FormalTerm;
             return _scoped_membership(element, set, context)
         return set_membership_formula(element, normalization.value; context)
     end
+    if set isa _BoundedSetTerm
+        required = membership_formula(element, _phase_f_ambient(set))
+        retained = _ScopedMembershipFormula(element, set, required)
+        if _has_contextual_source_dependencies(retained)
+            return _scoped_membership(element, set, context)
+        end
+    end
     if _has_free_surface_variables(element)
         return _scoped_membership(element, set, context)
     end
     # Validate before any branch can erase or substitute structural input.
     _available_formation_facts(context, element, set)
+    return _lower_membership_semantics(element, set, context, (),
+        _ReductionEnvironment((), context))
+end
+
+function _membership_formula_from_validated_source(element::FormalTerm,
+        set::FormalTerm, context::FormationContext, member)
     if set isa PowerSetTerm
         formal_kind(element) === SetKind ||
             throw(ArgumentError("PowerSet elements must be SetKind"))
@@ -789,24 +810,19 @@ function set_membership_formula(element::FormalTerm, set::FormalTerm;
         replacement = _lower_substitution_replacement(element, local_context)
         return substitute_bound(set.body, replacement)
     elseif set isa UnionSetTerm
-        return OrFormula(set_membership_formula(element, set.left;
-                context=local_context),
-            set_membership_formula(element, set.right; context=local_context))
+        return OrFormula(member(element, set.left, local_context, ()),
+            member(element, set.right, local_context, ()))
     elseif set isa IntersectionSetTerm
-        return AndFormula(set_membership_formula(element, set.left;
-                context=local_context),
-            set_membership_formula(element, set.right; context=local_context))
+        return AndFormula(member(element, set.left, local_context, ()),
+            member(element, set.right, local_context, ()))
     elseif set isa DifferenceSetTerm
-        return AndFormula(set_membership_formula(element, set.left;
-                context=local_context),
-            not_formula(set_membership_formula(element, set.right;
-                context=local_context)))
+        return AndFormula(member(element, set.left, local_context, ()),
+            not_formula(member(element, set.right, local_context, ())))
     elseif set isa ComplementSetTerm
-        return not_formula(set_membership_formula(element, set.operand;
-            context=local_context))
+        return not_formula(member(element, set.operand, local_context, ()))
     elseif set isa SymmetricDifferenceSetTerm
-        left = set_membership_formula(element, set.left; context=local_context)
-        right = set_membership_formula(element, set.right; context=local_context)
+        left = member(element, set.left, local_context, ())
+        right = member(element, set.right, local_context, ())
         return OrFormula(AndFormula(left, not_formula(right)),
             AndFormula(right, not_formula(left)))
     elseif set isa IndexedUnionSetTerm || set isa IndexedIntersectionSetTerm
@@ -821,9 +837,10 @@ function set_membership_formula(element::FormalTerm, set::FormalTerm;
         value = substitute_bound(shifted_body, index)
         index_fact = membership_formula(index, shifted_domain.formation_domain)
         element_fact = membership_formula(shifted_element, shifted_ambient)
-        body = set_membership_formula(shifted_element, value;
-            context=FormationContext((index_fact, element_fact,
-                Tuple(_shift_formula(fact, 1, 0) for fact in local_context.facts)...)))
+        body_context = FormationContext((index_fact, element_fact,
+            Tuple(_shift_formula(fact, 1, 0) for fact in local_context.facts)...))
+        body = member(shifted_element, value, body_context,
+            (family.index_kind,))
         if _has_free_surface_variables(body)
             outer = _surface_context_binders(context)
             body_context = _canonicalization_context_under_binder(context, index_fact)
@@ -832,8 +849,10 @@ function set_membership_formula(element::FormalTerm, set::FormalTerm;
         end
         index_context = FormationContext((index_fact,
             Tuple(_shift_formula(fact, 1, 0) for fact in local_context.facts)...))
-        index_guard = _semantic_domain_guard(shifted_domain, index,
-            index_context)
+        index_guard = shifted_domain.guard_kind === :phase_f ?
+            member(index, shifted_domain.semantic_set, index_context,
+                (family.index_kind,)) :
+            _semantic_domain_guard(shifted_domain, index, index_context)
         index_guard === nothing && return set isa IndexedUnionSetTerm ?
             _make_exists_in(shifted_domain.formation_domain, family.index_kind, body) :
             _make_forall_in(shifted_domain.formation_domain, family.index_kind, body)
@@ -844,6 +863,49 @@ function set_membership_formula(element::FormalTerm, set::FormalTerm;
                 ImpliesFormula(index_guard, body))
     end
     throw(ArgumentError("unknown bounded set term"))
+end
+
+function _lower_membership_semantics(element::FormalTerm, set::FormalTerm,
+        context::FormationContext, binders, environment::_ReductionEnvironment)
+    member = function (child_element, child_set, child_context, extra_kinds)
+        local_environment = _reduction_environment_context(environment,
+            child_context)
+        local_binders = binders
+        for kind in extra_kinds
+            local_environment = _reduction_environment_under(local_environment,
+                nothing, kind, child_context)
+            local_binders = (nothing, local_binders...)
+        end
+        return _lower_membership_semantics(child_element, child_set,
+            child_context, local_binders, local_environment)
+    end
+    return _membership_formula_from_validated_source(element, set, context, member)
+end
+
+function _lower_scoped_membership(recipe::_ScopedMembershipFormula, binders,
+        context, environment::_ReductionEnvironment)
+    _validate_reduction_source_lexically(recipe, environment)
+    actual_binders = _reduction_binder_identities(environment)
+    element = _canonicalize_term(recipe.element, actual_binders, context, environment)
+    set = _canonicalize_term(recipe.set, actual_binders, context, environment)
+    qualification = _canonicalize_formula(recipe.qualification, actual_binders,
+        context, environment)
+    set isa _BoundedSetTerm || throw(ArgumentError(
+        "scoped membership set no longer has bounded-set semantics"))
+    formal_kind(element) === _phase_f_element_kind(set) || throw(ArgumentError(
+        "set element kind mismatch after contextual lowering"))
+    expected = membership_formula(element, _phase_f_ambient(set))
+    _ir_equal(qualification, expected) || throw(ArgumentError(
+        "scoped membership requirement no longer matches its element and set"))
+
+    current = _reduction_formation_context(context, binders, environment)
+    _validate_canonical_formations(element, current)
+    _validate_canonical_formations(set, current)
+    _validate_canonical_formations(qualification, current)
+    _check_qualification(_formation_facts(current), expected,
+        "bounded set membership", structural_terms=(element,))
+    return _lower_membership_semantics(element, set, current, binders,
+        _reduction_environment_context(environment, current))
 end
 
 function set_inclusion_formula(left::FormalTerm, right::FormalTerm,

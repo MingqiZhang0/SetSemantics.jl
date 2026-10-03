@@ -97,12 +97,15 @@ exists_in(domain::FormalTerm, body_builder::Function; kwargs...) =
     exists_in(body_builder, domain; kwargs...)
 
 function _has_free_surface_variables(node::_FormalIRNode, bound=())
-    if node isa Union{_ScopedRecipeSet,_ScopedMembershipFormula}
-        return any(v -> _nominal_binder_index(v.identity, bound) === nothing, _recipe_captures(node))
+    if node isa Union{_ScopedRecipeSet,_ScopedMembershipFormula,
+            _ScopedMapApplication}
+        return any(v -> _nominal_binder_index(v.identity, bound) === nothing,
+                _recipe_captures(node))
     elseif node isa _SurfaceVariableTerm
         return _nominal_binder_index(node.identity, bound) === nothing
     elseif node isa _SurfaceForAllInFormula || node isa _SurfaceExistsInFormula
         _has_free_surface_variables(node.domain, bound) && return true
+        _has_free_surface_variables(node.variable.binder_domain, bound) && return true
         return _has_free_surface_variables(node.body, (node.variable.identity, bound...))
     elseif node isa _PhaseFSetTerm
         return any(child -> _has_free_surface_variables(child, bound),
@@ -154,16 +157,45 @@ function _canonicalization_context_for_phase_f_child(context,
     return FormationContext((facts..., local_fact))
 end
 
+function _phase_f_reduction_environment(environment,
+        term, depth::Int, context)
+    current = _reduction_environment_context(environment, context)
+    depth == 0 && return current
+    kind = if term isa ComprehensionSetTerm
+        term.element_kind
+    elseif term isa IndexedUnionSetTerm || term isa IndexedIntersectionSetTerm
+        term.family.index_kind
+    else
+        nothing
+    end
+    kind === nothing && throw(ArgumentError(
+        "unexpected Phase-F child depth without an owning binder"))
+    for _ in 1:depth
+        current = _reduction_environment_under(current, nothing, kind, context)
+    end
+    return current
+end
+
 _canonicalize_term(term::FormalTerm, binders) =
     _canonicalize_term(term, binders, nothing)
 
 function _canonicalize_term(term::FormalTerm, binders, context)
-    canonicalize_term(node, scope=binders, local_context=context) =
-        _canonicalize_term(node, scope, local_context)
-    canonicalize_formula(node, scope=binders, local_context=context) =
-        _canonicalize_formula(node, scope, local_context)
-    if term isa _ScopedRecipeSet
-        return _lower_recipe(term, binders; context)
+    return _canonicalize_term(term, binders, context,
+        _ReductionEnvironment(context))
+end
+
+function _canonicalize_term(term::FormalTerm, binders, context,
+        environment)
+    canonicalize_term(node, scope=binders, local_context=context,
+            local_environment=environment) =
+        _canonicalize_term(node, scope, local_context,
+            _reduction_environment_context(local_environment, local_context))
+    canonicalize_formula(node, scope=binders, local_context=context,
+            local_environment=environment) =
+        _canonicalize_formula(node, scope, local_context,
+            _reduction_environment_context(local_environment, local_context))
+    if term isa Union{_ScopedRecipeSet,_ScopedMapApplication}
+        return _lower_recipe(term, binders; context, environment)
     elseif term isa _SurfaceVariableTerm
         index = _nominal_binder_index(term.identity, binders)
         index === nothing && throw(ArgumentError(
@@ -199,10 +231,14 @@ function _canonicalize_term(term::FormalTerm, binders, context)
         return _phase_f_rebuild(term,
             (child, depth) -> canonicalize_term(child,
                 (ntuple(_ -> nothing, depth)..., binders...),
-                _canonicalization_context_for_phase_f_child(context, term, depth)),
+                _canonicalization_context_for_phase_f_child(context, term, depth),
+                _phase_f_reduction_environment(environment, term, depth,
+                    _canonicalization_context_for_phase_f_child(context, term, depth))),
             (child, depth) -> canonicalize_formula(child,
                 (ntuple(_ -> nothing, depth)..., binders...),
-                _canonicalization_context_for_phase_f_child(context, term, depth)), 0)
+                _canonicalization_context_for_phase_f_child(context, term, depth),
+                _phase_f_reduction_environment(environment, term, depth,
+                    _canonicalization_context_for_phase_f_child(context, term, depth))), 0)
     end
     return term
 end
@@ -211,12 +247,22 @@ _canonicalize_formula(formula::FormalFormula, binders) =
     _canonicalize_formula(formula, binders, nothing)
 
 function _canonicalize_formula(formula::FormalFormula, binders, context)
-    canonicalize_term(node, scope=binders, local_context=context) =
-        _canonicalize_term(node, scope, local_context)
-    canonicalize_formula(node, scope=binders, local_context=context) =
-        _canonicalize_formula(node, scope, local_context)
+    return _canonicalize_formula(formula, binders, context,
+        _ReductionEnvironment(context))
+end
+
+function _canonicalize_formula(formula::FormalFormula, binders, context,
+        environment)
+    canonicalize_term(node, scope=binders, local_context=context,
+            local_environment=environment) =
+        _canonicalize_term(node, scope, local_context,
+            _reduction_environment_context(local_environment, local_context))
+    canonicalize_formula(node, scope=binders, local_context=context,
+            local_environment=environment) =
+        _canonicalize_formula(node, scope, local_context,
+            _reduction_environment_context(local_environment, local_context))
     if formula isa _ScopedMembershipFormula
-        return _lower_recipe(formula, binders; context)
+        return _lower_recipe(formula, binders; context, environment)
     elseif formula isa MembershipFormula
         return MembershipFormula(canonicalize_term(formula.element),
             canonicalize_term(formula.set))
@@ -247,31 +293,45 @@ function _canonicalize_formula(formula::FormalFormula, binders, context)
         local_fact = membership_formula(formula.variable,
             formula.variable.binder_domain)
         body_context = _canonicalization_context_under_binder(context, local_fact)
+        body_environment = _reduction_environment_under(
+            _reduction_environment_context(environment, body_context),
+            formula.variable.identity, formula.variable.kind, body_context)
         body = canonicalize_formula(formula.body,
-            (formula.variable.identity, binders...), body_context)
+            (formula.variable.identity, binders...), body_context, body_environment)
         return _make_forall_in(domain, formula.variable.kind, body)
     elseif formula isa _SurfaceExistsInFormula
         domain = canonicalize_term(formula.domain)
         local_fact = membership_formula(formula.variable,
             formula.variable.binder_domain)
         body_context = _canonicalization_context_under_binder(context, local_fact)
+        body_environment = _reduction_environment_under(
+            _reduction_environment_context(environment, body_context),
+            formula.variable.identity, formula.variable.kind, body_context)
         body = canonicalize_formula(formula.body,
-            (formula.variable.identity, binders...), body_context)
+            (formula.variable.identity, binders...), body_context, body_environment)
         return _make_exists_in(domain, formula.variable.kind, body)
     elseif formula isa ForAllInFormula
         domain = canonicalize_term(formula.domain)
         local_fact = membership_formula(BoundVariableTerm(0, formula.binder_kind),
             _shift_term(domain, 1, 0))
         body_context = _canonicalization_context_under_binder(context, local_fact)
+        body_environment = _reduction_environment_under(
+            _reduction_environment_context(environment, body_context), nothing,
+            formula.binder_kind, body_context)
         return _make_forall_in(domain, formula.binder_kind,
-            canonicalize_formula(formula.body, (nothing, binders...), body_context))
+            canonicalize_formula(formula.body, (nothing, binders...), body_context,
+                body_environment))
     elseif formula isa ExistsInFormula
         domain = canonicalize_term(formula.domain)
         local_fact = membership_formula(BoundVariableTerm(0, formula.binder_kind),
             _shift_term(domain, 1, 0))
         body_context = _canonicalization_context_under_binder(context, local_fact)
+        body_environment = _reduction_environment_under(
+            _reduction_environment_context(environment, body_context), nothing,
+            formula.binder_kind, body_context)
         return _make_exists_in(domain, formula.binder_kind,
-            canonicalize_formula(formula.body, (nothing, binders...), body_context))
+            canonicalize_formula(formula.body, (nothing, binders...), body_context,
+                body_environment))
     end
     return formula
 end
@@ -280,12 +340,14 @@ end
 function canonicalize(formula::FormalFormula; context=nothing)
     _has_free_surface_variables(formula) && throw(ArgumentError(
         "cannot canonicalize a formula with an unbound surface variable"))
-    core = _canonicalize_formula(formula, (), context)
+    core = _canonicalize_formula(formula, (), context,
+        _ReductionEnvironment((), context))
     return _validate_canonical_formations(core, context)
 end
 
 function canonicalize(term::FormalTerm; context=nothing)
-    core = _canonicalize_term(term, (), context)
+    core = _canonicalize_term(term, (), context,
+        _ReductionEnvironment((), context))
     return _validate_canonical_formations(core, context)
 end
 
