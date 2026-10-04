@@ -1,6 +1,6 @@
 # ADR-0021 — Structural derivation and formation authority
 
-Status: **Proposed** (design review only; no acceptance or production repair).
+Status: **Accepted** for v0.2.1 after implementation, qualification, and independent semantic verification of candidate 80d1e3ae676dfde69ebb02fd8b4667056118c263.
 Base: `5d729959754e8c8588e6a89ee4d48822862c05ea`.
 
 ## Context and problem

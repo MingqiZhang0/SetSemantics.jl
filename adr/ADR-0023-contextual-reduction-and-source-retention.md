@@ -1,6 +1,6 @@
 # ADR-0023: Contextual Reduction and Source Retention
 
-- Status: **Proposed**
+- Status: **Accepted** for v0.2.1 after implementation, qualification, and independent semantic verification of candidate 80d1e3ae676dfde69ebb02fd8b4667056118c263.
 - Date: 2026-10-03
 - Decision scope: SetSemantics v0.2.1 design; no production implementation
 - Base: `8eb7d5866346aab8aaa180e6b6311e3c000a3ed0`
