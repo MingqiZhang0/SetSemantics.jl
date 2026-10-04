@@ -14,4 +14,15 @@ using Test, SetSemantics
         catch e; e end
         @test actual isa ArgumentError
     end
+
+    # Equal display names never make a nested nominal binder positional.
+    nested = canonicalize(forall_in(D; name=:same) do outer, outer_context
+        forall_in(D; name=:same, context=outer_context) do inner, inner_context
+            element_equality_formula(D, outer, inner;
+                formation_context=inner_context)
+        end
+    end)
+    @test nested isa ForAllInFormula && nested.body isa ForAllInFormula
+    @test nested.body.body.left == BoundVariableTerm(1, ObjectKind)
+    @test nested.body.body.right == BoundVariableTerm(0, ObjectKind)
 end

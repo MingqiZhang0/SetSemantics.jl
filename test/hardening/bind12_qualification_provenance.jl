@@ -36,6 +36,7 @@ const B12_E = DeclaredConstantTerm("bind12.test.other-domain", SetKind)
         # intentionally publishes a different canonical result here.
         @test false
     end
+    @test B12._normalize_scoped_recipe(transformed) isa B12._ScopedMembershipFormula
     @test !is_portable(transformed)
     @test_throws ArgumentError canonicalize(transformed)
     @test_throws ArgumentError semantic_digest(transformed)

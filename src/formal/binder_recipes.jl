@@ -5,18 +5,22 @@ Base.@nospecializeinfer function _recipe_collect_free!(result, recipe, depth, bi
     t(node, d=depth, b=binders) = _collect_free_term!(result, node, d, b)
     f(node, d=depth, b=binders) = _collect_free_formula!(result, node, d, b)
     if recipe isa _ScopedComprehension
-        t(recipe.ambient)
+        t(recipe.ambient); t(recipe.variable.binder_domain)
         f(recipe.body, depth + 1, (recipe.variable.identity, binders...))
     elseif recipe isa FormalSetFamily
         t(recipe.index_set); t(recipe.ambient); t(recipe.body, depth + 1)
     elseif recipe isa _ScopedSetFamily
-        t(recipe.index_set); t(recipe.ambient)
+        t(recipe.index_set); t(recipe.ambient); t(recipe.variable.binder_domain)
         t(recipe.body, depth + 1, (recipe.variable.identity, binders...))
     elseif recipe isa _ScopedIndexedSet
         _recipe_collect_free!(result, recipe.family, depth, binders)
     elseif recipe isa _ScopedFamilyValue
         _recipe_collect_free!(result, recipe.family, depth, binders)
         t(recipe.index)
+    elseif recipe isa _ScopedMapApplication
+        t(recipe.producer); t(recipe.argument); f(recipe.requirement)
+    elseif recipe isa _ScopedFullTargetPreimage
+        t(recipe.producer); t(recipe.subset)
     elseif recipe isa _ScopedMembershipFormula
         t(recipe.element); t(recipe.set); f(recipe.qualification)
     end
@@ -30,6 +34,85 @@ function _recipe_captures(recipe)
     return Tuple(v for v in result if v isa _SurfaceVariableTerm)
 end
 
+"""Collect open de Bruijn coordinates using the existing binder-depth walker."""
+function _collect_open_bound_dependencies!(result, source,
+        depth::Int=0, binders=())
+    free = Any[]
+    if source isa Union{_ScopedSetFamily,FormalSetFamily}
+        _recipe_collect_free!(free, source, depth, binders)
+    elseif source isa FormalTerm
+        _collect_free_term!(free, source, depth, binders)
+    else
+        _collect_free_formula!(free, source, depth, binders)
+    end
+    for dependency in free
+        if dependency isa Tuple && length(dependency) == 3 &&
+                dependency[1] === :bound &&
+                !any(existing -> isequal(existing, dependency), result)
+            push!(result, dependency)
+        end
+    end
+    return result
+end
+
+function _open_bound_dependencies(source)
+    result = Any[]
+    _collect_open_bound_dependencies!(result, source)
+    return Tuple(result)
+end
+
+_has_open_bound_dependencies(source) =
+    !isempty(_open_bound_dependencies(source))
+
+function _has_contextual_source_dependencies(source)
+    if source isa Union{_ScopedRecipeSet,_ScopedMembershipFormula,
+            _ScopedMapApplication,_ScopedSetFamily}
+        return !isempty(_recipe_captures(source)) ||
+            _has_open_bound_dependencies(source)
+    end
+    captures = Any[]
+    if source isa FormalTerm
+        _collect_free_term!(captures, source, 0, ())
+    else
+        _collect_free_formula!(captures, source, 0, ())
+    end
+    return any(item -> item isa _SurfaceVariableTerm, captures) ||
+        any(item -> item isa Tuple && length(item) == 3 &&
+            item[1] === :bound, captures)
+end
+
+function _contains_deferred_reduction_source(source::_FormalIRNode)
+    source isa Union{_ScopedRecipeSet,_ScopedMembershipFormula,
+        _ScopedMapApplication} && return true
+    for index in 1:fieldcount(typeof(source))
+        child = getfield(source, index)
+        if child isa _FormalIRNode
+            _contains_deferred_reduction_source(child) && return true
+        elseif child isa Tuple
+            any(item -> item isa _FormalIRNode &&
+                _contains_deferred_reduction_source(item), child) && return true
+        end
+    end
+    return false
+end
+
+function _validate_reduction_source_lexically(source,
+        environment::_ReductionEnvironment)
+    for capture in _recipe_captures(source)
+        any(frame -> frame.identity === capture.identity, environment.frames) ||
+            throw(ArgumentError(
+                "nominal source dependency has no exact owner in the current binder frames"))
+    end
+    for dependency in _open_bound_dependencies(source)
+        index, kind = dependency[2], dependency[3]
+        index + 1 <= length(environment.frames) || throw(ArgumentError(
+            "open bound variable index $index is outside the current binder frames"))
+        environment.frames[index + 1].kind === kind || throw(ArgumentError(
+            "open bound variable kind does not match its current binder frame"))
+    end
+    return nothing
+end
+
 """Normalize a capture-free scoped recipe through the canonical validation path.
 
 Recipes with live nominal dependencies remain session-local source syntax. A
@@ -38,10 +121,13 @@ complete with the facts currently available; otherwise it stays recipe-aware
 for a later semantic consumer that can supply those facts.
 """
 function _scoped_recipe_normalization(recipe; context=nothing)
-    recipe isa Union{_ScopedRecipeSet,_ScopedMembershipFormula} ||
+    recipe isa Union{_ScopedRecipeSet,_ScopedMembershipFormula,
+        _ScopedMapApplication} ||
         return (state=:canonical, value=recipe)
     isempty(_recipe_captures(recipe)) ||
         return (state=:captured, value=recipe)
+    _has_open_bound_dependencies(recipe) &&
+        return (state=:deferred, value=recipe)
     try
         return (state=:normalized,
             value=canonicalize(recipe; context))
@@ -81,9 +167,18 @@ function _scoped_membership(element, set, context)
         formal_kind(element) === _phase_f_element_kind(set) ||
             throw(ArgumentError("set element kind mismatch"))
         required = membership_formula(element, _phase_f_ambient(set))
+        retained = _ScopedMembershipFormula(element, set, required)
+        if _has_contextual_source_dependencies(retained)
+            if !_contains_deferred_reduction_source(element) &&
+                    !_contains_deferred_reduction_source(set)
+                _check_qualification(_available_formation_facts(context, element),
+                    required, "bounded set membership")
+            end
+            return retained
+        end
         _check_qualification(_available_formation_facts(context, element), required,
             "bounded set membership")
-        return _ScopedMembershipFormula(element, set, required)
+        return retained
     elseif set isa PowerSetTerm
         return formal_subset_formula(element, set.base; element_kind=set.element_kind,
             context)
@@ -105,47 +200,65 @@ function _recipe_formation_context(context, term::FormalTerm, binders)
         for fact in facts))
 end
 
-Base.@nospecializeinfer function _lower_recipe(recipe, binders; context=nothing)
+function _reduction_formation_context(context, binders,
+        environment::_ReductionEnvironment)
+    facts = context === nothing ? () : context isa FormationContext ?
+        context.facts : throw(ArgumentError("context must be a FormationContext"))
+    actual_binders = _reduction_binder_identities(environment)
+    return FormationContext(Tuple(_canonicalize_formula(fact, actual_binders, context,
+        _reduction_environment_context(environment, context)) for fact in facts))
+end
+
+Base.@nospecializeinfer function _lower_recipe(recipe, binders; context=nothing,
+        environment=_ReductionEnvironment(context))
     Base.@nospecialize recipe binders
     # PROV-14: validate the entire source before semantic expansion can erase a
     # dependency (e.g. membership in an empty family reduces to Bottom).
-    _validate_recipe_captures(recipe, binders)
+    _validate_reduction_source_lexically(recipe, environment)
     if recipe isa FormalSetFamily
         return recipe
     elseif recipe isa _ScopedComprehension
-        ambient = _canonicalize_term(recipe.ambient, binders, context)
+        ambient = _canonicalize_term(recipe.ambient, binders, context, environment)
         local_fact = membership_formula(recipe.variable, recipe.variable.binder_domain)
         body_context = _canonicalization_context_under_binder(context, local_fact)
+        body_environment = _reduction_environment_under(
+            _reduction_environment_context(environment, body_context),
+            recipe.variable.identity, recipe.variable.kind, body_context)
         return ComprehensionSetTerm(ambient, recipe.element_kind,
             _canonicalize_formula(recipe.body,
-                (recipe.variable.identity, binders...), body_context), _SET_CALCULUS_SEAL)
+                (recipe.variable.identity, binders...), body_context,
+                body_environment), _SET_CALCULUS_SEAL)
     elseif recipe isa _ScopedSetFamily
-        index_set = _canonicalize_term(recipe.index_set, binders, context)
-        ambient = _canonicalize_term(recipe.ambient, binders, context)
+        index_set = _canonicalize_term(recipe.index_set, binders, context, environment)
+        ambient = _canonicalize_term(recipe.ambient, binders, context, environment)
         index_domain = _semantic_domain(recipe.index_set, recipe.index_kind)
         local_fact = membership_formula(recipe.variable, index_domain.formation_domain)
         body_context = _canonicalization_context_under_binder(context, local_fact)
+        body_environment = _reduction_environment_under(
+            _reduction_environment_context(environment, body_context),
+            recipe.variable.identity, recipe.variable.kind, body_context)
         return FormalSetFamily(index_set, recipe.index_kind, ambient,
             recipe.element_kind, _canonicalize_term(recipe.body,
-                (recipe.variable.identity, binders...), body_context), _SET_CALCULUS_SEAL)
+                (recipe.variable.identity, binders...), body_context,
+                body_environment), _SET_CALCULUS_SEAL)
     elseif recipe isa _ScopedIndexedSet
-        family = _lower_recipe(recipe.family, binders; context)
+        family = _lower_recipe(recipe.family, binders; context, environment)
         return recipe.universal ? indexed_intersection(family) : indexed_union(family)
     elseif recipe isa _ScopedFamilyValue
-        family = _lower_recipe(recipe.family, binders; context)
-        index = _canonicalize_term(recipe.index, binders, context)
+        family = _lower_recipe(recipe.family, binders; context, environment)
+        index = _canonicalize_term(recipe.index, binders, context, environment)
         authority = _recipe_formation_context(context, recipe.index, binders)
         return family_value(family, index; context=authority)
     elseif recipe isa _ScopedMembershipFormula
-        element = _lower_substitution_replacement(recipe.element, binders, context)
-        set = _canonicalize_term(recipe.set, binders, context)
-        qualification = _canonicalize_formula(recipe.qualification, binders, context)
-        required = membership_formula(element, _phase_f_ambient(set))
-        _ir_equal(qualification, required) || throw(ArgumentError(
-            "scoped membership requirement no longer matches its element and set"))
-        authority = _recipe_formation_context(context, recipe.element, binders)
-        return set_membership_formula(element, set;
-            context=authority)
+        _validate_reduction_source_lexically(recipe, environment)
+        return _lower_scoped_membership(recipe, binders, context, environment)
+    elseif recipe isa _ScopedMapApplication
+        _validate_reduction_source_lexically(recipe, environment)
+        return _lower_scoped_map_application(recipe, binders, context, environment)
+    elseif recipe isa _ScopedFullTargetPreimage
+        _validate_reduction_source_lexically(recipe, environment)
+        return _lower_scoped_full_target_preimage(recipe, binders, context,
+            environment)
     end
     throw(ArgumentError("unknown scoped recipe"))
 end
@@ -160,12 +273,18 @@ Base.@nospecializeinfer function _recipe_rebuild(recipe, mt, mf, depth)
     rebuilt = if recipe isa FormalSetFamily
         _phase_f_rebuild(indexed_union(recipe), mt, mf, depth).family
     elseif recipe isa _ScopedComprehension
-        _ScopedComprehension(mt(recipe.ambient, depth), recipe.element_kind,
-            recipe.variable, mf(recipe.body, depth + 1))
+        ambient = mt(recipe.ambient, depth)
+        variable = _surface_variable_with_domain(recipe.variable,
+            mt(recipe.variable.binder_domain, depth))
+        _ScopedComprehension(ambient, recipe.element_kind, variable,
+            mf(recipe.body, depth + 1))
     elseif recipe isa _ScopedSetFamily
-        _ScopedSetFamily(mt(recipe.index_set, depth), recipe.index_kind,
-            mt(recipe.ambient, depth), recipe.element_kind, recipe.variable,
-            mt(recipe.body, depth + 1))
+        index_set = mt(recipe.index_set, depth)
+        ambient = mt(recipe.ambient, depth)
+        variable = _surface_variable_with_domain(recipe.variable,
+            mt(recipe.variable.binder_domain, depth))
+        _ScopedSetFamily(index_set, recipe.index_kind, ambient,
+            recipe.element_kind, variable, mt(recipe.body, depth + 1))
     elseif recipe isa _ScopedIndexedSet
         _ScopedIndexedSet(_recipe_rebuild(recipe.family, mt, mf, depth),
             recipe.universal)
@@ -175,11 +294,26 @@ Base.@nospecializeinfer function _recipe_rebuild(recipe, mt, mf, depth)
     elseif recipe isa _ScopedMembershipFormula
         _ScopedMembershipFormula(mt(recipe.element, depth), mt(recipe.set, depth),
             mf(recipe.qualification, depth))
+    elseif recipe isa _ScopedMapApplication
+        producer = mt(recipe.producer, depth)
+        argument = mt(recipe.argument, depth)
+        signature = _formal_map_signature(producer)
+        _ScopedMapApplication(producer, argument,
+            membership_formula(argument, signature.domain), signature.result_kind)
+    elseif recipe isa _ScopedFullTargetPreimage
+        _ScopedFullTargetPreimage(mt(recipe.producer, depth),
+            mt(recipe.subset, depth))
     elseif recipe isa Union{_SurfaceForAllInFormula,_SurfaceExistsInFormula}
-        typeof(recipe)(mt(recipe.domain, depth), recipe.variable,
-            mf(recipe.body, depth + 1))
+        domain = mt(recipe.domain, depth)
+        variable = _surface_variable_with_domain(recipe.variable,
+            mt(recipe.variable.binder_domain, depth))
+        typeof(recipe)(domain, variable, mf(recipe.body, depth + 1))
     else
         throw(ArgumentError("unknown scoped recipe"))
     end
+    # BIND-14 recipes are source syntax. A transformation changes that syntax,
+    # but does not itself authorize contextual reduction.
+    rebuilt isa Union{_ScopedMapApplication,_ScopedFullTargetPreimage,
+            _ScopedMembershipFormula} && return rebuilt
     return _normalize_scoped_recipe(rebuilt)
 end

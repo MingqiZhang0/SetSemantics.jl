@@ -84,4 +84,11 @@ end
         SetSemantics._make_forall_in(A,ObjectKind,membership_formula(fp,A))
     @test substitute_bound(S.body,bv1) ==
         SetSemantics._make_forall_in(A,ObjectKind,membership_formula(bv2,A))
+
+    # The internal contextual substitution boundary must resolve a nominal
+    # source against its exact owner frame before compound lowering proceeds.
+    surface = SetSemantics._SurfaceVariableTerm(:source, ObjectKind, A)
+    surface_context = FormationContext(membership_formula(surface, A))
+    @test SetSemantics._lower_substitution_replacement(surface,
+        surface_context) == BoundVariableTerm(0, ObjectKind)
 end

@@ -65,7 +65,17 @@ struct _SurfaceVariableTerm <: FormalTerm
         _require_kind(binder_domain, SetKind, "surface binder domain")
         return new(_SurfaceVariableIdentity(), name, kind, binder_domain)
     end
+
+    function _SurfaceVariableTerm(identity::_SurfaceVariableIdentity,
+            name::Symbol, kind::FormalKind, binder_domain::FormalTerm)
+        _require_term_kind(kind)
+        _require_kind(binder_domain, SetKind, "surface binder domain")
+        return new(identity, name, kind, binder_domain)
+    end
 end
+
+_surface_variable_with_domain(variable::_SurfaceVariableTerm, domain::FormalTerm) =
+    _SurfaceVariableTerm(variable.identity, variable.name, variable.kind, domain)
 
 formal_kind(term::BoundVariableTerm) = term.kind
 formal_kind(term::ParameterTerm) = term.kind
