@@ -724,11 +724,19 @@ set_family(index_set::FormalTerm, ambient::FormalTerm, body_builder::Function;
 This syntactic substitution does not establish semantic membership in the
 family's index subset.
 """
+# This predicate selects a source-retaining representation only. It does not
+# establish that the index is valid in the family's current formation context.
+_requires_family_value_retention(
+        ::Union{FormalSetFamily,_ScopedSetFamily}, index::FormalTerm) =
+    _contains_deferred_reduction_source(index)
+
 function family_value(family::FormalSetFamily, index::FormalTerm;
         context::FormationContext=FormationContext())
     _check_scoped_term(indexed_union(family), context.facts)
     formal_kind(index) === family.index_kind ||
         throw(ArgumentError("family index kind mismatch"))
+    _requires_family_value_retention(family, index) &&
+        return _ScopedFamilyValue(family, index)
     index_domain = _semantic_domain(family.index_set, family.index_kind)
     required = membership_formula(index, index_domain.formation_domain)
     _check_qualification(_available_formation_facts(context, index), required,
