@@ -216,7 +216,7 @@ const _AtomicSetDomain = Union{ParameterTerm,DeclaredConstantTerm,
 function _check_semantic_set_domain(set::FormalTerm)
     set isa PowerSetTerm && throw(ArgumentError(
         "PowerSet is unsupported as a semantic quantifier domain"))
-    set isa _BoundedSetTerm || set isa _AtomicSetDomain || throw(ArgumentError(
+    set isa _BoundedSetTerm || set isa _ScopedRecipeSet || set isa _AtomicSetDomain || throw(ArgumentError(
         "unknown semantic quantifier domain; use core forall_in/exists_in explicitly"))
     return nothing
 end
@@ -323,7 +323,7 @@ function _semantic_domain(set::FormalTerm, element_kind::FormalKind;
         formation_domain::Union{Nothing,FormalTerm}=nothing)
     _check_semantic_set_domain(set)
     _require_term_kind(element_kind)
-    if set isa _BoundedSetTerm
+    if set isa _BoundedSetTerm || set isa _ScopedRecipeSet
         stored_domain = _require_formation_domain(_phase_f_ambient(set))
         element_kind === _phase_f_element_kind(set) || throw(ArgumentError(
             "semantic set element kind mismatch"))
@@ -640,12 +640,17 @@ function _surface_context_binders(context::FormationContext)
     return Tuple(reverse(identities))
 end
 
+# Explicit frames are supplied only by actual enclosing binder traversal.
+function _lower_substitution_replacement(term::FormalTerm, binders::Tuple)
+    return _canonicalize_term(term, binders)
+end
+
 function _lower_substitution_replacement(term::FormalTerm,
         context::FormationContext)
     _has_free_surface_variables(term) || return term
     facts = _available_formation_facts(context, term)
     binders = _surface_context_binders(FormationContext(facts))
-    return _canonicalize_term(term, binders)
+    return _lower_substitution_replacement(term, binders)
 end
 
 function comprehension_set(body_builder::Function, ambient::FormalTerm;
@@ -658,6 +663,8 @@ function comprehension_set(body_builder::Function, ambient::FormalTerm;
     body = applicable(body_builder, variable, local_context) ?
         body_builder(variable, local_context) : body_builder(variable)
     body isa FormalFormula || throw(ArgumentError("comprehension body must be a formula"))
+    recipe = _ScopedComprehension(ambient, element_kind, variable, body)
+    isempty(_recipe_captures(recipe)) || return recipe
     outer = _surface_context_binders(context)
     canonical_ambient = _canonicalize_term(ambient, outer)
     binders = (variable.identity, outer...)
@@ -686,6 +693,8 @@ function set_family(body_builder::Function, index_set::FormalTerm,
         body_builder(variable, local_context) : body_builder(variable)
     body isa FormalTerm && formal_kind(body) === SetKind ||
         throw(ArgumentError("family body must be a SetKind term"))
+    recipe = _ScopedSetFamily(index_set, index_kind, ambient, element_kind, variable, body)
+    isempty(_recipe_captures(recipe)) || return recipe
     outer = _surface_context_binders(context)
     canonical_index_set = _canonicalize_term(index_set, outer)
     canonical_ambient = _canonicalize_term(ambient, outer)
@@ -714,6 +723,7 @@ function family_value(family::FormalSetFamily, index::FormalTerm;
     required = membership_formula(index, index_domain.formation_domain)
     _check_qualification(_available_formation_facts(context, index), required,
         "family index")
+    _has_free_surface_variables(index) && return _ScopedFamilyValue(family, index)
     replacement = _lower_substitution_replacement(index, context)
     return substitute_bound(family.body, replacement)
 end
@@ -733,6 +743,9 @@ end
 function set_membership_formula(element::FormalTerm, set::FormalTerm;
         context::FormationContext=FormationContext())
     _require_kind(set, SetKind, "membership set")
+    if _has_free_surface_variables(set) || _has_free_surface_variables(element)
+        return _scoped_membership(element, set, context)
+    end
     if set isa PowerSetTerm
         formal_kind(element) === SetKind ||
             throw(ArgumentError("PowerSet elements must be SetKind"))
@@ -862,7 +875,7 @@ function set_respectfulness_formula(subset::FormalTerm, ambient::FormalTerm;
     end
 end
 
-comprehension_respectfulness_formula(set::ComprehensionSetTerm) =
+comprehension_respectfulness_formula(set::Union{ComprehensionSetTerm,_ScopedComprehension}) =
     set_respectfulness_formula(set, set.ambient; element_kind=set.element_kind)
 
 function formal_subset_formula(subset::FormalTerm, ambient::FormalTerm;
@@ -905,7 +918,7 @@ function nonempty_formula(set::FormalTerm, ambient::FormalTerm;
     end
 end
 
-function set_family_subset_formula(family::FormalSetFamily;
+function set_family_subset_formula(family::Union{FormalSetFamily,_ScopedSetFamily};
         context::FormationContext=FormationContext())
     return forall_in_set(family.index_set; element_kind=family.index_kind,
             context) do index, ctx
@@ -915,7 +928,7 @@ function set_family_subset_formula(family::FormalSetFamily;
     end
 end
 
-function set_family_respectfulness_formula(family::FormalSetFamily;
+function set_family_respectfulness_formula(family::Union{FormalSetFamily,_ScopedSetFamily};
         context::FormationContext=FormationContext())
     equality_ambient = _semantic_domain(family.index_set,
         family.index_kind).formation_domain
@@ -969,7 +982,7 @@ unsupported as a semantic quantifier domain.
 function forall_in_set(body_builder::Function, set::FormalTerm;
         element_kind::FormalKind=ObjectKind,
         context::FormationContext=FormationContext())
-    domain = set isa _BoundedSetTerm ?
+    domain = set isa Union{_BoundedSetTerm,_ScopedRecipeSet} ?
         _semantic_domain(set, _phase_f_element_kind(set)) :
         _semantic_domain(set, element_kind)
     return _semantic_domain_quantifier(body_builder, domain, true; context)
@@ -981,7 +994,7 @@ forall_in_set(set::FormalTerm, body_builder::Function; kwargs...) =
 function exists_in_set(body_builder::Function, set::FormalTerm;
         element_kind::FormalKind=ObjectKind,
         context::FormationContext=FormationContext())
-    domain = set isa _BoundedSetTerm ?
+    domain = set isa Union{_BoundedSetTerm,_ScopedRecipeSet} ?
         _semantic_domain(set, _phase_f_element_kind(set)) :
         _semantic_domain(set, element_kind)
     return _semantic_domain_quantifier(body_builder, domain, false; context)

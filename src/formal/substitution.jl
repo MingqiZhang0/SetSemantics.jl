@@ -22,6 +22,9 @@ function _map_term(term::FormalTerm, mapper)
             _map_term(term.right_set, mapper))
     elseif _is_phase_g_expression(term)
         return _phase_g_rebuild(term, child -> _map_term(child, mapper))
+    elseif term isa _ScopedRecipeSet
+        return _recipe_rebuild(term, (child, _) -> _map_term(child, mapper),
+            (child, _) -> _map_formula(child, mapper), 0)
     elseif term isa _PhaseFSetTerm
         return _phase_f_rebuild(term,
             (child, _) -> _map_term(child, mapper),
@@ -36,6 +39,10 @@ function _map_formula(formula::FormalFormula, term_mapper,
         formula_mapper=_no_formula_replacement)
     replacement = formula_mapper(formula)
     replacement === nothing || return replacement
+    if _is_recipe_formula(formula)
+        return _recipe_rebuild(formula, (child, _) -> _map_term(child, term_mapper),
+            (child, _) -> _map_formula(child, term_mapper, formula_mapper), 0)
+    end
     if formula isa MembershipFormula
         return MembershipFormula(_map_term(formula.element, term_mapper),
             _map_term(formula.set, term_mapper))
@@ -74,7 +81,9 @@ function _map_formula(formula::FormalFormula, term_mapper,
 end
 
 function _check_bound_term_kinds(term::FormalTerm, kinds)
-    if term isa _SurfaceVariableTerm
+    if term isa _ScopedRecipeSet
+        throw(ArgumentError("scoped recipes must be closed before core construction"))
+    elseif term isa _SurfaceVariableTerm
         throw(ArgumentError("surface variables must be canonicalized before core construction"))
     elseif term isa BoundVariableTerm
         if term.index < length(kinds) && kinds[term.index + 1] !== term.kind
@@ -110,6 +119,8 @@ function _check_bound_term_kinds(term::FormalTerm, kinds)
 end
 
 function _check_bound_kinds(formula::FormalFormula, kinds)
+    formula isa _ScopedMembershipFormula && throw(ArgumentError(
+        "scoped recipes must be closed before core construction"))
     check(term) = _check_bound_term_kinds(term, kinds)
     if formula isa MembershipFormula
         check(formula.element); check(formula.set)
@@ -174,6 +185,10 @@ function _shift_term(term::FormalTerm, amount::Int, cutoff::Int)
     elseif _is_phase_g_expression(term)
         return _phase_g_rebuild(term,
             child -> _shift_term(child, amount, cutoff))
+    elseif term isa _ScopedRecipeSet
+        return _recipe_rebuild(term,
+            (child, depth) -> _shift_term(child, amount, cutoff + depth),
+            (child, depth) -> _shift_formula(child, amount, cutoff + depth), 0)
     elseif term isa _PhaseFSetTerm
         return _phase_f_rebuild(term,
             (child, depth) -> _shift_term(child, amount, cutoff + depth),
@@ -183,6 +198,10 @@ function _shift_term(term::FormalTerm, amount::Int, cutoff::Int)
 end
 
 function _shift_formula(formula::FormalFormula, amount::Int, cutoff::Int)
+    if _is_recipe_formula(formula)
+        return _recipe_rebuild(formula, (child, extra) -> _shift_term(child, amount, cutoff + extra),
+            (child, extra) -> _shift_formula(child, amount, cutoff + extra), 0)
+    end
     if formula isa MembershipFormula
         return MembershipFormula(_shift_term(formula.element, amount, cutoff),
             _shift_term(formula.set, amount, cutoff))
@@ -233,7 +252,7 @@ function _substitute_bound_term(term::FormalTerm, replacement::FormalTerm,
     if term isa BoundVariableTerm
         target = index + depth
         if term.index == target
-            term.kind === getfield(replacement, :kind) || throw(ArgumentError(
+            term.kind === formal_kind(replacement) || throw(ArgumentError(
                 "bound-variable substitution has a mismatched formal kind"))
             return shift_bound_variables(replacement, depth)
         elseif term.index > target
@@ -268,6 +287,10 @@ function _substitute_bound_term(term::FormalTerm, replacement::FormalTerm,
     elseif _is_phase_g_expression(term)
         return _phase_g_rebuild(term, child -> _substitute_bound_term(
             child, replacement, index, depth))
+    elseif term isa _ScopedRecipeSet
+        return _recipe_rebuild(term,
+            (child, extra) -> _substitute_bound_term(child, replacement, index, depth + extra),
+            (child, extra) -> _substitute_bound_formula(child, replacement, index, depth + extra), 0)
     elseif term isa _PhaseFSetTerm
         return _phase_f_rebuild(term,
             (child, extra) -> _substitute_bound_term(child, replacement, index,
@@ -280,6 +303,10 @@ end
 
 function _substitute_bound_formula(formula::FormalFormula, replacement::FormalTerm,
         index::Int, depth::Int)
+    if _is_recipe_formula(formula)
+        return _recipe_rebuild(formula, (child, extra) -> _substitute_bound_term(child, replacement, index, extra),
+            (child, extra) -> _substitute_bound_formula(child, replacement, index, extra), depth)
+    end
     substitute_term(term) = _substitute_bound_term(term, replacement, index, depth)
     if formula isa MembershipFormula
         return MembershipFormula(substitute_term(formula.element), substitute_term(formula.set))
@@ -361,12 +388,17 @@ function substitute_parameter(node::_FormalIRNode, semantic_id::AbstractString,
                 walk_term(term.right_set, depth))
         elseif _is_phase_g_expression(term)
             return _phase_g_rebuild(term, child -> walk_term(child, depth))
+        elseif term isa _ScopedRecipeSet
+            return _recipe_rebuild(term, walk_term, walk_formula, depth)
         elseif term isa _PhaseFSetTerm
             return _phase_f_rebuild(term, walk_term, walk_formula, depth)
         end
         return term
     end
     function walk_formula(formula::FormalFormula, depth::Int)
+        if _is_recipe_formula(formula)
+            return _recipe_rebuild(formula, walk_term, walk_formula, depth)
+        end
         if formula isa MembershipFormula
             return MembershipFormula(walk_term(formula.element, depth), walk_term(formula.set, depth))
         elseif formula isa SubsetFormula
@@ -430,12 +462,17 @@ function substitute_term(node::_FormalIRNode, target::FormalTerm, replacement::F
                 walk_term(term.right_set, depth))
         elseif _is_phase_g_expression(term)
             return _phase_g_rebuild(term, child -> walk_term(child, depth))
+        elseif term isa _ScopedRecipeSet
+            return _recipe_rebuild(term, walk_term, walk_formula, depth)
         elseif term isa _PhaseFSetTerm
             return _phase_f_rebuild(term, walk_term, walk_formula, depth)
         end
         return term
     end
     function walk_formula(formula::FormalFormula, depth::Int)
+        if _is_recipe_formula(formula)
+            return _recipe_rebuild(formula, walk_term, walk_formula, depth)
+        end
         if formula isa MembershipFormula
             return MembershipFormula(walk_term(formula.element, depth),
                 walk_term(formula.set, depth))
@@ -516,6 +553,8 @@ function _collect_free_term!(result, term::FormalTerm, depth::Int, binders)
     elseif _is_phase_g_expression(term)
         foreach(child -> _collect_free_term!(result, child, depth, binders),
             _phase_g_children(term))
+    elseif term isa _ScopedRecipeSet
+        _recipe_collect_free!(result, term, depth, binders)
     elseif term isa _PhaseFSetTerm
         _phase_f_collect_free!(result, term, depth, binders)
     end
@@ -523,6 +562,9 @@ function _collect_free_term!(result, term::FormalTerm, depth::Int, binders)
 end
 
 function _collect_free_formula!(result, formula::FormalFormula, depth::Int, binders)
+    if formula isa _ScopedMembershipFormula
+        return _recipe_collect_free!(result, formula, depth, binders)
+    end
     add(term) = _collect_free_term!(result, term, depth, binders)
     if formula isa MembershipFormula
         add(formula.element); add(formula.set)

@@ -97,8 +97,10 @@ exists_in(domain::FormalTerm, body_builder::Function; kwargs...) =
     exists_in(body_builder, domain; kwargs...)
 
 function _has_free_surface_variables(node::_FormalIRNode, bound=())
-    if node isa _SurfaceVariableTerm
-        return !any(identity -> identity === node.identity, bound)
+    if node isa Union{_ScopedRecipeSet,_ScopedMembershipFormula}
+        return any(v -> _nominal_binder_index(v.identity, bound) === nothing, _recipe_captures(node))
+    elseif node isa _SurfaceVariableTerm
+        return _nominal_binder_index(node.identity, bound) === nothing
     elseif node isa _SurfaceForAllInFormula || node isa _SurfaceExistsInFormula
         _has_free_surface_variables(node.domain, bound) && return true
         return _has_free_surface_variables(node.body, (node.variable.identity, bound...))
@@ -109,13 +111,21 @@ function _has_free_surface_variables(node::_FormalIRNode, bound=())
     for i in 1:fieldcount(typeof(node))
         value = getfield(node, i)
         value isa _FormalIRNode && _has_free_surface_variables(value, bound) && return true
+        value isa Tuple && any(v -> v isa _FormalIRNode &&
+            _has_free_surface_variables(v, bound), value) && return true
     end
     return false
 end
 
+function _nominal_binder_index(identity, binders)
+    return findfirst(id -> id === identity, binders)
+end
+
 function _canonicalize_term(term::FormalTerm, binders)
-    if term isa _SurfaceVariableTerm
-        index = findfirst(identity -> identity === term.identity, binders)
+    if term isa _ScopedRecipeSet
+        return _lower_recipe(term, binders)
+    elseif term isa _SurfaceVariableTerm
+        index = _nominal_binder_index(term.identity, binders)
         index === nothing && throw(ArgumentError(
             "surface variable $(term.name) is not enclosed by its binder"))
         return BoundVariableTerm(index - 1, term.kind)
@@ -157,7 +167,9 @@ function _canonicalize_term(term::FormalTerm, binders)
 end
 
 function _canonicalize_formula(formula::FormalFormula, binders)
-    if formula isa MembershipFormula
+    if formula isa _ScopedMembershipFormula
+        return _lower_recipe(formula, binders)
+    elseif formula isa MembershipFormula
         return MembershipFormula(_canonicalize_term(formula.element, binders),
             _canonicalize_term(formula.set, binders))
     elseif formula isa SubsetFormula
