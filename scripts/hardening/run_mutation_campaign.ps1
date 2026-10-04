@@ -161,8 +161,8 @@ try {
         'test/hardening/mutation/mut_bind12_membership_self_authority.jl' `
         'V03-BIND-12 transformed membership requirement stays deferred'
     Invoke-Mutant 'V03-BIND12-family-self-authority' 'src/formal/binder_recipes.jl' `
-        'return family_value(family, index; context=authority)' `
-        'return family_value(family, index; context=(index isa ParameterTerm ?`n            extend_formation_context(authority, membership_formula(index,`n                _semantic_domain(family.index_set, family.index_kind).formation_domain)) : authority))' `
+        'return family_value(family, index; context=current)' `
+        'return family_value(family, index; context=(index isa ParameterTerm ?`n            extend_formation_context(current, membership_formula(index,`n                _semantic_domain(family.index_set, family.index_kind).formation_domain)) : current))' `
         'test/hardening/mutation/mut_bind12_family_self_authority.jl' `
         'V03-BIND-12 family index requirement stays deferred'
     Invoke-Mutant 'H-trace-target-binding' 'src/reasoning/finite_reasoning.jl' `
@@ -180,6 +180,7 @@ try {
         'term isa PairTerm || _check_scoped_term(term, facts)`n    if term isa MapApplicationTerm' `
         'test/hardening/bind13_structural_authority.jl' `
         'BIND-13 contextual map and pair derivation'
+    Invoke-Mutant 'BIND14-family-index-premature-structural-demand' 'src/formal/set_calculus.jl' '_contains_deferred_reduction_source(index)' 'false' 'test/hardening/bind14_family_index_integration.jl' 'IV-021-01 deferred structural family index'
     Invoke-Mutant 'BIND14-open-bv-source-erasure' 'src/formal/binder_recipes.jl' `
         'for dependency in _open_bound_dependencies(source)`n        index, kind = dependency[2], dependency[3]' `
         'for dependency in ()`n        index, kind = dependency[2], dependency[3]' `

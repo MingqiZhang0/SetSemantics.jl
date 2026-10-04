@@ -154,6 +154,8 @@ indexed_intersection(f::_ScopedSetFamily) = _ScopedIndexedSet(f, true)
 function family_value(f::_ScopedSetFamily, index::FormalTerm;
         context::FormationContext=FormationContext())
     formal_kind(index) === f.index_kind || throw(ArgumentError("family index kind mismatch"))
+    _requires_family_value_retention(f, index) &&
+        return _ScopedFamilyValue(f, index)
     domain = _semantic_domain(f.index_set, f.index_kind).formation_domain
     _check_qualification(_available_formation_facts(context, index),
         membership_formula(index, domain), "family index")
@@ -194,11 +196,6 @@ function _validate_recipe_captures(recipe, binders)
     return nothing
 end
 
-function _recipe_formation_context(context, term::FormalTerm, binders)
-    facts = _available_formation_facts(context, term)
-    return FormationContext(Tuple(_canonicalize_formula(fact, binders, context)
-        for fact in facts))
-end
 
 function _reduction_formation_context(context, binders,
         environment::_ReductionEnvironment)
@@ -247,8 +244,11 @@ Base.@nospecializeinfer function _lower_recipe(recipe, binders; context=nothing,
     elseif recipe isa _ScopedFamilyValue
         family = _lower_recipe(recipe.family, binders; context, environment)
         index = _canonicalize_term(recipe.index, binders, context, environment)
-        authority = _recipe_formation_context(context, recipe.index, binders)
-        return family_value(family, index; context=authority)
+        # The index has crossed the actual lexical traversal above. Rebuild the
+        # current formation context in that frame, then let family_value derive
+        # index membership from the lowered child rather than deferred metadata.
+        current = _reduction_formation_context(context, binders, environment)
+        return family_value(family, index; context=current)
     elseif recipe isa _ScopedMembershipFormula
         _validate_reduction_source_lexically(recipe, environment)
         return _lower_scoped_membership(recipe, binders, context, environment)
