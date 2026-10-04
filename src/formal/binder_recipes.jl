@@ -42,13 +42,9 @@ function _scoped_recipe_normalization(recipe; context=nothing)
         return (state=:canonical, value=recipe)
     isempty(_recipe_captures(recipe)) ||
         return (state=:captured, value=recipe)
-    normalization_context = context
-    if normalization_context === nothing && recipe isa _ScopedMembershipFormula
-        normalization_context = FormationContext(recipe.qualification)
-    end
     try
         return (state=:normalized,
-            value=canonicalize(recipe; context=normalization_context))
+            value=canonicalize(recipe; context))
     catch error
         if error isa ArgumentError &&
                 occursin("requires the scoped fact", sprint(showerror, error))
@@ -103,7 +99,13 @@ function _validate_recipe_captures(recipe, binders)
     return nothing
 end
 
-Base.@nospecializeinfer function _lower_recipe(recipe, binders)
+function _recipe_formation_context(context, term::FormalTerm, binders)
+    facts = _available_formation_facts(context, term)
+    return FormationContext(Tuple(_canonicalize_formula(fact, binders, context)
+        for fact in facts))
+end
+
+Base.@nospecializeinfer function _lower_recipe(recipe, binders; context=nothing)
     Base.@nospecialize recipe binders
     # PROV-14: validate the entire source before semantic expansion can erase a
     # dependency (e.g. membership in an empty family reduces to Bottom).
@@ -111,29 +113,39 @@ Base.@nospecializeinfer function _lower_recipe(recipe, binders)
     if recipe isa FormalSetFamily
         return recipe
     elseif recipe isa _ScopedComprehension
-        return ComprehensionSetTerm(_canonicalize_term(recipe.ambient, binders),
-            recipe.element_kind, _canonicalize_formula(recipe.body,
-                (recipe.variable.identity, binders...)), _SET_CALCULUS_SEAL)
+        ambient = _canonicalize_term(recipe.ambient, binders, context)
+        local_fact = membership_formula(recipe.variable, recipe.variable.binder_domain)
+        body_context = _canonicalization_context_under_binder(context, local_fact)
+        return ComprehensionSetTerm(ambient, recipe.element_kind,
+            _canonicalize_formula(recipe.body,
+                (recipe.variable.identity, binders...), body_context), _SET_CALCULUS_SEAL)
     elseif recipe isa _ScopedSetFamily
-        return FormalSetFamily(_canonicalize_term(recipe.index_set, binders),
-            recipe.index_kind, _canonicalize_term(recipe.ambient, binders),
+        index_set = _canonicalize_term(recipe.index_set, binders, context)
+        ambient = _canonicalize_term(recipe.ambient, binders, context)
+        index_domain = _semantic_domain(recipe.index_set, recipe.index_kind)
+        local_fact = membership_formula(recipe.variable, index_domain.formation_domain)
+        body_context = _canonicalization_context_under_binder(context, local_fact)
+        return FormalSetFamily(index_set, recipe.index_kind, ambient,
             recipe.element_kind, _canonicalize_term(recipe.body,
-                (recipe.variable.identity, binders...)), _SET_CALCULUS_SEAL)
+                (recipe.variable.identity, binders...), body_context), _SET_CALCULUS_SEAL)
     elseif recipe isa _ScopedIndexedSet
-        family = _lower_recipe(recipe.family, binders)
+        family = _lower_recipe(recipe.family, binders; context)
         return recipe.universal ? indexed_intersection(family) : indexed_union(family)
     elseif recipe isa _ScopedFamilyValue
-        family = _lower_recipe(recipe.family, binders)
-        index = _canonicalize_term(recipe.index, binders)
-        domain = _semantic_domain(family.index_set, family.index_kind).formation_domain
-        return family_value(family, index;
-            context=FormationContext(membership_formula(index, domain)))
+        family = _lower_recipe(recipe.family, binders; context)
+        index = _canonicalize_term(recipe.index, binders, context)
+        authority = _recipe_formation_context(context, recipe.index, binders)
+        return family_value(family, index; context=authority)
     elseif recipe isa _ScopedMembershipFormula
-        element = _lower_substitution_replacement(recipe.element, binders)
-        set = _canonicalize_term(recipe.set, binders)
-        qualification = _canonicalize_formula(recipe.qualification, binders)
+        element = _lower_substitution_replacement(recipe.element, binders, context)
+        set = _canonicalize_term(recipe.set, binders, context)
+        qualification = _canonicalize_formula(recipe.qualification, binders, context)
+        required = membership_formula(element, _phase_f_ambient(set))
+        _ir_equal(qualification, required) || throw(ArgumentError(
+            "scoped membership requirement no longer matches its element and set"))
+        authority = _recipe_formation_context(context, recipe.element, binders)
         return set_membership_formula(element, set;
-            context=FormationContext(qualification))
+            context=authority)
     end
     throw(ArgumentError("unknown scoped recipe"))
 end

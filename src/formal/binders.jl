@@ -121,99 +121,157 @@ function _nominal_binder_index(identity, binders)
     return findfirst(id -> id === identity, binders)
 end
 
-function _canonicalize_term(term::FormalTerm, binders)
+function _canonicalization_context_under_binder(context, local_fact::MembershipFormula)
+    facts = if context === nothing
+        ()
+    elseif context isa FormationContext
+        context.facts
+    else
+        throw(ArgumentError("context must be a FormationContext"))
+    end
+    shifted = Tuple(_shift_formula(fact, 1, 0) for fact in facts)
+    return FormationContext((shifted..., local_fact))
+end
+
+function _canonicalization_context_for_phase_f_child(context,
+        term, depth::Int)
+    depth == 0 && return context
+    facts = context === nothing ? () : context.facts
+    for _ in 1:depth
+        facts = Tuple(_shift_formula(fact, 1, 0) for fact in facts)
+    end
+    local_fact = if term isa ComprehensionSetTerm
+        membership_formula(BoundVariableTerm(0, term.element_kind),
+            _shift_term(term.ambient, depth, 0))
+    elseif term isa IndexedUnionSetTerm || term isa IndexedIntersectionSetTerm
+        domain = _semantic_domain(term.family.index_set,
+            term.family.index_kind).formation_domain
+        membership_formula(BoundVariableTerm(0, term.family.index_kind),
+            _shift_term(domain, depth, 0))
+    else
+        return FormationContext(facts)
+    end
+    return FormationContext((facts..., local_fact))
+end
+
+_canonicalize_term(term::FormalTerm, binders) =
+    _canonicalize_term(term, binders, nothing)
+
+function _canonicalize_term(term::FormalTerm, binders, context)
+    canonicalize_term(node, scope=binders, local_context=context) =
+        _canonicalize_term(node, scope, local_context)
+    canonicalize_formula(node, scope=binders, local_context=context) =
+        _canonicalize_formula(node, scope, local_context)
     if term isa _ScopedRecipeSet
-        return _lower_recipe(term, binders)
+        return _lower_recipe(term, binders; context)
     elseif term isa _SurfaceVariableTerm
         index = _nominal_binder_index(term.identity, binders)
         index === nothing && throw(ArgumentError(
             "surface variable $(term.name) is not enclosed by its binder"))
         return BoundVariableTerm(index - 1, term.kind)
     elseif term isa MapApplicationTerm
-        return _make_map_application(_canonicalize_term(term.map, binders),
-            _canonicalize_term(term.argument, binders),
-            _canonicalize_formula(term.qualification, binders))
+        return _make_map_application(canonicalize_term(term.map),
+            canonicalize_term(term.argument),
+            canonicalize_formula(term.qualification))
     elseif term isa PairTerm
-        return _make_pair(_canonicalize_term(term.product, binders),
-            _canonicalize_term(term.first, binders),
-            _canonicalize_term(term.second, binders),
-            _canonicalize_formula(term.first_qualification, binders),
-            _canonicalize_formula(term.second_qualification, binders))
+        return _make_pair(canonicalize_term(term.product),
+            canonicalize_term(term.first), canonicalize_term(term.second),
+            canonicalize_formula(term.first_qualification),
+            canonicalize_formula(term.second_qualification))
     elseif term isa FormalMapSymbol
         return FormalMapSymbol(term.semantic_id,
-            _canonicalize_term(term.source_set, binders),
-            _canonicalize_term(term.actual_domain, binders),
-            _canonicalize_term(term.target_set, binders),
+            canonicalize_term(term.source_set),
+            canonicalize_term(term.actual_domain),
+            canonicalize_term(term.target_set),
             term.argument_kind, term.result_kind)
     elseif term isa FormalRelationSymbol
         return FormalRelationSymbol(term.semantic_id,
-            _canonicalize_term(term.left_set, binders),
-            _canonicalize_term(term.right_set, binders),
+            canonicalize_term(term.left_set),
+            canonicalize_term(term.right_set),
             term.left_kind, term.right_kind)
     elseif term isa ProductSetTerm
-        return ProductSetTerm(_canonicalize_term(term.left_set, binders),
-            _canonicalize_term(term.right_set, binders))
+        return ProductSetTerm(canonicalize_term(term.left_set),
+            canonicalize_term(term.right_set))
     elseif _is_phase_g_expression(term)
         return _phase_g_rebuild(term,
-            child -> _canonicalize_term(child, binders))
+            child -> canonicalize_term(child))
     elseif term isa _PhaseFSetTerm
         return _phase_f_rebuild(term,
-            (child, depth) -> _canonicalize_term(child,
-                (ntuple(_ -> nothing, depth)..., binders...)),
-            (child, depth) -> _canonicalize_formula(child,
-                (ntuple(_ -> nothing, depth)..., binders...)), 0)
+            (child, depth) -> canonicalize_term(child,
+                (ntuple(_ -> nothing, depth)..., binders...),
+                _canonicalization_context_for_phase_f_child(context, term, depth)),
+            (child, depth) -> canonicalize_formula(child,
+                (ntuple(_ -> nothing, depth)..., binders...),
+                _canonicalization_context_for_phase_f_child(context, term, depth)), 0)
     end
     return term
 end
 
-function _canonicalize_formula(formula::FormalFormula, binders)
+_canonicalize_formula(formula::FormalFormula, binders) =
+    _canonicalize_formula(formula, binders, nothing)
+
+function _canonicalize_formula(formula::FormalFormula, binders, context)
+    canonicalize_term(node, scope=binders, local_context=context) =
+        _canonicalize_term(node, scope, local_context)
+    canonicalize_formula(node, scope=binders, local_context=context) =
+        _canonicalize_formula(node, scope, local_context)
     if formula isa _ScopedMembershipFormula
-        return _lower_recipe(formula, binders)
+        return _lower_recipe(formula, binders; context)
     elseif formula isa MembershipFormula
-        return MembershipFormula(_canonicalize_term(formula.element, binders),
-            _canonicalize_term(formula.set, binders))
+        return MembershipFormula(canonicalize_term(formula.element),
+            canonicalize_term(formula.set))
     elseif formula isa SubsetFormula
-        return SubsetFormula(_canonicalize_term(formula.subset, binders),
-            _canonicalize_term(formula.ambient, binders))
+        return SubsetFormula(canonicalize_term(formula.subset),
+            canonicalize_term(formula.ambient))
     elseif formula isa ElementEqualityFormula
-        return _make_element_equality(_canonicalize_term(formula.context, binders),
-            _canonicalize_term(formula.left, binders),
-            _canonicalize_term(formula.right, binders),
-            _canonicalize_formula(formula.left_qualification, binders),
-            _canonicalize_formula(formula.right_qualification, binders))
+        return _make_element_equality(canonicalize_term(formula.context),
+            canonicalize_term(formula.left), canonicalize_term(formula.right),
+            canonicalize_formula(formula.left_qualification),
+            canonicalize_formula(formula.right_qualification))
     elseif formula isa RelationFormula
-        return _make_relation_formula(_canonicalize_term(formula.relation, binders),
-            _canonicalize_term(formula.left, binders),
-            _canonicalize_term(formula.right, binders),
-            _canonicalize_formula(formula.left_qualification, binders),
-            _canonicalize_formula(formula.right_qualification, binders))
+        return _make_relation_formula(canonicalize_term(formula.relation),
+            canonicalize_term(formula.left), canonicalize_term(formula.right),
+            canonicalize_formula(formula.left_qualification),
+            canonicalize_formula(formula.right_qualification))
     elseif formula isa AndFormula
-        return AndFormula(_canonicalize_formula(formula.left, binders),
-            _canonicalize_formula(formula.right, binders))
+        return AndFormula(canonicalize_formula(formula.left),
+            canonicalize_formula(formula.right))
     elseif formula isa OrFormula
-        return OrFormula(_canonicalize_formula(formula.left, binders),
-            _canonicalize_formula(formula.right, binders))
+        return OrFormula(canonicalize_formula(formula.left),
+            canonicalize_formula(formula.right))
     elseif formula isa ImpliesFormula
-        return ImpliesFormula(_canonicalize_formula(formula.antecedent, binders),
-            _canonicalize_formula(formula.consequent, binders))
+        return ImpliesFormula(canonicalize_formula(formula.antecedent),
+            canonicalize_formula(formula.consequent))
     elseif formula isa _SurfaceForAllInFormula
-        domain = _canonicalize_term(formula.domain, binders)
-        body = _canonicalize_formula(formula.body,
-            (formula.variable.identity, binders...))
+        domain = canonicalize_term(formula.domain)
+        local_fact = membership_formula(formula.variable,
+            formula.variable.binder_domain)
+        body_context = _canonicalization_context_under_binder(context, local_fact)
+        body = canonicalize_formula(formula.body,
+            (formula.variable.identity, binders...), body_context)
         return _make_forall_in(domain, formula.variable.kind, body)
     elseif formula isa _SurfaceExistsInFormula
-        domain = _canonicalize_term(formula.domain, binders)
-        body = _canonicalize_formula(formula.body,
-            (formula.variable.identity, binders...))
+        domain = canonicalize_term(formula.domain)
+        local_fact = membership_formula(formula.variable,
+            formula.variable.binder_domain)
+        body_context = _canonicalization_context_under_binder(context, local_fact)
+        body = canonicalize_formula(formula.body,
+            (formula.variable.identity, binders...), body_context)
         return _make_exists_in(domain, formula.variable.kind, body)
     elseif formula isa ForAllInFormula
-        return _make_forall_in(_canonicalize_term(formula.domain, binders),
-            formula.binder_kind,
-            _canonicalize_formula(formula.body, (nothing, binders...)))
+        domain = canonicalize_term(formula.domain)
+        local_fact = membership_formula(BoundVariableTerm(0, formula.binder_kind),
+            _shift_term(domain, 1, 0))
+        body_context = _canonicalization_context_under_binder(context, local_fact)
+        return _make_forall_in(domain, formula.binder_kind,
+            canonicalize_formula(formula.body, (nothing, binders...), body_context))
     elseif formula isa ExistsInFormula
-        return _make_exists_in(_canonicalize_term(formula.domain, binders),
-            formula.binder_kind,
-            _canonicalize_formula(formula.body, (nothing, binders...)))
+        domain = canonicalize_term(formula.domain)
+        local_fact = membership_formula(BoundVariableTerm(0, formula.binder_kind),
+            _shift_term(domain, 1, 0))
+        body_context = _canonicalization_context_under_binder(context, local_fact)
+        return _make_exists_in(domain, formula.binder_kind,
+            canonicalize_formula(formula.body, (nothing, binders...), body_context))
     end
     return formula
 end
@@ -222,12 +280,12 @@ end
 function canonicalize(formula::FormalFormula; context=nothing)
     _has_free_surface_variables(formula) && throw(ArgumentError(
         "cannot canonicalize a formula with an unbound surface variable"))
-    core = _canonicalize_formula(formula, ())
+    core = _canonicalize_formula(formula, (), context)
     return _validate_canonical_formations(core, context)
 end
 
 function canonicalize(term::FormalTerm; context=nothing)
-    core = _canonicalize_term(term, ())
+    core = _canonicalize_term(term, (), context)
     return _validate_canonical_formations(core, context)
 end
 
