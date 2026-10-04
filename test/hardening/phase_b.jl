@@ -27,8 +27,8 @@
         application = apply_term(map, point; context=good_context)
         @test application isa MapApplicationTerm
         @test application.qualification == first(good_context.facts)
-        @test formation_context(application).facts ==
-            (membership_formula(application, map.target_set),)
+        # BIND-13 contract correction: syntax has no permanent conclusion.
+        @test isempty(formation_context(application).facts)
         @test_throws ArgumentError apply_term(map, point;
             context=FormationContext(wrong_fact))
     end
@@ -40,8 +40,8 @@
             context=FormationContext(membership_formula(point, source)))
         @test formal_kind(application) === SetKind
         @test membership_formula(application, set_elements) isa MembershipFormula
-        @test formation_context(application).facts ==
-            (membership_formula(application, set_elements),)
+        # BIND-13 applies equally to SetKind results.
+        @test isempty(formation_context(application).facts)
     end
     @test_throws ArgumentError apply_term(set_valued_map, set_elements;
         context=FormationContext(membership_formula(set_elements, source)))
@@ -101,8 +101,8 @@
         @test pair.product == product
         @test pair.first_qualification == membership_formula(left, left_set)
         @test pair.second_qualification == membership_formula(right, right_set)
-        @test formation_context(pair).facts ==
-            (membership_formula(pair, product),)
+        # BIND-13: component premises must be current when used.
+        @test isempty(formation_context(pair).facts)
         @test canonicalize(pair; context) == pair
     end
     for (left_set, right_set, left, right) in pair_cases

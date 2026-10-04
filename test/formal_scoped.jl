@@ -11,9 +11,10 @@
 
     domain_context = FormationContext(membership_formula(x, actual_domain))
     application = apply_term(f, x; context=domain_context)
-    @test formation_context(application).facts ==
-        (membership_formula(application, target_set),)
-    target_equality = element_equality_formula(target_set, application, application)
+    # BIND-13 contract correction: current premises, not construction history.
+    @test isempty(formation_context(application).facts)
+    target_equality = element_equality_formula(target_set, application, application;
+        formation_context=domain_context)
     @test canonicalize(target_equality; context=domain_context) == target_equality
     proposition = membership_formula(application, target_set)
     @test_throws ArgumentError canonicalize(proposition)
@@ -71,7 +72,8 @@ end
     pair_context = FormationContext(membership_formula(x, left_set),
         membership_formula(y, right_set))
     pair = pair_term(product, x, y; context=pair_context)
-    @test formation_context(pair).facts == (membership_formula(pair, product),)
+    # BIND-13: a pair's conclusion is conditional on current component premises.
+    @test isempty(formation_context(pair).facts)
     @test canonicalize(pair; context=pair_context) == pair
     @test_throws ArgumentError canonicalize(pair)
     @test_throws MethodError SS.PairTerm(product, x, y)

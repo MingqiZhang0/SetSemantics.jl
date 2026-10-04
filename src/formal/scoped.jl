@@ -18,6 +18,12 @@ function extend_formation_context(context::FormationContext, fact::FormalFormula
     return FormationContext((context.facts..., fact))
 end
 
+"""Return intrinsic formation dependencies, without conditional structural authority.
+
+Map applications and pairs return an empty `FormationContext`: their conclusions
+are derived by consumers only after validating prerequisites in the current
+environment. Surface variables retain lexical dependencies requiring enclosure.
+"""
 formation_context(::FormalTerm) = FormationContext()
 formation_context(variable::_SurfaceVariableTerm) = FormationContext(
     membership_formula(variable, variable.binder_domain))
@@ -30,7 +36,7 @@ function _available_formation_facts(context, terms::FormalTerm...)
         facts = (facts..., context.facts...)
     end
     for term in terms
-        facts = (facts..., formation_context(term).facts...)
+        facts = (facts..., _derive_structural_formation(term, facts)...)
     end
     return facts
 end
@@ -48,8 +54,11 @@ end
 
 function _check_qualification(facts, fact::MembershipFormula, role::AbstractString;
         structural_terms=())
-    structurally_qualified = any(term -> _has_formation_fact(
-        formation_context(term).facts, fact), structural_terms)
+    derived = ()
+    for term in structural_terms
+        derived = (derived..., _derive_structural_formation(term, facts)...)
+    end
+    structurally_qualified = _has_formation_fact(derived, fact)
     (_has_formation_fact(facts, fact) || structurally_qualified) || throw(ArgumentError(
         "$role requires the scoped fact $(fact.element) ∈ $(fact.set)"))
     return nothing
@@ -111,17 +120,32 @@ _make_pair(product, first, second, first_qualification, second_qualification) =
     PairTerm(product, first, second, first_qualification, second_qualification,
         _SCOPED_TERM_SEAL)
 
-formation_context(term::MapApplicationTerm) = FormationContext(
-    membership_formula(term, term.map.target_set))
-formation_context(term::PairTerm) = FormationContext(
-    membership_formula(term, term.product))
+# Conditional conclusions belong to the current judgment, never syntax alone.
+formation_context(::MapApplicationTerm) = FormationContext()
+formation_context(::PairTerm) = FormationContext()
+
+# Validate first, then expose this child's conclusion. Recursive qualification
+# checks descend strict syntax children; an outer hypothesis cannot skip them.
+function _derive_structural_formation(term::FormalTerm, facts)
+    _check_scoped_term(term, facts)
+    if term isa MapApplicationTerm
+        return (membership_formula(term, term.map.target_set),)
+    elseif term isa PairTerm
+        return (membership_formula(term, term.product),)
+    end
+    return formation_context(term).facts
+end
 
 portability(term::MapApplicationTerm) =
     _combine_portability(term.map, term.argument, term.qualification)
 portability(term::PairTerm) = _combine_portability(term.product, term.first,
     term.second, term.first_qualification, term.second_qualification)
 
-"""Form `f(x)` only when the current formation context contains `x ∈ domain(f)`."""
+"""Form `f(x)` after recursively validating `x` in the current environment.
+
+Membership must use the actual domain. Successful construction stores requirement
+metadata, without installing permanent authority; resupply prerequisites at use.
+"""
 function apply_term(map::FormalMapSymbol, argument::FormalTerm;
         context::FormationContext=FormationContext())
     signature = _formal_map_signature(map)
@@ -129,19 +153,22 @@ function apply_term(map::FormalMapSymbol, argument::FormalTerm;
     formal_kind(argument) === signature.argument_kind || throw(ArgumentError(
         "map argument has the wrong formal kind"))
     required = membership_formula(argument, signature.domain)
-    facts = (context.facts..., formation_context(argument).facts...)
+    facts = _available_formation_facts(context, argument)
     _has_formation_fact(facts, required) || throw(ArgumentError(
         "formal map application requires membership in the map's actual domain"))
     return _make_map_application(map, argument, required)
 end
 
-"""Form a pair in its specified product after qualifying both components."""
+"""Form a pair after recursively validating both components in the current context.
+
+Stored qualifications are requirements. Construction does not install permanent
+product-membership authority; subsequent consumers need current prerequisites.
+"""
 function pair_term(product::ProductSetTerm, first::FormalTerm, second::FormalTerm;
         context::FormationContext=FormationContext())
     first_fact = membership_formula(first, product.left_set)
     second_fact = membership_formula(second, product.right_set)
-    facts = (context.facts..., formation_context(first).facts...,
-        formation_context(second).facts...)
+    facts = _available_formation_facts(context, first, second)
     _has_formation_fact(facts, first_fact) || throw(ArgumentError(
         "pair formation requires membership in the product's left factor"))
     _has_formation_fact(facts, second_fact) || throw(ArgumentError(
@@ -184,21 +211,15 @@ end
 function _check_scoped_term(term::FormalTerm, facts)
     term isa _ScopedRecipeSet && throw(ArgumentError("unresolved scoped set is not canonical"))
     if term isa MapApplicationTerm
+        _check_scoped_term(term.map, facts)
         _check_qualification(facts, term.qualification, "map application";
             structural_terms=(term.argument,))
-        _check_scoped_formula(term.qualification, facts)
-        _check_scoped_term(term.map, facts)
-        _check_scoped_term(term.argument, facts)
     elseif term isa PairTerm
+        _check_scoped_term(term.product, facts)
         _check_qualification(facts, term.first_qualification, "first pair component";
             structural_terms=(term.first,))
         _check_qualification(facts, term.second_qualification, "second pair component";
             structural_terms=(term.second,))
-        _check_scoped_formula(term.first_qualification, facts)
-        _check_scoped_formula(term.second_qualification, facts)
-        _check_scoped_term(term.product, facts)
-        _check_scoped_term(term.first, facts)
-        _check_scoped_term(term.second, facts)
     elseif term isa FormalMapSymbol
         _formal_map_signature(term)
         _check_scoped_term(term.source_set, facts)

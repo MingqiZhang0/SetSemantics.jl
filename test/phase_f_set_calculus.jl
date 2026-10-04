@@ -282,7 +282,8 @@ const PF = SetSemantics
 
     family_index_value = ParameterTerm("phase-f-family-index-value", ObjectKind)
     family_index_context = FormationContext(
-        membership_formula(family_index_value, I))
+        # BIND-13: the family input is also checked in the current environment.
+        membership_formula(family_index_value, I), membership_formula(i0, I))
     dependent_value = family_value(dependent_family, family_index_value;
         context=family_index_context)
     @test dependent_value isa ComprehensionSetTerm
@@ -317,10 +318,12 @@ const PF = SetSemantics
 
     dependent_union = indexed_union(dependent_family)
     dependent_intersection = indexed_intersection(dependent_family)
+    # BIND-13: resupply the family index-set prerequisite to each consumer.
+    dependent_formula_context = FormationContext((ctx.facts..., i0_context.facts...))
     dependent_union_membership = set_membership_formula(x, dependent_union;
-        context=ctx)
+        context=dependent_formula_context)
     dependent_intersection_membership = set_membership_formula(x,
-        dependent_intersection; context=ctx)
+        dependent_intersection; context=dependent_formula_context)
     @test dependent_union_membership isa ExistsInFormula
     @test dependent_union_membership.domain == I
     @test dependent_union_membership.body isa AndFormula
