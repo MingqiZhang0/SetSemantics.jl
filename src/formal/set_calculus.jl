@@ -743,7 +743,18 @@ end
 function set_membership_formula(element::FormalTerm, set::FormalTerm;
         context::FormationContext=FormationContext())
     _require_kind(set, SetKind, "membership set")
-    if _has_free_surface_variables(set) || _has_free_surface_variables(element)
+    if set isa _ScopedRecipeSet
+        available_facts = _available_formation_facts(context, element)
+        normalization_facts = Tuple(fact for fact in available_facts
+            if !_has_free_surface_variables(fact))
+        normalization_context = FormationContext(normalization_facts)
+        normalization = _scoped_recipe_normalization(set;
+            context=normalization_context)
+        normalization.state in (:captured, :deferred) &&
+            return _scoped_membership(element, set, context)
+        return set_membership_formula(element, normalization.value; context)
+    end
+    if _has_free_surface_variables(element)
         return _scoped_membership(element, set, context)
     end
     if set isa PowerSetTerm
@@ -875,8 +886,11 @@ function set_respectfulness_formula(subset::FormalTerm, ambient::FormalTerm;
     end
 end
 
-comprehension_respectfulness_formula(set::Union{ComprehensionSetTerm,_ScopedComprehension}) =
-    set_respectfulness_formula(set, set.ambient; element_kind=set.element_kind)
+comprehension_respectfulness_formula(
+        set::Union{ComprehensionSetTerm,_ScopedComprehension};
+        context::FormationContext=FormationContext()) =
+    set_respectfulness_formula(set, set.ambient;
+        element_kind=set.element_kind, context)
 
 function formal_subset_formula(subset::FormalTerm, ambient::FormalTerm;
         element_kind::FormalKind=ObjectKind,
