@@ -1,7 +1,8 @@
 # ADR-0024: Validated Binder Domains in Local Context Construction
 
-- Status: **Proposed** for v0.2.2 (design stage; becomes Accepted only after
-  implementation, qualification, and independent verification)
+- Status: **Accepted** for v0.2.2 after implementation, full qualification,
+  fresh independent semantic verification, and verification-derived mutation
+  hardening.
 - Date: 2026-10-04
 - Decision scope: SetSemantics v0.2.2 design; no production implementation
   in the design campaign

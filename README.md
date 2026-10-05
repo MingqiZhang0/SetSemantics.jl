@@ -8,9 +8,9 @@ restriction, lazy image/preimage descriptors, indexed families, quotient
 classes, and a private operation-descent experiment. It has no non-stdlib
 runtime dependencies.
 
-The current package release is v0.2.1. See the [release seal report](docs/V0.2.1_Release_Seal_Report.md)
-for its scope, limits, and qualification. The historical v0.2.0 [release notes](docs/V0.2_Release_Notes.md)
-and [release seal](docs/V0.2_Release_Seal.md) remain available.
+The current package release is v0.2.2. See the [release seal report](docs/V0.2.2_Release_Seal_Report.md)
+for its scope, limits, and qualification. The historical v0.2.1 [release seal report](docs/V0.2.1_Release_Seal_Report.md),
+v0.2.0 [release notes](docs/V0.2_Release_Notes.md), and [release seal](docs/V0.2_Release_Seal.md) remain available.
 
 ## Phase F formal set calculus
 
