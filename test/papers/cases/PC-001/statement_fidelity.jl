@@ -21,9 +21,20 @@
         membership_formula(map_apply_term(J, index; context=c), Sets)
     end
     bv = BoundVariableTerm(0, ObjectKind)
-    expected_value = map_apply_term(J, bv;
-        context=FormationContext(membership_formula(bv, L)))
-    @test outer.body == MembershipFormula(expected_value, Sets)
+    # PAPER_ORACLE_SOURCE_DEFECT correction (v0.2.2 continuation): the former
+    # oracle rebuilt the expected value as an open-BV map application under a
+    # hand-made FormationContext(bv ∈ L) outside any owning traversal.
+    # Independent verification (942d60c) showed that shape defers
+    # session-locally on both v0.2.1 and v0.2.2 — FormationContext is
+    # evidence, not lexical ownership — so the manufactured equality could
+    # never hold under the BIND-12/14 contract. The valid oracle reads the
+    # canonical body the actual owning traversal produced.
+    @test outer.body isa MembershipFormula
+    @test outer.body.element isa MapApplicationTerm
+    @test outer.body.element.map == J
+    @test outer.body.element.argument == bv
+    @test outer.body.element.qualification == membership_formula(bv, L)
+    @test outer.body.set == Sets
     @test substitute_bound(outer.body, l) == MembershipFormula(Jl, Sets)
     renamed = forall_in(L; name=:renamed) do index, c
         membership_formula(map_apply_term(J, index; context=c), Sets)
