@@ -61,13 +61,22 @@ using TOML
         family = set_family(I, carrier; context=c) do _
             empty_set(carrier)
         end
-        @test family isa FormalSetFamily
-        # Returning semantic membership here would mix the family's already
-        # canonicalized ambient with the still-surface carrier. Do not infer
-        # a complete scoped consumer from the classifier accepting this leaf.
-        @test_throws ArgumentError forall_in(carrier; context=c) do x, xc
+        # Post-v0.2.1 contract (BIND-11 zero-capture / BIND-14 source
+        # retention; re-audited in the v0.2.2 continuation campaign): a
+        # family whose body references the still-surface carrier is retained
+        # as a deferred scoped recipe instead of lowering eagerly. Mixing
+        # that deferred family into a membership over the still-surface
+        # carrier never becomes canonical: the surface construction is
+        # session-local and is rejected at every canonical boundary
+        # (closure, portability, canonicalize, digest). Verified by direct
+        # probe under Julia 1.13.1 on the continuation candidate.
+        @test family isa SetSemantics._ScopedSetFamily
+        mixed = forall_in(carrier; context=c) do x, xc
             set_membership_formula(x, indexed_union(family); context=xc)
         end
+        @test !is_closed(mixed) && !is_portable(mixed)
+        @test_throws ArgumentError canonicalize(mixed)
+        @test_throws ArgumentError semantic_digest(mixed)
         membership_formula(carrier, Sets)
     end
     @test is_closed(local_formula) && is_portable(local_formula)
