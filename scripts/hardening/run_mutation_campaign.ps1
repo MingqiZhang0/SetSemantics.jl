@@ -189,6 +189,37 @@ try {
         'for dependency in ()`n        index, kind = dependency[2], dependency[3]' `
         'test/hardening/bind14_contextual_reduction.jl' `
         'V03-BIND-14 contextual reduction / source retention'
+    Invoke-Mutant 'FP3B001-forall-stale-source' 'src/formal/binders.jl' `
+        'elseif formula isa _SurfaceForAllInFormula`n        domain = canonicalize_term(formula.domain)`n        local_fact = _binder_local_membership_fact(formula.variable, domain)' `
+        'elseif formula isa _SurfaceForAllInFormula`n        domain = canonicalize_term(formula.domain)`n        local_fact = membership_formula(formula.variable,`n            formula.variable.binder_domain)' `
+        'test/hardening/mutation/mut_fp3b001_binder_domain.jl' `
+        'FP-3B0-01 nested forall over deferred map domain'
+    Invoke-Mutant 'FP3B001-exists-stale-source' 'src/formal/binders.jl' `
+        'elseif formula isa _SurfaceExistsInFormula`n        domain = canonicalize_term(formula.domain)`n        local_fact = _binder_local_membership_fact(formula.variable, domain)' `
+        'elseif formula isa _SurfaceExistsInFormula`n        domain = canonicalize_term(formula.domain)`n        local_fact = membership_formula(formula.variable,`n            formula.variable.binder_domain)' `
+        'test/hardening/mutation/mut_fp3b001_binder_domain.jl' `
+        'FP-3B0-01 nested exists over deferred map domain'
+    # FP3B001-comprehension-stale-source and FP3B001-family-stale-source:
+    # the implementation campaign believed these site mutants semantically
+    # unkillable (nominal-only coincidence). Independent verification
+    # (942d60c, R2 LEGAL_DISTINGUISHING_INPUT_FOUND) refuted that with
+    # BV-carrying legal public inputs; both mutants flip their positive BV
+    # owner rows VALUE -> REJECT and die as ordinary assertion failures.
+    Invoke-Mutant 'FP3B001-comprehension-stale-source' 'src/formal/binder_recipes.jl' `
+        'local_fact = _binder_local_membership_fact(recipe.variable, ambient)' `
+        'local_fact = membership_formula(recipe.variable, recipe.variable.binder_domain)' `
+        'test/hardening/mutation/mut_fp3b001_binder_domain.jl' `
+        'FP-3B0-01 comprehension BV ambient uses shifted validated domain'
+    Invoke-Mutant 'FP3B001-family-stale-source' 'src/formal/binder_recipes.jl' `
+        'index_domain = _semantic_domain(index_set, recipe.index_kind)`n        local_fact = _binder_local_membership_fact(recipe.variable,`n            index_domain.formation_domain)' `
+        'index_domain = _semantic_domain(recipe.index_set, recipe.index_kind)`n        local_fact = membership_formula(recipe.variable, index_domain.formation_domain)' `
+        'test/hardening/mutation/mut_fp3b001_binder_domain.jl' `
+        'FP-3B0-01 family BV index ambient uses shifted validated domain'
+    Invoke-Mutant 'FP3B001-helper-shift-dropped' 'src/formal/binders.jl' `
+        '_binder_local_membership_fact(variable, validated_domain) =`n    membership_formula(variable, _shift_term(validated_domain, 1, 0))' `
+        '_binder_local_membership_fact(variable, validated_domain) =`n    membership_formula(variable, validated_domain)' `
+        'test/hardening/mutation/mut_fp3b001_validated_context.jl' `
+        'FP-3B0-01 validated binder-domain local fact invariant'
 }
 finally {
     $env:JULIA_LOAD_PATH = $savedLoadPath
