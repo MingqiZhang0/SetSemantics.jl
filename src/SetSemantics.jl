@@ -37,6 +37,7 @@ include("proof/schemas.jl")
 include("theory/provenance.jl")
 include("portable/codec.jl")
 include("portable/bundle.jl")
+include("formal/range_independent_families.jl")
 
 include("bridge/interpretation.jl")
 include("bridge/realization.jl")
