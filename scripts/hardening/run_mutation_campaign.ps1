@@ -196,13 +196,22 @@ try {
         'elseif formula isa _SurfaceExistsInFormula`n        domain = canonicalize_term(formula.domain)`n        local_fact = membership_formula(formula.variable,`n            formula.variable.binder_domain)' `
         'test/hardening/mutation/mut_fp3b001_binder_domain.jl' `
         'FP-3B0-01 nested exists over deferred map domain'
-    # FP3B001-comprehension-stale-source and FP3B001-family-stale-source were
-    # probed and survive semantically: the comprehension/family local-fact
-    # domains are always core formation domains (the formation firewall keeps
-    # deferred reduction sources out), so stale-source and validated-domain
-    # constructions canonicalize identically at those sites. Coverage for the
-    # two sites is runtime (owner rows + M16/O4 diagnostics) plus the shared
-    # helper mutant below.
+    # FP3B001-comprehension-stale-source and FP3B001-family-stale-source:
+    # the implementation campaign believed these site mutants semantically
+    # unkillable (nominal-only coincidence). Independent verification
+    # (942d60c, R2 LEGAL_DISTINGUISHING_INPUT_FOUND) refuted that with
+    # BV-carrying legal public inputs; both mutants flip their positive BV
+    # owner rows VALUE -> REJECT and die as ordinary assertion failures.
+    Invoke-Mutant 'FP3B001-comprehension-stale-source' 'src/formal/binder_recipes.jl' `
+        'local_fact = _binder_local_membership_fact(recipe.variable, ambient)' `
+        'local_fact = membership_formula(recipe.variable, recipe.variable.binder_domain)' `
+        'test/hardening/mutation/mut_fp3b001_binder_domain.jl' `
+        'FP-3B0-01 comprehension BV ambient uses shifted validated domain'
+    Invoke-Mutant 'FP3B001-family-stale-source' 'src/formal/binder_recipes.jl' `
+        'index_domain = _semantic_domain(index_set, recipe.index_kind)`n        local_fact = _binder_local_membership_fact(recipe.variable,`n            index_domain.formation_domain)' `
+        'index_domain = _semantic_domain(recipe.index_set, recipe.index_kind)`n        local_fact = membership_formula(recipe.variable, index_domain.formation_domain)' `
+        'test/hardening/mutation/mut_fp3b001_binder_domain.jl' `
+        'FP-3B0-01 family BV index ambient uses shifted validated domain'
     Invoke-Mutant 'FP3B001-helper-shift-dropped' 'src/formal/binders.jl' `
         '_binder_local_membership_fact(variable, validated_domain) =`n    membership_formula(variable, _shift_term(validated_domain, 1, 0))' `
         '_binder_local_membership_fact(variable, validated_domain) =`n    membership_formula(variable, validated_domain)' `

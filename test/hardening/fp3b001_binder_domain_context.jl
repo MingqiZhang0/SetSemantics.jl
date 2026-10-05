@@ -22,6 +22,20 @@ const FP_F1 = formal_total_map("fp3b001.owner.f1", FP_L, FP_SETS;
     result_kind=ObjectKind)
 const FP_G1 = formal_total_map("fp3b001.owner.g1", FP_SETS, FP_SETS;
     result_kind=SetKind)
+# Verification-derived BV fixtures (independent verification 942d60c, result
+# R2): probe maps whose domains are open bound variables. FP_HC/FP_HF require
+# the shifted validated local fact (BV1); the _WRONG variants require the
+# unshifted stale-source position (BV0) and must be rejected.
+const FP_HC = formal_total_map("fp3b001.owner.hc",
+    BoundVariableTerm(1, SetKind), FP_L; argument_kind=SetKind)
+const FP_HC_WRONG = formal_total_map("fp3b001.owner.hc_wrong",
+    BoundVariableTerm(0, SetKind), FP_L; argument_kind=SetKind)
+const FP_HF = formal_total_map("fp3b001.owner.hf",
+    BoundVariableTerm(1, SetKind), FP_SETS;
+    argument_kind=SetKind, result_kind=SetKind)
+const FP_HF_WRONG = formal_total_map("fp3b001.owner.hf_wrong",
+    BoundVariableTerm(0, SetKind), FP_SETS;
+    argument_kind=SetKind, result_kind=SetKind)
 
 @testset "FP-3B0-01 nested forall over deferred map domain" begin
     l = ParameterTerm("fp3b001.owner.l", ObjectKind)
@@ -117,6 +131,116 @@ end
         @test is_closed(nested) && is_portable(nested)
         @test canonicalize(nested) == nested
     end
+end
+
+@testset "FP-3B0-01 comprehension BV ambient uses shifted validated domain" begin
+    # Verification-derived row (independent result R2
+    # LEGAL_DISTINGUISHING_INPUT_FOUND): a comprehension whose ambient carries
+    # open bound variables separates the shifted validated local fact e ∈ BV1
+    # from the stale-source fact e ∈ BV0 on legal public reachable inputs.
+    # Nominal-only ambients cannot distinguish the two constructions.
+    comp_with = probe_map -> comprehension_set(BoundVariableTerm(0, SetKind);
+            name=:e, element_kind=SetKind) do e, ec
+        membership_formula(map_apply_term(probe_map, e; context=ec), FP_L)
+    end
+    positive = _fp_observe(() -> forall_in(FP_SETS; kind=SetKind, name=:a) do A, c
+        comp = comp_with(FP_HC)
+        @test comp isa FP._ScopedComprehension
+        forall_in(comp; kind=SetKind, name=:y, context=c) do y
+            membership_formula(A, FP_SETS)
+        end
+    end)
+    @test positive !== :context_cycle
+    @test positive isa ForAllInFormula
+    if positive isa ForAllInFormula
+        inner = positive.body
+        @test inner isa ForAllInFormula
+        @test inner.domain isa ComprehensionSetTerm
+        if inner.domain isa ComprehensionSetTerm
+            @test inner.domain.ambient == BoundVariableTerm(0, SetKind)
+            application = inner.domain.body.element
+            @test application isa MapApplicationTerm
+            if application isa MapApplicationTerm
+                # The recorded qualification is the shifted validated local
+                # fact e ∈ BV1; the stale-source e ∈ BV0 is absent.
+                @test application.qualification ==
+                    membership_formula(BoundVariableTerm(0, SetKind),
+                        BoundVariableTerm(1, SetKind))
+                @test application.qualification !=
+                    membership_formula(BoundVariableTerm(0, SetKind),
+                        BoundVariableTerm(0, SetKind))
+            end
+        end
+        @test is_closed(positive) && is_portable(positive)
+        @test canonicalize(positive) == positive
+    end
+    # Wrong-direction control: a body requiring the stale-source fact e ∈ BV0
+    # must be rejected — the shifted validated domain grants no such fact.
+    wrong_direction = _fp_observe(() -> forall_in(FP_SETS; kind=SetKind, name=:a) do A, c
+        comp = comp_with(FP_HC_WRONG)
+        forall_in(comp; kind=SetKind, name=:y, context=c) do y
+            membership_formula(A, FP_SETS)
+        end
+    end)
+    @test wrong_direction !== :context_cycle
+    @test wrong_direction isa Exception
+end
+
+@testset "FP-3B0-01 family BV index ambient uses shifted validated domain" begin
+    # Verification-derived row (independent result R2): a family whose index
+    # set is a comprehension with an open-BV ambient separates the shifted
+    # validated local fact i ∈ BV1 from the stale-source i ∈ BV0 on legal
+    # public reachable inputs.
+    comp_bv = comprehension_set(BoundVariableTerm(0, SetKind); name=:e,
+        element_kind=SetKind) do e
+        membership_formula(e, BoundVariableTerm(0, SetKind))
+    end
+    @test comp_bv isa FP._ScopedComprehension
+    family_with = probe_map -> _fp_observe(() -> forall_in(FP_SETS;
+            kind=SetKind, name=:a) do A, c
+        family = set_family(comp_bv, FP_SETS; name=:i, index_kind=SetKind,
+            element_kind=SetKind, context=c) do i, ic
+            map_apply_term(probe_map, i; context=ic)
+        end
+        @test family isa FP._ScopedSetFamily
+        forall_in(indexed_union(family); kind=SetKind, name=:y, context=c) do y
+            membership_formula(A, FP_SETS)
+        end
+    end)
+    positive = family_with(FP_HF)
+    @test positive !== :context_cycle
+    @test positive isa ForAllInFormula
+    if positive isa ForAllInFormula
+        inner = positive.body
+        @test inner.domain isa IndexedUnionSetTerm
+        if inner.domain isa IndexedUnionSetTerm
+            @test inner.domain.family isa FormalSetFamily
+            @test inner.domain.family.index_set isa ComprehensionSetTerm
+            if inner.domain.family.index_set isa ComprehensionSetTerm
+                @test inner.domain.family.index_set.ambient ==
+                    BoundVariableTerm(0, SetKind)
+            end
+            application = inner.domain.family.body
+            @test application isa MapApplicationTerm
+            if application isa MapApplicationTerm
+                # The recorded qualification is the shifted validated local
+                # fact i ∈ BV1; the stale-source i ∈ BV0 is absent.
+                @test application.qualification ==
+                    membership_formula(BoundVariableTerm(0, SetKind),
+                        BoundVariableTerm(1, SetKind))
+                @test application.qualification !=
+                    membership_formula(BoundVariableTerm(0, SetKind),
+                        BoundVariableTerm(0, SetKind))
+            end
+        end
+        @test is_closed(positive) && is_portable(positive)
+        @test canonicalize(positive) == positive
+    end
+    # Wrong-direction control: a body requiring the stale-source fact i ∈ BV0
+    # must be rejected.
+    wrong_direction = family_with(FP_HF_WRONG)
+    @test wrong_direction !== :context_cycle
+    @test wrong_direction isa Exception
 end
 
 @testset "FP-3B0-01 expired source stays rejected" begin
