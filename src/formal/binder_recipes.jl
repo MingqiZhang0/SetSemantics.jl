@@ -216,7 +216,7 @@ Base.@nospecializeinfer function _lower_recipe(recipe, binders; context=nothing,
         return recipe
     elseif recipe isa _ScopedComprehension
         ambient = _canonicalize_term(recipe.ambient, binders, context, environment)
-        local_fact = membership_formula(recipe.variable, recipe.variable.binder_domain)
+        local_fact = _binder_local_membership_fact(recipe.variable, ambient)
         body_context = _canonicalization_context_under_binder(context, local_fact)
         body_environment = _reduction_environment_under(
             _reduction_environment_context(environment, body_context),
@@ -228,8 +228,9 @@ Base.@nospecializeinfer function _lower_recipe(recipe, binders; context=nothing,
     elseif recipe isa _ScopedSetFamily
         index_set = _canonicalize_term(recipe.index_set, binders, context, environment)
         ambient = _canonicalize_term(recipe.ambient, binders, context, environment)
-        index_domain = _semantic_domain(recipe.index_set, recipe.index_kind)
-        local_fact = membership_formula(recipe.variable, index_domain.formation_domain)
+        index_domain = _semantic_domain(index_set, recipe.index_kind)
+        local_fact = _binder_local_membership_fact(recipe.variable,
+            index_domain.formation_domain)
         body_context = _canonicalization_context_under_binder(context, local_fact)
         body_environment = _reduction_environment_under(
             _reduction_environment_context(environment, body_context),

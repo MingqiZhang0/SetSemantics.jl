@@ -136,6 +136,11 @@ function _canonicalization_context_under_binder(context, local_fact::MembershipF
     return FormationContext((shifted..., local_fact))
 end
 
+# ADR-0024: the binder-local fact is formed from the validated (lowered)
+# domain, shifted one binder level — never from the stale source domain.
+_binder_local_membership_fact(variable, validated_domain) =
+    membership_formula(variable, _shift_term(validated_domain, 1, 0))
+
 function _canonicalization_context_for_phase_f_child(context,
         term, depth::Int)
     depth == 0 && return context
@@ -290,8 +295,7 @@ function _canonicalize_formula(formula::FormalFormula, binders, context,
             canonicalize_formula(formula.consequent))
     elseif formula isa _SurfaceForAllInFormula
         domain = canonicalize_term(formula.domain)
-        local_fact = membership_formula(formula.variable,
-            formula.variable.binder_domain)
+        local_fact = _binder_local_membership_fact(formula.variable, domain)
         body_context = _canonicalization_context_under_binder(context, local_fact)
         body_environment = _reduction_environment_under(
             _reduction_environment_context(environment, body_context),
@@ -301,8 +305,7 @@ function _canonicalize_formula(formula::FormalFormula, binders, context,
         return _make_forall_in(domain, formula.variable.kind, body)
     elseif formula isa _SurfaceExistsInFormula
         domain = canonicalize_term(formula.domain)
-        local_fact = membership_formula(formula.variable,
-            formula.variable.binder_domain)
+        local_fact = _binder_local_membership_fact(formula.variable, domain)
         body_context = _canonicalization_context_under_binder(context, local_fact)
         body_environment = _reduction_environment_under(
             _reduction_environment_context(environment, body_context),
