@@ -142,7 +142,8 @@ const _PHASE_TEST_FILES = Dict(
         "hardening/bind12_qualification_provenance.jl",
         "hardening/bind13_structural_authority.jl",
         "hardening/bind14_family_index_integration.jl",
-        "hardening/fp3b001_binder_domain_context.jl"),
+        "hardening/fp3b001_binder_domain_context.jl",
+        "hardening/range_independent_family_descriptor.jl"),
     "G" => ("phase_g_relation_map_calculus.jl", "hardening/phase_g.jl"),
     "H" => ("phase_h_finite_reasoning.jl", "hardening/phase_h.jl"),
     "I" => ("phase_i_structured_proof_ux.jl", "hardening/phase_i.jl"))
