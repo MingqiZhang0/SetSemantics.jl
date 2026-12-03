@@ -613,17 +613,13 @@ end
     session_local = _rif_mk(_rif_singleton(BoundVariableTerm(1, ObjectKind)))
     @test_throws ArgumentError RIF._encode_rif_descriptor(session_local)
     @test_throws ArgumentError RIF._rif_descriptor_digest(session_local)
-    # Defense in depth: crafted session-local-shaped bytes decode to a
-    # session-local descriptor (syntax only) that remains unencodable and
-    # undigestable.
+    # IV-3B1RP-01 repair: crafted session-local-shaped bytes MUST be rejected
+    # directly at the portable decoder boundary (Contract A / RIR-CODEC-07).
     crafted_fields = copy(fields)
     crafted_fields[5] = (0x05,
         _rif_wformal_bytes(_rif_singleton(BoundVariableTerm(1, ObjectKind))))
-    crafted = RIF._parse_rif_descriptor(_rif_envelope_build(magic, version,
-        crafted_fields))
-    @test RIF._rif_session_local(crafted)
-    @test_throws ArgumentError RIF._encode_rif_descriptor(crafted)
-    @test_throws ArgumentError RIF._rif_descriptor_digest(crafted)
+    @test_throws PortableArtifactParseError RIF._parse_rif_descriptor(
+        _rif_envelope_build(magic, version, crafted_fields))
     # Wrong field type: a formula node in the body field rejects.
     typed_fields = copy(fields)
     typed_fields[5] = (0x05,

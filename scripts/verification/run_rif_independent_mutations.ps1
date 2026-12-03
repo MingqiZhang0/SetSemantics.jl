@@ -47,6 +47,12 @@ $Mutants = @(
         Desc = "Skip equality interpretation known-id check in _validate_rif_descriptor"
         Find = 'descriptor.equality_interpretation.id in state.known_equality_interpretations ||'
         Replace = 'true || descriptor.equality_interpretation.id in state.known_equality_interpretations ||'
+    },
+    @{
+        Id = "IV-MUT-07"
+        Desc = "Reintroduce IV-3B1RP-01: bypass session-local rejection in _parse_rif_descriptor"
+        Find = '_rif_syntax_session_local(body, membership_requirements) && throw('
+        Replace = 'false && _rif_syntax_session_local(body, membership_requirements) && throw('
     }
 )
 

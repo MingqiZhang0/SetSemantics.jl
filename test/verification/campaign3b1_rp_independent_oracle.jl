@@ -427,24 +427,10 @@ end
             SS._wstr(b, fx.I_ref.semantic_id)
         end))
         crafted_sl_bytes = take!(io)
-        # ADVERSARIAL PROBE (Discovery 1 / IV-3B1RP-01, P1):
-        # Crafted wire bytes with open BV1 (session-local) and wrong kind (ObjectKind != SetKind).
-        # _parse_rif_descriptor currently ACCEPTS these bytes and returns a session-local descriptor!
-        # We assert @test_broken for the expected rejection so the suite records the confirmed P1 defect.
-        @test_broken try
-            SS._parse_rif_descriptor(crafted_sl_bytes)
-            false
-        catch
-            true
-        end
-        leaked_sl = SS._parse_rif_descriptor(crafted_sl_bytes)
-        @test SS._rif_session_local(leaked_sl) === true
-        @test formal_kind(leaked_sl.body) === ObjectKind
-        # Downstream boundaries still reject the leaked session-local descriptor:
-        @test_throws ArgumentError SS._validate_rif_descriptor(leaked_sl, fx.state)
-        @test_throws ArgumentError SS._encode_rif_descriptor(leaked_sl)
-        @test_throws ArgumentError SS._rif_descriptor_digest(leaked_sl)
-        @test_throws ArgumentError SS._rif_family_value(leaked_sl, fx.p_term)
+        # ADVERSARIAL PROBE (IV-3B1RP-01, P1 — FIXED):
+        # Crafted wire bytes with open BV1 (session-local) and wrong kind (ObjectKind != SetKind)
+        # MUST be rejected at the portable decoder boundary with PortableArtifactParseError.
+        @test_throws PortableArtifactParseError SS._parse_rif_descriptor(crafted_sl_bytes)
 
         # ADVERSARIAL PROBE (Discovery 2 / IV-3B1RP-02):
         # Unbound ParameterTerm in body is treated as portable & closed, and omitted from dependencies.

@@ -315,6 +315,10 @@ function _parse_rif_descriptor(bytes::AbstractVector{UInt8};
         _rcollection(dependencies_sub))
     _rif_require_exhausted(dependencies_sub)
 
+    _rif_syntax_session_local(body, membership_requirements) && throw(
+        PortableArtifactParseError(
+            "decoded range-independent family descriptor syntax is session-local"))
+
     return _RangeIndependentFamilyDescriptor(parent_digest, foundation_digest,
         index_carrier, index_kind, body, membership_requirements,
         respectfulness_requirements, equality_interpretation;
