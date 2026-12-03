@@ -61,6 +61,21 @@ function _provenance_visit!(theory::TheorySnapshot, ref::DeclarationRef,
                     theorems, axioms, assumptions, obligation_proofs)
             end
         end
+    elseif evidence isa _ConstructedCarrierAdmissionEvidence
+        if evidence.existence_basis isa _AssumedExistenceBasis
+            push!(assumptions, AdmissionAssumptionRef(entry.digest,
+                "carrier_origin.existence", evidence.existence_basis.digest))
+        end
+        for item in evidence.obligations
+            if item isa AssumedObligation
+                push!(assumptions, AdmissionAssumptionRef(entry.digest,
+                    item.label, item.digest))
+            elseif item isa ProvenObligation
+                push!(obligation_proofs, proof_artifact_digest(item.proof))
+                _provenance_proof!(theory, item.proof, seen, definitions,
+                    theorems, axioms, assumptions, obligation_proofs)
+            end
+        end
     end
     return nothing
 end
