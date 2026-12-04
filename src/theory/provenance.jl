@@ -65,6 +65,18 @@ function _provenance_visit!(theory::TheorySnapshot, ref::DeclarationRef,
         if evidence.existence_basis isa _AssumedExistenceBasis
             push!(assumptions, AdmissionAssumptionRef(entry.digest,
                 "carrier_origin.existence", evidence.existence_basis.digest))
+        elseif evidence.existence_basis isa _FoundationDerivedExistenceBasis
+            basis = evidence.existence_basis
+            for pref in basis.premise_refs
+                _provenance_visit!(theory, pref, seen, definitions, theorems,
+                    axioms, assumptions, obligation_proofs)
+            end
+            for passump in basis.premise_assumptions
+                push!(assumptions, passump)
+            end
+            push!(assumptions, AdmissionAssumptionRef(entry.digest,
+                "foundation.axiom.$(join((string(r) for r in basis.axiom_rules), "+"))",
+                basis.digest))
         else
             throw(ArgumentError("unsupported or unverified carrier existence basis type"))
         end

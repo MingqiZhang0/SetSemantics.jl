@@ -673,6 +673,107 @@ function _assume_carrier_existence(descriptor::_CarrierOriginDescriptor,
         cap, note, digest, _EXISTENCE_BASIS_SEAL)
 end
 
+const _ALLOWED_FOUNDATION_AXIOM_RULES = (
+    :FunctionalReplacement,
+    :ExactUnion,
+    :Extensionality,
+    :BoundedSeparation,
+)
+const _ALLOWED_FOUNDATION_CONSTRUCTION_KINDS = (
+    :FunctionalReplacement,
+    :ExactUnion,
+    :FunctionalFamilySupport,
+)
+const _ALLOWED_FOUNDATION_CONTRACT_MODES = (
+    :EXACT_IMAGE,
+    :EXACT_UNION,
+)
+
+function _foundation_existence_basis_digest(origin_id::SemanticDigest,
+        foundation_digest::SemanticDigest, parent_digest::SemanticDigest,
+        capability_id::String, capability_digest::SemanticDigest,
+        construction_kind::Symbol, contract_mode::Symbol,
+        axiom_rules::Tuple{Vararg{Symbol}},
+        equality_interpretation::_RIFEqualityInterpretationID,
+        premise_refs::Tuple{Vararg{DeclarationRef}},
+        premise_assumptions::Tuple{Vararg{AdmissionAssumptionRef}},
+        construction_digest::SemanticDigest)
+    io = IOBuffer()
+    for field in ("FOUNDATION_DERIVED", origin_id.hex, foundation_digest.hex,
+            parent_digest.hex, capability_id, capability_digest.hex,
+            string(construction_kind), string(contract_mode),
+            join((string(r) for r in axiom_rules), ","),
+            equality_interpretation.id,
+            _refs_digest("SetSemantics/FoundationPremiseRefs/v1", premise_refs).hex,
+            construction_digest.hex)
+        _write_string!(io, field)
+    end
+    _wu32(io, length(premise_assumptions))
+    for a in premise_assumptions
+        _write_string!(io, a.entry_digest.hex)
+        _write_string!(io, a.label)
+        _write_string!(io, a.digest.hex)
+    end
+    return _digest_bytes(_CARRIER_EXISTENCE_DOMAIN, take!(io))
+end
+
+"""Reviewed foundation-derived carrier existence basis (Campaign 3B1-F).
+
+Sealed: can only be constructed through the reviewed foundation construction
+verification path. Binds exact origin, foundation, parent theory, capability,
+construction contract, axiom rules, equality interpretation, T0 premise refs,
+inherited assumptions, and construction certificate digest.
+"""
+struct _FoundationDerivedExistenceBasis <: _AbstractCarrierExistenceBasis
+    origin_id::SemanticDigest
+    foundation_digest::SemanticDigest
+    parent_digest::SemanticDigest
+    capability_id::String
+    capability_digest::SemanticDigest
+    construction_kind::Symbol
+    contract_mode::Symbol
+    axiom_rules::Tuple{Vararg{Symbol}}
+    equality_interpretation::_RIFEqualityInterpretationID
+    premise_refs::Tuple{Vararg{DeclarationRef}}
+    premise_assumptions::Tuple{Vararg{AdmissionAssumptionRef}}
+    construction_digest::SemanticDigest
+    digest::SemanticDigest
+
+    function _FoundationDerivedExistenceBasis(origin_id::SemanticDigest,
+            foundation_digest::SemanticDigest, parent_digest::SemanticDigest,
+            capability_id::AbstractString, capability_digest::SemanticDigest,
+            construction_kind::Symbol, contract_mode::Symbol,
+            axiom_rules::Tuple{Vararg{Symbol}},
+            equality_interpretation::_RIFEqualityInterpretationID,
+            premise_refs::Tuple{Vararg{DeclarationRef}},
+            premise_assumptions::Tuple{Vararg{AdmissionAssumptionRef}},
+            construction_digest::SemanticDigest, digest::SemanticDigest,
+            seal::_ExistenceBasisSeal)
+        seal === _EXISTENCE_BASIS_SEAL || throw(ArgumentError("invalid existence basis seal"))
+        cap = _validate_nonempty_utf8(capability_id, "capability id")
+        construction_kind in _ALLOWED_FOUNDATION_CONSTRUCTION_KINDS || throw(ArgumentError(
+            "unsupported foundation construction kind: $construction_kind"))
+        contract_mode in _ALLOWED_FOUNDATION_CONTRACT_MODES || throw(ArgumentError(
+            "foundation existence basis requires an exact construction contract mode; got $contract_mode"))
+        isempty(axiom_rules) && throw(ArgumentError(
+            "foundation existence basis must declare at least one reviewed axiom rule"))
+        for rule in axiom_rules
+            rule in _ALLOWED_FOUNDATION_AXIOM_RULES || throw(ArgumentError(
+                "disallowed or unknown foundation axiom rule: $rule"))
+        end
+        crefs = _canonical_refs(premise_refs)
+        cassumptions = Tuple(sort!(collect(premise_assumptions);
+            by=a -> (a.entry_digest.hex, a.label, a.digest.hex)))
+        expected = _foundation_existence_basis_digest(origin_id, foundation_digest,
+            parent_digest, cap, capability_digest, construction_kind, contract_mode,
+            axiom_rules, equality_interpretation, crefs, cassumptions, construction_digest)
+        digest == expected || throw(ArgumentError("invalid foundation existence basis digest"))
+        return new(origin_id, foundation_digest, parent_digest, cap, capability_digest,
+            construction_kind, contract_mode, axiom_rules, equality_interpretation,
+            crefs, cassumptions, construction_digest, digest)
+    end
+end
+
 # ---------------------------------------------------------------------------
 # Layer 7: Constructed Carrier Declaration & Staged TheorySnapshot Admission
 # ---------------------------------------------------------------------------
@@ -850,30 +951,72 @@ end
 
 function _validate_existence_basis(basis::_AbstractCarrierExistenceBasis,
         origin_id::SemanticDigest, foundation_digest::SemanticDigest,
-        expected_capability_id::Union{Nothing,String}=nothing)
-    basis isa _AssumedExistenceBasis || throw(ArgumentError(
-        "unsupported or unverified carrier existence basis type: $(typeof(basis))"))
-    expected_digest = _hash_fields(_CARRIER_EXISTENCE_DOMAIN, "ASSUMED",
-        basis.origin_id.hex, basis.foundation_digest.hex,
-        basis.capability_id, basis.assumption_note)
-    basis.digest == expected_digest || throw(ArgumentError(
-        "invalid existence basis digest"))
-    basis.origin_id == origin_id || throw(ArgumentError(
-        "existence basis does not match descriptor origin id"))
-    basis.foundation_digest == foundation_digest || throw(ArgumentError(
-        "existence basis foundation mismatch"))
-    if expected_capability_id !== nothing
-        basis.capability_id == expected_capability_id || throw(ArgumentError(
-            "existence basis capability does not match registered issuer"))
+        expected_capability_id::Union{Nothing,String}=nothing;
+        parent_theory::Union{Nothing,TheorySnapshot}=nothing,
+        expected_equality_interpretation::Union{Nothing,_RIFEqualityInterpretationID}=nothing,
+        self_ref::Union{Nothing,DeclarationRef}=nothing)
+    if basis isa _AssumedExistenceBasis
+        expected_digest = _hash_fields(_CARRIER_EXISTENCE_DOMAIN, "ASSUMED",
+            basis.origin_id.hex, basis.foundation_digest.hex,
+            basis.capability_id, basis.assumption_note)
+        basis.digest == expected_digest || throw(ArgumentError(
+            "invalid existence basis digest"))
+        basis.origin_id == origin_id || throw(ArgumentError(
+            "existence basis does not match descriptor origin id"))
+        basis.foundation_digest == foundation_digest || throw(ArgumentError(
+            "existence basis foundation mismatch"))
+        if expected_capability_id !== nothing
+            basis.capability_id == expected_capability_id || throw(ArgumentError(
+                "existence basis capability does not match registered issuer"))
+        end
+        return nothing
+    elseif basis isa _FoundationDerivedExistenceBasis
+        expected_digest = _foundation_existence_basis_digest(
+            basis.origin_id, basis.foundation_digest, basis.parent_digest,
+            basis.capability_id, basis.capability_digest, basis.construction_kind,
+            basis.contract_mode, basis.axiom_rules, basis.equality_interpretation,
+            basis.premise_refs, basis.premise_assumptions, basis.construction_digest)
+        basis.digest == expected_digest || throw(ArgumentError(
+            "invalid foundation existence basis digest"))
+        basis.origin_id == origin_id || throw(ArgumentError(
+            "foundation existence basis does not match descriptor origin id"))
+        basis.foundation_digest == foundation_digest || throw(ArgumentError(
+            "foundation existence basis foundation mismatch"))
+        if expected_capability_id !== nothing
+            basis.capability_id == expected_capability_id || throw(ArgumentError(
+                "foundation existence basis capability does not match registered issuer"))
+        end
+        if expected_equality_interpretation !== nothing
+            basis.equality_interpretation == expected_equality_interpretation ||
+                throw(ArgumentError(
+                    "foundation existence basis equality interpretation mismatch"))
+        end
+        if parent_theory !== nothing
+            basis.parent_digest == parent_theory.digest || throw(ArgumentError(
+                "foundation existence basis parent theory digest mismatch"))
+            for pref in basis.premise_refs
+                if self_ref !== nothing && pref == self_ref
+                    throw(ArgumentError("self-supporting foundation premise rejected"))
+                end
+                lookup(parent_theory, pref)
+            end
+        end
+        return nothing
     end
-    return nothing
+    throw(ArgumentError(
+        "unsupported or unverified carrier existence basis type: $(typeof(basis))"))
 end
 
 function _constructed_carrier_admission(candidate::_ConstructedCarrierDeclaration,
         parent::SemanticDigest, evidence::_ConstructedCarrierAdmissionEvidence)
-    evidence.existence_basis isa _AssumedExistenceBasis || throw(ArgumentError(
-        "unsupported or unverified carrier existence basis type: $(typeof(evidence.existence_basis))"))
-    is_assumed = (evidence.existence_basis isa _AssumedExistenceBasis) ||
+    basis = evidence.existence_basis
+    (basis isa _AssumedExistenceBasis || basis isa _FoundationDerivedExistenceBasis) ||
+        throw(ArgumentError(
+            "unsupported or unverified carrier existence basis type: $(typeof(basis))"))
+    has_assumed_existence = basis isa _AssumedExistenceBasis
+    has_assumed_premise = (basis isa _FoundationDerivedExistenceBasis) &&
+        !isempty(basis.premise_assumptions)
+    is_assumed = has_assumed_existence || has_assumed_premise ||
         any(item -> item isa AssumedObligation, evidence.obligations)
     class = is_assumed ? Assumed : AdmissionChecked
     io = IOBuffer()
@@ -934,7 +1077,10 @@ function _validate_admission_parent(theory::TheorySnapshot,
         throw(ArgumentError("receipt parameter digest mismatch"))
     ev.receipt.dependencies_digest == _refs_digest("SetSemantics/OriginDeps/v1",
         ev.descriptor.dependencies) || throw(ArgumentError("receipt dependencies digest mismatch"))
-    _validate_existence_basis(ev.existence_basis, origin_id, theory.profile.digest)
+    _validate_existence_basis(ev.existence_basis, origin_id, theory.profile.digest;
+        parent_theory=theory,
+        expected_equality_interpretation=ev.descriptor.equality_interpretation,
+        self_ref=declaration_ref(declaration))
     _validate_constructed_obligations(theory, declaration, ev.obligations)
     return nothing
 end
@@ -963,7 +1109,10 @@ function _admit_constructed_carrier(theory::TheorySnapshot,
     entry = _lookup_issuer_entry(registry, descriptor.issuer_spec)
     entry !== nothing || throw(ArgumentError("existence basis capability does not match registered issuer"))
     _validate_existence_basis(existence_basis, origin_id, theory.profile.digest,
-        entry.capability_id)
+        entry.capability_id;
+        parent_theory=theory,
+        expected_equality_interpretation=descriptor.equality_interpretation,
+        self_ref=declaration_ref(candidate))
     # 4. Validate per-carrier setoid obligations
     _validate_constructed_obligations(theory, candidate, obligations)
     # 5. Atomic TheorySnapshot commit (T0 -> T1)
@@ -1017,6 +1166,8 @@ function _carrier_origin_provenance(theory::TheorySnapshot,
     ev = entry.admission.evidence::_ConstructedCarrierAdmissionEvidence
     basis_class = if ev.existence_basis isa _AssumedExistenceBasis
         :ASSUMED_EXISTENCE
+    elseif ev.existence_basis isa _FoundationDerivedExistenceBasis
+        :FOUNDATION_DERIVED_EXISTENCE
     else
         throw(ArgumentError("unsupported or unverified carrier existence basis type"))
     end
