@@ -8,10 +8,13 @@ const JULIA_EXE = Base.julia_cmd().exec[1]
 struct RealMutant
     id::String
     description::String
+    relpath::String
     target::String
     replacement::String
     oracle_expr::String
 end
+RealMutant(id, desc, target, repl, oracle) =
+    RealMutant(id, desc, joinpath("src", "theory", "carrier_origin.jl"), target, repl, oracle)
 
 const MUTANTS = RealMutant[
     RealMutant(
@@ -36,9 +39,9 @@ const MUTANTS = RealMutant[
     ),
     RealMutant(
         "RM02",
-        "Skip existence basis capability match in _admit_constructed_carrier",
-        "entry !== nothing && entry.capability_id == existence_basis.capability_id ||",
-        "entry !== nothing ||",
+        "Skip existence basis capability match in _validate_existence_basis",
+        "basis.capability_id == expected_capability_id || throw(ArgumentError(",
+        "true || throw(ArgumentError(",
         """
         using Test, SetSemantics
         const S = SetSemantics
@@ -143,6 +146,100 @@ const MUTANTS = RealMutant[
         @test S._carrier_identity(d1) != S._carrier_identity(d2)
         """
     ),
+    RealMutant(
+        "RM07",
+        "Reintroduce IV-3B1PP-01: restrict _check_signature_symbols! to primitive SetDeclaration only",
+        joinpath("src", "theory", "research_declarations.jl"),
+        "(found isa Union{ObjectDeclaration,Definition} || _is_set_declaration(found)) ||",
+        "found isa Union{ObjectDeclaration,Definition,SetDeclaration} ||",
+        """
+        using Test, SetSemantics
+        const S = SetSemantics
+        t0 = TheorySnapshot()
+        cA = set_candidate(t0, "A", "A", ObjectKind)
+        t0, setA = declare_set(t0, "A", "A", ObjectKind, Tuple(assume_obligation(t0, cA, l) for l in ("setoid.reflexivity","setoid.symmetry","setoid.transitivity")))
+        t0, obj0 = declare_object(t0, "a0", "a0")
+        eq1 = S._RIFEqualityInterpretationID("eq.v1")
+        spec = S._OriginIssuerSpec(t0.profile.digest, "issuer.alpha", "S.Op", 1)
+        reg = S._ClosedIssuerRegistry((S._RegisteredIssuerEntry(spec, "cap.real", "1.0", S._hash_fields("T","1"), d -> (ok=true, extracted_refs=())),))
+        art = S._OriginParameterArtifact("S.Op", 1, UInt8[1], (declaration_ref(setA),), ())
+        d = S._CarrierOriginDescriptor(t0.digest, t0.profile.digest, spec, ObjectKind, eq1, art, "X")
+        r = S._verify_carrier_origin(reg, d)
+        cand = S._constructed_carrier_candidate(t0, d)
+        obs = Tuple(assume_obligation(t0, cand, l) for l in ("setoid.reflexivity","setoid.symmetry","setoid.transitivity"))
+        basis = S._assume_carrier_existence(d, "cap.real", "ok")
+        t1, X = S._admit_constructed_carrier(t0, d, r, basis, obs, reg)
+        phi = MembershipFormula(formal_symbol(obj0), formal_symbol(X))
+        ax_ok = try
+            t2, ax = declare_axiom(t1, "ax.x", "ax", phi)
+            declaration_ref(X) in dependencies(ax)
+        catch
+            false
+        end
+        @test ax_ok
+        """
+    ),
+    RealMutant(
+        "RM08",
+        "Reintroduce IV-3B1PP-02: accept unsealed existence basis subtype in _validate_existence_basis",
+        joinpath("src", "theory", "carrier_origin.jl"),
+        "basis isa _AssumedExistenceBasis || throw(ArgumentError(",
+        "true || throw(ArgumentError(",
+        """
+        using Test, SetSemantics
+        const S = SetSemantics
+        struct _MutFakeBasis <: S._AbstractCarrierExistenceBasis
+            origin_id::SemanticDigest
+            foundation_digest::SemanticDigest
+            capability_id::String
+            digest::SemanticDigest
+        end
+        t0 = TheorySnapshot()
+        cA = set_candidate(t0, "A", "A", ObjectKind)
+        t0, setA = declare_set(t0, "A", "A", ObjectKind, Tuple(assume_obligation(t0, cA, l) for l in ("setoid.reflexivity","setoid.symmetry","setoid.transitivity")))
+        eq1 = S._RIFEqualityInterpretationID("eq.v1")
+        spec = S._OriginIssuerSpec(t0.profile.digest, "issuer.alpha", "S.Op", 1)
+        reg = S._ClosedIssuerRegistry((S._RegisteredIssuerEntry(spec, "cap.real", "1.0", S._hash_fields("T","1"), d -> (ok=true, extracted_refs=())),))
+        art = S._OriginParameterArtifact("S.Op", 1, UInt8[1], (declaration_ref(setA),), ())
+        d = S._CarrierOriginDescriptor(t0.digest, t0.profile.digest, spec, ObjectKind, eq1, art, "X")
+        r = S._verify_carrier_origin(reg, d)
+        cand = S._constructed_carrier_candidate(t0, d)
+        obs = Tuple(assume_obligation(t0, cand, l) for l in ("setoid.reflexivity","setoid.symmetry","setoid.transitivity"))
+        fake = _MutFakeBasis(S._structural_origin_id(d), t0.profile.digest, "cap.real", S._hash_fields("FAKE", "1"))
+        @test_throws ArgumentError S._validate_existence_basis(fake, S._structural_origin_id(d), t0.profile.digest, "cap.real")
+        """
+    ),
+    RealMutant(
+        "RM09",
+        "Drop carrier_origin.existence assumption propagation in provenance.jl",
+        joinpath("src", "theory", "provenance.jl"),
+        "push!(assumptions, AdmissionAssumptionRef(entry.digest,\r\n                \"carrier_origin.existence\", evidence.existence_basis.digest))",
+        "nothing # mutated: dropped existence assumption propagation",
+        """
+        using Test, SetSemantics
+        const S = SetSemantics
+        t0 = TheorySnapshot()
+        cA = set_candidate(t0, "A", "A", ObjectKind)
+        t0, setA = declare_set(t0, "A", "A", ObjectKind, Tuple(assume_obligation(t0, cA, l) for l in ("setoid.reflexivity","setoid.symmetry","setoid.transitivity")))
+        t0, obj0 = declare_object(t0, "a0", "a0")
+        eq1 = S._RIFEqualityInterpretationID("eq.v1")
+        spec = S._OriginIssuerSpec(t0.profile.digest, "issuer.alpha", "S.Op", 1)
+        reg = S._ClosedIssuerRegistry((S._RegisteredIssuerEntry(spec, "cap.real", "1.0", S._hash_fields("T","1"), d -> (ok=true, extracted_refs=())),))
+        art = S._OriginParameterArtifact("S.Op", 1, UInt8[1], (declaration_ref(setA),), ())
+        d = S._CarrierOriginDescriptor(t0.digest, t0.profile.digest, spec, ObjectKind, eq1, art, "X")
+        r = S._verify_carrier_origin(reg, d)
+        cand = S._constructed_carrier_candidate(t0, d)
+        obs = Tuple(assume_obligation(t0, cand, l) for l in ("setoid.reflexivity","setoid.symmetry","setoid.transitivity"))
+        basis = S._assume_carrier_existence(d, "cap.real", "ok")
+        t1, X = S._admit_constructed_carrier(t0, d, r, basis, obs, reg)
+        phi = MembershipFormula(formal_symbol(obj0), formal_symbol(X))
+        stmt = ImpliesFormula(phi, phi)
+        pf = checked_proof(t1, stmt, (), ProofCertificate((HypothesisNode(1), ImplicationIntroNode(phi, 1)), 2))
+        t2, thm = declare_theorem(t1, "thm.x", "thm", stmt, pf)
+        exp = explain(t2, thm)
+        @test any(a -> a.label == "carrier_origin.existence", exp.admission_assumptions)
+        """
+    ),
 ]
 
 function run_mutant(m::RealMutant)
@@ -153,7 +250,7 @@ function run_mutant(m::RealMutant)
         end
         cp(joinpath(REPO_ROOT, "src"), joinpath(tmp, "src"))
 
-        target_file = joinpath(tmp, "src", "theory", "carrier_origin.jl")
+        target_file = joinpath(tmp, m.relpath)
         src = read(target_file, String)
         if !occursin(m.target, src)
             return (:INVALID, "target snippet not found")

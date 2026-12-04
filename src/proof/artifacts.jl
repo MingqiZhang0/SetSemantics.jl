@@ -66,9 +66,11 @@ struct CheckedProofArtifact
     end
 end
 
+_is_provisional_obligation_candidate(::Any) = false
+
 function _proof_candidate(theory::TheorySnapshot, target::FormalFormula, candidate)
     candidate === nothing && return nothing
-    candidate isa _MathematicalDeclaration ||
+    _is_provisional_obligation_candidate(candidate) ||
         throw(ArgumentError("invalid provisional proof candidate"))
     _validate_declaration_parent(theory, candidate)
     any(pair -> semantic_digest(last(pair)) == semantic_digest(target),

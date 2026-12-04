@@ -109,6 +109,8 @@ function _research_identity(category::String, key::String,
         _declaration_semantic_digest(_SEMANTIC_SET_CORE, category, key, content, values))
 end
 
+_is_set_declaration(::Any) = false
+
 function _check_signature_symbols!(theory::TheorySnapshot, node::_FormalIRNode,
         parameters::Tuple=(), provisional=nothing,
         cache::Dict{String,Any}=Dict{String,Any}())
@@ -117,13 +119,13 @@ function _check_signature_symbols!(theory::TheorySnapshot, node::_FormalIRNode,
             lookup(theory, node.semantic_id)
         end
         if found === nothing && provisional !== nothing &&
-                provisional isa SetDeclaration && node.semantic_id == semantic_id(provisional)
+                _is_set_declaration(provisional) && node.semantic_id == semantic_id(provisional)
             semantic_digest(node) == semantic_digest(formal_symbol(provisional)) ||
                 throw(ArgumentError("provisional set symbol mismatch"))
         else
-            found isa Union{ObjectDeclaration,Definition,SetDeclaration} ||
+            (found isa Union{ObjectDeclaration,Definition} || _is_set_declaration(found)) ||
                 throw(ArgumentError("unknown or non-term declaration reference"))
-            expected_kind = found isa SetDeclaration ? SetKind : ObjectKind
+            expected_kind = _is_set_declaration(found) ? SetKind : ObjectKind
             formal_kind(node) === expected_kind || throw(ArgumentError(
                 "declared constant kind does not match admitted declaration"))
         end

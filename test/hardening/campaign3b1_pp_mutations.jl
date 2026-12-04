@@ -3,10 +3,11 @@ using SetSemantics
 
 const S = SetSemantics
 
-# Campaign 3B1-PP Meaningful Contract Mutation Suite (10 targeted mutants)
-# Each mutant tests a specific contract invariant by injecting a concrete violation
-# or bypassed check in a dedicated test oracle, verifying that the real production
-# code kills every mutant cleanly.
+# Campaign 3B1-PP Negative-Input Contract Tests (10 adversarial input fixtures)
+# Governance note (IV-3B1PP-03): Originally labeled "mutations", these 10 cases
+# exercise adversarial / negative inputs against unmodified production code.
+# Real isolated production source-code mutations live in:
+#   scripts/verification/run_pp_real_mutations.jl
 
 struct MutantResult
     id::String

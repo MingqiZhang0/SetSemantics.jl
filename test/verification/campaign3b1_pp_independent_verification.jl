@@ -215,15 +215,18 @@ end
         @test rep1.verification === Assumed
         @test any(a -> a.label == "carrier_origin.existence" && a.digest == basis.digest, rep1.admission_assumptions)
 
-        # 3. Assumption propagation probe to T2: declare a Theorem in T1 referencing X!
-        # FINDING IV-3B1PP-01: _check_signature_symbols! in src/theory/research_declarations.jl:124
-        # only recognizes Union{ObjectDeclaration,Definition,SetDeclaration}, so checked_proof /
-        # declare_theorem referencing formal_symbol(X) throws ArgumentError!
+        # 3. Assumption propagation to T2 (repaired in Campaign 3B1-PP-Repair):
+        # checked_proof and declare_theorem referencing formal_symbol(X) succeed and
+        # propagate X's carrier_origin.existence assumption to explain(t2, thm).
         symX = formal_symbol(X)
         mem0 = MembershipFormula(formal_symbol(obj0), symX)
         stmt = ImpliesFormula(mem0, mem0)
         cert = ProofCertificate((HypothesisNode(1), ImplicationIntroNode(mem0, 1)), 2)
-        @test_throws ArgumentError checked_proof(t1, stmt, (), cert)
+        pf = checked_proof(t1, stmt, (), cert)
+        t2, thm = declare_theorem(t1, "iv.thm.t2", "T2 theorem on X", stmt, pf)
+        exp_t2 = explain(t2, thm)
+        @test exp_t2.verification === KernelChecked
+        @test any(a -> a.label == "carrier_origin.existence", exp_t2.admission_assumptions)
     end
 
     @testset "Verification C-Ext: _AbstractCarrierExistenceBasis Unsealed Subtype Probe" begin
@@ -259,10 +262,10 @@ end
         catch
             accepted = false
         end
-        @info "C-Ext Unsealed Subtype Probe" accepted reported_class
-        # We explicitly record this as a finding if accepted == true (do not hide it)
-        @test accepted == true  # confirms the P1 finding in 4db3e5d
-        @test reported_class === :FOUNDATION_DERIVED
+        @info "C-Ext Unsealed Subtype Probe (repaired)" accepted reported_class
+        # Repaired in Campaign 3B1-PP-Repair: unsealed subtype must be rejected fail-closed
+        @test accepted == false
+        @test reported_class === nothing
     end
 
     @testset "Verification D: Setoid Obligations & Real Carrier Consumption" begin
@@ -330,11 +333,11 @@ end
         catch
             false
         end
-        @info "D Carrier Consumption Boundary" req_set_ok map_cand_ok rel_cand_ok
-        # Confirm actual behavior in 4db3e5d (deferred because mathematical_declarations.jl was untouched)
-        @test req_set_ok == false
-        @test map_cand_ok == false
-        @test rel_cand_ok == false
+        @info "D Carrier Consumption Boundary (repaired)" req_set_ok map_cand_ok rel_cand_ok
+        # Repaired in Campaign 3B1-PP-Repair: admitted constructed carrier is consumed as a set
+        @test req_set_ok == true
+        @test map_cand_ok == true
+        @test rel_cand_ok == true
     end
 
     @testset "Verification E: TheorySnapshot & Admission Closure" begin

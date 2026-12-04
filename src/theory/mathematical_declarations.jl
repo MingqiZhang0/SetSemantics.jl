@@ -130,9 +130,12 @@ element_kind(declaration::SetDeclaration) = declaration.element_kind
 formal_symbol(declaration::SetDeclaration) =
     DeclaredConstantTerm(declaration.semantic_id, SetKind)
 
+_is_set_declaration(::SetDeclaration) = true
+_is_provisional_obligation_candidate(::_MathematicalDeclaration) = true
+
 function _require_admitted_set(theory::TheorySnapshot, ref::DeclarationRef)
     declaration = lookup(theory, ref)
-    declaration isa SetDeclaration || throw(ArgumentError("endpoint is not an admitted set"))
+    _is_set_declaration(declaration) || throw(ArgumentError("endpoint is not an admitted set"))
     return declaration
 end
 
@@ -176,26 +179,26 @@ function set_candidate(theory::TheorySnapshot, key::AbstractString,
 end
 
 function map_candidate(theory::TheorySnapshot, key::AbstractString,
-        name::AbstractString, source::SetDeclaration, domain::SetDeclaration,
-        target::SetDeclaration)
+        name::AbstractString, source::AbstractDeclaration, domain::AbstractDeclaration,
+        target::AbstractDeclaration)
     for endpoint in (source, domain, target)
         _require_admitted_set(theory, declaration_ref(endpoint))
     end
-    source.element_kind === domain.element_kind ||
+    element_kind(source) === element_kind(domain) ||
         throw(ArgumentError("map source/domain element-kind mismatch"))
     k, n = String(key), String(name)
     _research_text(k, n)
     _contains_semantic_key(theory, k) && throw(DuplicateSemanticKeyError(k))
     refs = (declaration_ref(source), declaration_ref(domain), declaration_ref(target))
     content = join((semantic_id(source), semantic_id(domain), semantic_id(target),
-        string(domain.element_kind), string(target.element_kind)), "\0")
+        string(element_kind(domain)), string(element_kind(target))), "\0")
     id, digest = _mathematical_identity("MapDeclaration/v1", k, content, refs)
-    return MapDeclaration(k, n, refs..., domain.element_kind, target.element_kind,
+    return MapDeclaration(k, n, refs..., element_kind(domain), element_kind(target),
         id, theory.profile.digest, digest, _MATHEMATICAL_DECLARATION_SEAL)
 end
 
 function relation_candidate(theory::TheorySnapshot, key::AbstractString,
-        name::AbstractString, left::SetDeclaration, right::SetDeclaration)
+        name::AbstractString, left::AbstractDeclaration, right::AbstractDeclaration)
     _require_admitted_set(theory, declaration_ref(left))
     _require_admitted_set(theory, declaration_ref(right))
     k, n = String(key), String(name)
@@ -203,9 +206,9 @@ function relation_candidate(theory::TheorySnapshot, key::AbstractString,
     _contains_semantic_key(theory, k) && throw(DuplicateSemanticKeyError(k))
     refs = (declaration_ref(left), declaration_ref(right))
     content = join((semantic_id(left), semantic_id(right),
-        string(left.element_kind), string(right.element_kind)), "\0")
+        string(element_kind(left)), string(element_kind(right))), "\0")
     id, digest = _mathematical_identity("RelationDeclaration/v1", k, content, refs)
-    return RelationDeclaration(k, n, refs..., left.element_kind, right.element_kind,
+    return RelationDeclaration(k, n, refs..., element_kind(left), element_kind(right),
         id, theory.profile.digest, digest, _MATHEMATICAL_DECLARATION_SEAL)
 end
 
@@ -434,12 +437,12 @@ declare_set(theory::TheorySnapshot, key::AbstractString, name::AbstractString,
         set_candidate(theory, key, name, kind), evidence)
 
 declare_map(theory::TheorySnapshot, key::AbstractString, name::AbstractString,
-    source::SetDeclaration, domain::SetDeclaration, target::SetDeclaration,
+    source::AbstractDeclaration, domain::AbstractDeclaration, target::AbstractDeclaration,
     evidence::Tuple) = admit_mathematical(theory,
         map_candidate(theory, key, name, source, domain, target), evidence)
 
 declare_relation(theory::TheorySnapshot, key::AbstractString, name::AbstractString,
-    left::SetDeclaration, right::SetDeclaration, evidence::Tuple) =
+    left::AbstractDeclaration, right::AbstractDeclaration, evidence::Tuple) =
     admit_mathematical(theory,
         relation_candidate(theory, key, name, left, right), evidence)
 

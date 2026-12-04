@@ -727,6 +727,9 @@ semantic_digest(d::_ConstructedCarrierDeclaration) = d.digest
 declaration_ref(d::_ConstructedCarrierDeclaration) = DeclarationRef(d.semantic_id, d.digest)
 portability(::_ConstructedCarrierDeclaration) = Portable
 is_portable(::_ConstructedCarrierDeclaration) = true
+_is_set_declaration(::_ConstructedCarrierDeclaration) = true
+_is_provisional_obligation_candidate(::_ConstructedCarrierDeclaration) = true
+
 element_kind(d::_ConstructedCarrierDeclaration) = d.element_kind
 formal_symbol(d::_ConstructedCarrierDeclaration) = DeclaredConstantTerm(d.semantic_id, SetKind)
 
@@ -845,8 +848,31 @@ struct _ConstructedCarrierAdmissionEvidence
     registry_digest::SemanticDigest
 end
 
+function _validate_existence_basis(basis::_AbstractCarrierExistenceBasis,
+        origin_id::SemanticDigest, foundation_digest::SemanticDigest,
+        expected_capability_id::Union{Nothing,String}=nothing)
+    basis isa _AssumedExistenceBasis || throw(ArgumentError(
+        "unsupported or unverified carrier existence basis type: $(typeof(basis))"))
+    expected_digest = _hash_fields(_CARRIER_EXISTENCE_DOMAIN, "ASSUMED",
+        basis.origin_id.hex, basis.foundation_digest.hex,
+        basis.capability_id, basis.assumption_note)
+    basis.digest == expected_digest || throw(ArgumentError(
+        "invalid existence basis digest"))
+    basis.origin_id == origin_id || throw(ArgumentError(
+        "existence basis does not match descriptor origin id"))
+    basis.foundation_digest == foundation_digest || throw(ArgumentError(
+        "existence basis foundation mismatch"))
+    if expected_capability_id !== nothing
+        basis.capability_id == expected_capability_id || throw(ArgumentError(
+            "existence basis capability does not match registered issuer"))
+    end
+    return nothing
+end
+
 function _constructed_carrier_admission(candidate::_ConstructedCarrierDeclaration,
         parent::SemanticDigest, evidence::_ConstructedCarrierAdmissionEvidence)
+    evidence.existence_basis isa _AssumedExistenceBasis || throw(ArgumentError(
+        "unsupported or unverified carrier existence basis type: $(typeof(evidence.existence_basis))"))
     is_assumed = (evidence.existence_basis isa _AssumedExistenceBasis) ||
         any(item -> item isa AssumedObligation, evidence.obligations)
     class = is_assumed ? Assumed : AdmissionChecked
@@ -908,9 +934,7 @@ function _validate_admission_parent(theory::TheorySnapshot,
         throw(ArgumentError("receipt parameter digest mismatch"))
     ev.receipt.dependencies_digest == _refs_digest("SetSemantics/OriginDeps/v1",
         ev.descriptor.dependencies) || throw(ArgumentError("receipt dependencies digest mismatch"))
-    ev.existence_basis.origin_id == origin_id || throw(ArgumentError("existence basis origin mismatch"))
-    ev.existence_basis.foundation_digest == theory.profile.digest ||
-        throw(ArgumentError("existence basis foundation mismatch"))
+    _validate_existence_basis(ev.existence_basis, origin_id, theory.profile.digest)
     _validate_constructed_obligations(theory, declaration, ev.obligations)
     return nothing
 end
@@ -934,15 +958,12 @@ function _admit_constructed_carrier(theory::TheorySnapshot,
     fresh_receipt = _verify_carrier_origin(registry, descriptor)
     receipt.digest == fresh_receipt.digest || throw(ArgumentError(
         "supplied receipt does not match defensive issuer re-verification"))
-    # 3. Validate mathematical existence basis
+    # 3. Validate mathematical existence basis (fail-closed)
     origin_id = _structural_origin_id(descriptor)
-    existence_basis.origin_id == origin_id || throw(ArgumentError(
-        "existence basis does not match descriptor origin id"))
-    existence_basis.foundation_digest == theory.profile.digest || throw(ArgumentError(
-        "existence basis foundation mismatch"))
     entry = _lookup_issuer_entry(registry, descriptor.issuer_spec)
-    entry !== nothing && entry.capability_id == existence_basis.capability_id ||
-        throw(ArgumentError("existence basis capability does not match registered issuer"))
+    entry !== nothing || throw(ArgumentError("existence basis capability does not match registered issuer"))
+    _validate_existence_basis(existence_basis, origin_id, theory.profile.digest,
+        entry.capability_id)
     # 4. Validate per-carrier setoid obligations
     _validate_constructed_obligations(theory, candidate, obligations)
     # 5. Atomic TheorySnapshot commit (T0 -> T1)
@@ -994,7 +1015,11 @@ function _carrier_origin_provenance(theory::TheorySnapshot,
     ref = declaration_ref(declaration)
     entry = _entry_for(theory, ref)
     ev = entry.admission.evidence::_ConstructedCarrierAdmissionEvidence
-    basis_class = ev.existence_basis isa _AssumedExistenceBasis ? :ASSUMED_EXISTENCE : :FOUNDATION_DERIVED
+    basis_class = if ev.existence_basis isa _AssumedExistenceBasis
+        :ASSUMED_EXISTENCE
+    else
+        throw(ArgumentError("unsupported or unverified carrier existence basis type"))
+    end
     labels = Tuple(item.label for item in ev.obligations)
     return _CarrierOriginProvenanceSummary(
         ref, declaration.provenance, declaration.origin_id, declaration.issuer_spec,

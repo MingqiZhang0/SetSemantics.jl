@@ -65,6 +65,8 @@ function _provenance_visit!(theory::TheorySnapshot, ref::DeclarationRef,
         if evidence.existence_basis isa _AssumedExistenceBasis
             push!(assumptions, AdmissionAssumptionRef(entry.digest,
                 "carrier_origin.existence", evidence.existence_basis.digest))
+        else
+            throw(ArgumentError("unsupported or unverified carrier existence basis type"))
         end
         for item in evidence.obligations
             if item isa AssumedObligation
