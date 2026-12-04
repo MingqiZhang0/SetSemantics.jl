@@ -188,22 +188,19 @@ function _validate_coverage_evidence(theory::TheorySnapshot,
             evidence.certificate)
         checked.digest == evidence.digest || throw(ArgumentError(
             "coverage proof artifact failed re-verification"))
-        axioms = DeclarationRef[]
-        theorems = DeclarationRef[]
-        assumptions = AdmissionAssumptionRef[]
-        for premise in evidence.premises
-            if premise isa TopLevelAxiomPremise
-                push!(axioms, premise.reference)
-            elseif premise isa TheoremPremise
-                push!(theorems, premise.reference)
-            elseif premise isa AdmissionAssumptionPremise
-                push!(assumptions, premise.reference)
-            end
-        end
+        seen = Set{DeclarationRef}()
+        definitions = Set{DeclarationRef}()
+        theorems = Set{DeclarationRef}()
+        axioms = Set{DeclarationRef}()
+        assumptions = Set{AdmissionAssumptionRef}()
+        obligation_proofs = Set{SemanticDigest}()
+        _provenance_proof!(theory, evidence, seen, definitions, theorems,
+            axioms, assumptions, obligation_proofs)
         return _SupportEvidenceProvenance(
             :checked_proof, nothing, evidence.digest, theory.digest,
-            theory.profile.digest, Tuple(axioms), Tuple(theorems),
-            Tuple(assumptions), carrier_assumed)
+            theory.profile.digest, _ordered_refs(axioms),
+            _ordered_refs(theorems), _ordered_assumptions(assumptions),
+            carrier_assumed)
     end
     throw(ArgumentError(
         "coverage evidence must be an admitted Theorem or CheckedProofArtifact; got $(typeof(evidence))"))
@@ -242,8 +239,8 @@ struct _CertifiedSemanticSupport
             coverage_evidence::Union{Theorem,CheckedProofArtifact},
             provenance::_SupportEvidenceProvenance, seal::_CertifiedSupportSeal)
         seal === _CERTIFIED_SUPPORT_SEAL || throw(ArgumentError("invalid support seal"))
-        guard_kind === :atomic || guard_kind === :phase_f ||
-            throw(ArgumentError("guard_kind must be :atomic or :phase_f"))
+        guard_kind === :atomic ||
+            throw(ArgumentError("guard_kind must be :atomic (guard_kind=:phase_f is deferred to F-axis until a checked membership bridge exists)"))
         vdigest = _hash_fields(_SUPPORT_VIEW_DIGEST_DOMAIN,
             checking_theory.profile.digest.hex,
             checking_theory.digest.hex,
@@ -277,12 +274,10 @@ function _certify_semantic_support(theory::TheorySnapshot,
         "support carrier must be portable"))
     _validate_support_carrier(theory, support_carrier, element_kind)
     if guard_kind === :phase_f
-        semantic_set isa _BoundedSetTerm || throw(ArgumentError(
-            "guard_kind=:phase_f requires a bounded Phase-F set term"))
-        _phase_f_element_kind(semantic_set) === element_kind ||
-            throw(ArgumentError("Phase-F semantic set element kind mismatch"))
+        throw(ArgumentError(
+            "guard_kind=:phase_f is not supported for certified semantic support without a checked membership bridge; deferred to F-axis"))
     elseif guard_kind !== :atomic
-        throw(ArgumentError("guard_kind must be :atomic or :phase_f"))
+        throw(ArgumentError("guard_kind must be :atomic"))
     end
     target = _exact_coverage_target(semantic_set, support_carrier, element_kind)
     prov = _validate_coverage_evidence(theory, target, coverage_evidence, support_carrier)
@@ -554,13 +549,28 @@ function _rif_binder_elaborate(descriptor::_RangeIndependentFamilyDescriptor,
     return substitute_bound(descriptor.body, index_term; index=0)
 end
 
-"""Construct the exact family coverage target:
-`forall i in I, (Q(i) => forall x in A(i), x in U)` (or without `Q(i)` if `index_guard === nothing`).
+"""Canonicalize an optional index guard callable ONCE into a canonical `FormalFormula`
+under BV0 of kind `index_kind`. Never invokes `index_guard` more than once."""
+function _canonicalize_family_index_guard(index_domain::FormalTerm,
+        index_kind::FormalKind, index_guard::Union{Nothing,Function})
+    index_guard === nothing && return nothing
+    wrapper = forall_in(index_domain; name=:i, kind=index_kind) do i, ctx_i
+        qi = applicable(index_guard, i, ctx_i) ? index_guard(i, ctx_i) : index_guard(i)
+        qi isa FormalFormula || throw(ArgumentError("index_guard must return a FormalFormula"))
+        return qi
+    end
+    return wrapper.body
+end
+
+"""Construct the exact family coverage target from an already-canonicalized guard IR
+(under BV0 of kind `descriptor.index_kind`):
+`forall i in I, (Q(i) => forall x in A(i), x in U)` (or without `Q(i)` if `guard_formula === nothing`).
 """
-function _exact_family_coverage_target(descriptor::_RangeIndependentFamilyDescriptor,
+function _exact_family_coverage_target_from_guard(
+        descriptor::_RangeIndependentFamilyDescriptor,
         index_domain::FormalTerm, support_carrier::FormalTerm,
-        element_kind::FormalKind;
-        index_guard::Union{Nothing,Function}=nothing)
+        element_kind::FormalKind,
+        guard_formula::Union{Nothing,FormalFormula})
     _require_formation_domain(index_domain)
     _require_formation_domain(support_carrier)
     _require_term_kind(element_kind)
@@ -569,14 +579,64 @@ function _exact_family_coverage_target(descriptor::_RangeIndependentFamilyDescri
         inner = forall_in(Ai; name=:x, kind=element_kind, context=ctx_i) do x, _
             membership_formula(x, support_carrier)
         end
-        if index_guard === nothing
+        if guard_formula === nothing
             return inner
         else
-            qi = applicable(index_guard, i, ctx_i) ? index_guard(i, ctx_i) : index_guard(i)
-            qi isa FormalFormula || throw(ArgumentError("index_guard must return a FormalFormula"))
+            qi = substitute_bound(guard_formula, i; index=0)
             return ImpliesFormula(qi, inner)
         end
     end
+end
+
+"""Construct the exact family coverage target:
+`forall i in I, (Q(i) => forall x in A(i), x in U)` (or without `Q(i)` if `index_guard === nothing`).
+"""
+function _exact_family_coverage_target(descriptor::_RangeIndependentFamilyDescriptor,
+        index_domain::FormalTerm, support_carrier::FormalTerm,
+        element_kind::FormalKind;
+        index_guard::Union{Nothing,Function}=nothing)
+    guard_formula = _canonicalize_family_index_guard(index_domain,
+        descriptor.index_kind, index_guard)
+    return _exact_family_coverage_target_from_guard(descriptor, index_domain,
+        support_carrier, element_kind, guard_formula)
+end
+
+"""Validate that every declaration referenced by a RIF descriptor (index carrier,
+body, membership requirements, and manifest dependencies) is admitted in `origin_theory`,
+has matching IR signatures in both `origin_theory` and `checking_theory`, and resolves
+to the exact same declaration identity across snapshots."""
+function _validate_rif_descriptor_dependencies(origin_theory::TheorySnapshot,
+        checking_theory::TheorySnapshot,
+        descriptor::_RangeIndependentFamilyDescriptor)
+    origin_idx = _entry_for(origin_theory, descriptor.index_carrier)
+    checking_idx = _entry_for(checking_theory, descriptor.index_carrier)
+    origin_idx.digest == checking_idx.digest &&
+        origin_idx.declaration == checking_idx.declaration ||
+        throw(ArgumentError("RIF index carrier identity mismatch between origin and checking theories"))
+    _is_set_declaration(origin_idx.declaration) || throw(ArgumentError(
+        "RIF index carrier is not an admitted set or constructed carrier"))
+    SetSemantics.element_kind(origin_idx.declaration) === descriptor.index_kind ||
+        throw(ArgumentError("RIF index kind mismatch with resolved index carrier"))
+
+    # Verify all symbols in body and membership requirements in both origin_theory and checking_theory
+    _check_signature_symbols!(origin_theory, descriptor.body)
+    _check_signature_symbols!(checking_theory, descriptor.body)
+    for req in descriptor.membership_requirements
+        _check_signature_symbols!(origin_theory, req)
+        _check_signature_symbols!(checking_theory, req)
+    end
+
+    # Verify every dependency in the descriptor manifest resolves to the exact same declaration in both theories
+    for dep_id in descriptor.dependencies
+        origin_decl = lookup(origin_theory, dep_id)
+        origin_decl === nothing && throw(UnknownDeclarationReferenceError(dep_id))
+        checking_decl = lookup(checking_theory, dep_id)
+        checking_decl === nothing && throw(UnknownDeclarationReferenceError(dep_id))
+        declaration_ref(origin_decl) == declaration_ref(checking_decl) &&
+            origin_decl == checking_decl ||
+            throw(ArgumentError("RIF dependency '$dep_id' identity mismatch between origin and checking theories"))
+    end
+    return origin_idx
 end
 
 """Non-core ephemeral support view for a range-independent set-valued family `A(i)`
@@ -644,29 +704,18 @@ function _certify_family_support(origin_theory::TheorySnapshot,
     descriptor.foundation_digest == origin_theory.profile.digest || throw(ArgumentError(
         "RIF descriptor foundation_digest does not match origin_theory"))
     _validate_rif_descriptor(descriptor, rif_state)
-    # 3. Re-resolve index carrier and all descriptor dependencies in checking_theory
-    index_entry = _entry_for(checking_theory, descriptor.index_carrier)
-    _is_set_declaration(index_entry.declaration) || throw(ArgumentError(
-        "RIF index carrier is not an admitted set or constructed carrier"))
-    SetSemantics.element_kind(index_entry.declaration) === descriptor.index_kind ||
-        throw(ArgumentError("RIF index kind mismatch with resolved index carrier"))
+    # 3. Resolve index carrier and all descriptor dependencies in origin_theory and checking_theory
+    index_entry = _validate_rif_descriptor_dependencies(origin_theory, checking_theory, descriptor)
     index_domain = formal_symbol(index_entry.declaration)
     # 4. Validate support carrier U in checking_theory
     _validate_support_carrier(checking_theory, support_carrier, element_kind)
-    # 5. Build exact family coverage target and validate coverage evidence
-    target = _exact_family_coverage_target(descriptor, index_domain,
-        support_carrier, element_kind; index_guard)
+    # 5. Canonicalize index_guard ONCE so coverage target and consumed guard bind identical IR
+    guard_formula = _canonicalize_family_index_guard(index_domain,
+        descriptor.index_kind, index_guard)
+    target = _exact_family_coverage_target_from_guard(descriptor, index_domain,
+        support_carrier, element_kind, guard_formula)
     prov = _validate_coverage_evidence(checking_theory, target,
         coverage_evidence, support_carrier)
-    # Capture canonical guard formula (under BV0: index_kind) if provided
-    guard_formula = if index_guard === nothing
-        nothing
-    else
-        wrapper = forall_in(index_domain; name=:i, kind=descriptor.index_kind) do i, ctx_i
-            applicable(index_guard, i, ctx_i) ? index_guard(i, ctx_i) : index_guard(i)
-        end
-        wrapper.body
-    end
     return _CertifiedFamilySupport(descriptor, origin_theory, checking_theory,
         index_domain, support_carrier, element_kind, guard_formula, target,
         coverage_evidence, prov, _CERTIFIED_SUPPORT_SEAL)
@@ -685,16 +734,30 @@ function _consume_family_support(theory::TheorySnapshot,
     return support
 end
 
-"""Construct bounded indexed union membership formula for `x` (in `U`):
-`exists i in I, Q(i) && (x in A(i))` (or `exists i in I, x in A(i)` when unguarded).
-Note: this expresses bounded membership semantics over `U`, NOT global set existence.
+"""Construct the indexed union membership predicate for `element`:
+`exists i in I, Q(i) && (element in A(i))` (or `exists i in I, element in A(i)` when unguarded).
+
+Contract:
+- By default (`require_carrier_membership=false`), this returns the existential membership
+  predicate without checking `element in U` in `context`; callers MUST only interpret it as
+  certified bounded consumption over `U` when `element` is bound/known to lie in `U`.
+- When `require_carrier_membership=true`, enforces that `membership_formula(element, U)`
+  is present in `context` (the active formation context).
+- In all cases, this expresses bounded membership semantics, NOT global set existence.
 """
 function _supported_indexed_union_membership(theory::TheorySnapshot,
         support::_CertifiedFamilySupport, element::FormalTerm;
-        name::Symbol=:i, context::FormationContext=FormationContext())
+        name::Symbol=:i, context::FormationContext=FormationContext(),
+        require_carrier_membership::Bool=false)
     _consume_family_support(theory, support)
     formal_kind(element) === support.element_kind || throw(ArgumentError(
         "element kind mismatch for indexed union membership"))
+    if require_carrier_membership
+        facts = element isa _SurfaceVariableTerm ? context.facts : _formation_facts(context)
+        _has_formation_fact(facts, membership_formula(element, support.support_carrier)) ||
+            throw(ArgumentError(
+                "bounded indexed union membership requires element membership in support carrier in context"))
+    end
     return exists_in(support.index_domain; name, kind=support.descriptor.index_kind,
             context) do i, ctx_i
         Ai = _rif_binder_elaborate(support.descriptor, i, ctx_i)

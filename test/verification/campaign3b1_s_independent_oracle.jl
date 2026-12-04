@@ -173,4 +173,46 @@ const SS = SetSemantics
                             MembershipFormula(BoundVariableTerm(0, ObjectKind), H_sym))))))
         @test SS._ir_equal(nested_a, expected_nested)
     end
+
+    @testset "5. Family Support Production IR Cross-Check (Guarded Indexed Union)" begin
+        t0 = TheorySnapshot()
+        function _adm(th, k, n)
+            c = set_candidate(th, k, n, ObjectKind)
+            obs = Tuple(assume_obligation(th, c, l) for (l, _) in required_obligations(th, c))
+            admit_mathematical(th, c, obs)
+        end
+        t1, decl_I = _adm(t0, "ora_fam_I", "I")
+        t2, decl_U = _adm(t1, "ora_fam_U", "U")
+        t3, decl_A = _adm(t2, "ora_fam_A", "A")
+        t4, decl_Q = _adm(t3, "ora_fam_Q", "Q")
+        I_s, U_s, A_s, Q_s = formal_symbol(decl_I), formal_symbol(decl_U),
+            formal_symbol(decl_A), formal_symbol(decl_Q)
+        desc = SS._RangeIndependentFamilyDescriptor(
+            t4.digest, t4.profile.digest, declaration_ref(decl_I), ObjectKind,
+            A_s, (), (), SS._RIFEqualityInterpretationID("eq.ora"))
+        rif_st = SS._RIFValidationState(t4.digest, t4.profile.digest,
+            declaration_ref(decl_I), ("eq.ora",), ())
+        cov = SS._exact_family_coverage_target(desc, I_s, U_s, ObjectKind;
+            index_guard=i -> membership_formula(i, Q_s))
+        t5, ax = declare_axiom(t4, "ora_fam_ax", "FamCov", cov)
+        t6, thm = prove_theorem(t5, "ora_fam_thm", "ThmFamCov", cov,
+            (TopLevelAxiomPremise(declaration_ref(ax)),),
+            ProofCertificate((HypothesisNode(1),), 1))
+        sup = SS._certify_family_support(t4, t6, desc, rif_st, U_s, ObjectKind, thm;
+            index_guard=i -> membership_formula(i, Q_s))
+
+        # Generate bounded universal formula over U containing guarded indexed union membership
+        prod_ir = forall_in(U_s; name=:x, kind=ObjectKind) do x, ctx_x
+            SS._supported_indexed_union_membership(t6, sup, x;
+                name=:i, context=ctx_x, require_carrier_membership=true)
+        end
+        # Independent manual canonical IR: forall x in U, exists i in I, (BV0 in Q) && (BV1 in A)
+        expected_ir = SS._make_forall_in(U_s, ObjectKind,
+            SS._make_exists_in(I_s, ObjectKind,
+                AndFormula(
+                    MembershipFormula(BoundVariableTerm(0, ObjectKind), Q_s),
+                    MembershipFormula(BoundVariableTerm(1, ObjectKind), A_s))))
+        @test SS._ir_equal(prod_ir, expected_ir)
+        @test semantic_digest(prod_ir) == semantic_digest(expected_ir)
+    end
 end

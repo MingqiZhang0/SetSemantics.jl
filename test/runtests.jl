@@ -167,6 +167,7 @@ if isempty(_FOCUSED_PHASE)
     include("hardening/campaign3b1_pp_carrier_origin_tests.jl")
     include("hardening/campaign3b1_pp_repair_tests.jl")
     include("hardening/campaign3b1_s_certified_support_tests.jl")
+    include("hardening/campaign3b1_s_closure_tests.jl")
     include("papers/runtests.jl")
 @testset "dispatch and inference checks" begin
     ambiguities = Test.detect_ambiguities(SetSemantics; recursive=true)
