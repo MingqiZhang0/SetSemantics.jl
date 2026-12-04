@@ -1085,9 +1085,19 @@ function _validate_admission_parent(theory::TheorySnapshot,
     return nothing
 end
 
+function _revalidate_foundation_basis_capability(
+        ::_FoundationDerivedExistenceBasis,
+        ::_CarrierOriginDescriptor,
+        ::_RegisteredIssuerEntry,
+        cap_registry)
+    throw(ArgumentError(
+        "foundation-derived existence basis requires an explicit _FoundationCapabilityRegistry for revalidation"))
+end
+
 """Staged T0 -> T1 admission of a foundation-constructed carrier.
 
-Defensively re-runs the registered issuer verifier, validates mathematical existence basis,
+Defensively re-runs the registered issuer verifier, validates mathematical existence basis
+(including explicit foundation capability registry revalidation for foundation-derived bases),
 checks T0 prerequisites & acyclicity, validates per-carrier setoid obligations, and
 commits atomically into `TheorySnapshot`.
 """
@@ -1097,7 +1107,8 @@ function _admit_constructed_carrier(theory::TheorySnapshot,
         existence_basis::_AbstractCarrierExistenceBasis,
         obligations::Tuple,
         registry::_ClosedIssuerRegistry;
-        display_name::AbstractString=descriptor.declaration_key)
+        display_name::AbstractString=descriptor.declaration_key,
+        cap_registry=nothing)
     # 1. T0 prerequisites & candidate construction
     candidate = _constructed_carrier_candidate(theory, descriptor, display_name)
     # 2. Defensive issuer re-verification (never trust caller-supplied receipt alone)
@@ -1113,6 +1124,9 @@ function _admit_constructed_carrier(theory::TheorySnapshot,
         parent_theory=theory,
         expected_equality_interpretation=descriptor.equality_interpretation,
         self_ref=declaration_ref(candidate))
+    if existence_basis isa _FoundationDerivedExistenceBasis
+        _revalidate_foundation_basis_capability(existence_basis, descriptor, entry, cap_registry)
+    end
     # 4. Validate per-carrier setoid obligations
     _validate_constructed_obligations(theory, candidate, obligations)
     # 5. Atomic TheorySnapshot commit (T0 -> T1)
@@ -1134,12 +1148,14 @@ function _replay_constructed_carrier(parent_theory::TheorySnapshot,
         obligations::Tuple,
         registry::_ClosedIssuerRegistry;
         display_name::AbstractString="",
+        cap_registry=nothing,
         limits::ReplayLimits=ReplayLimits())
     descriptor = _parse_carrier_origin_descriptor(encoded_descriptor; limits=limits)
     name = isempty(display_name) ? descriptor.declaration_key : display_name
     receipt = _verify_carrier_origin(registry, descriptor)
     return _admit_constructed_carrier(parent_theory, descriptor, receipt,
-        existence_basis, obligations, registry; display_name=name)
+        existence_basis, obligations, registry;
+        display_name=name, cap_registry=cap_registry)
 end
 
 # ---------------------------------------------------------------------------

@@ -187,7 +187,7 @@ end
 
         res1 = SS._admit_foundation_family_support(
             t0, rif, provider.capabilities, provider.issuers,
-            "settheory.functional_family_support.v1", "f_guarded_U";
+            "settheory.functional_family_support.guarded.v1", "f_guarded_U";
             guard=guard_formula)
         @test res1.certificate.qualification.guard == guard_formula
         @test res1.family_support === nothing # guarded family not silently coerced to unguarded S-view
