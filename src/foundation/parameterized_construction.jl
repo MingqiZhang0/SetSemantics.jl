@@ -135,6 +135,8 @@ function _build_parameterized_separation_family(
             predicate_fn(l, x, ctx_lx)
         end
     end
+    # Validate all admitted map/relation signatures and formation in `theory`
+    _check_research_symbols!(theory, wrapped)
     # Extract canonical predicate where BV0 = x (element_kind), BV1 = l (outer_index_kind)
     pred = wrapped.body.body
 
@@ -315,49 +317,16 @@ Note: under `forall x in B, exists l in L, ...`, BV0 = l (`outer_kind`), BV1 = x
 whereas in `pred`, BV0 = x (`el_kind`), BV1 = l (`outer_kind`). We swap BV0 and BV1 safely.
 """
 function _swap_bv0_bv1(node::_FormalIRNode, bv0_kind::FormalKind, bv1_kind::FormalKind)
-    # Use a temporary shift + substitution:
-    # 1. Replace BV0 -> BV_tmp (index 2, shifted) -> cleaner: use _substitute_bv0_bv1_swap
-    return _swap_bvs_at(node, 0, bv0_kind, bv1_kind)
+    # Reuse canonical production IR traversal (`shift_bound_variables` + `substitute_bound`)
+    # so every IR node (SubsetFormula, ElementEqualityFormula, PairTerm, RelationFormula,
+    # MapApplicationTerm, nested binders) is rebuilt with full qualification preservation
+    # and capture avoidance:
+    # 1. shift +1 (cutoff 0): BV0 -> BV1, BV1 -> BV2, BVk (k>=2) -> BV(k+1)
+    # 2. substitute index=2 with BV0(bv1_kind): BV2 -> BV0 (shifted by depth),
+    #    BV1 stays BV1, BV(k+1) -> BVk.
+    shifted = shift_bound_variables(node, 1; cutoff=0)
+    return substitute_bound(shifted, BoundVariableTerm(0, bv1_kind); index=2)
 end
-
-function _swap_bvs_at(term::BoundVariableTerm, depth::Int, k0::FormalKind, k1::FormalKind)
-    if term.index == depth
-        return BoundVariableTerm(depth + 1, term.kind)
-    elseif term.index == depth + 1
-        return BoundVariableTerm(depth, term.kind)
-    end
-    return term
-end
-_swap_bvs_at(term::Union{ParameterTerm,DeclaredConstantTerm,RuntimeConstantTerm,_SurfaceVariableTerm,FormalMapSymbol,FormalRelationSymbol}, ::Int, ::FormalKind, ::FormalKind) = term
-_swap_bvs_at(term::MapApplicationTerm, d::Int, k0::FormalKind, k1::FormalKind) =
-    _make_map_application(term.map, _swap_bvs_at(term.argument, d, k0, k1),
-        _swap_bvs_at(term.qualification, d, k0, k1))
-_swap_bvs_at(term::PairTerm, d::Int, k0::FormalKind, k1::FormalKind) =
-    PairTerm(_swap_bvs_at(term.first, d, k0, k1), _swap_bvs_at(term.second, d, k0, k1))
-_swap_bvs_at(f::BottomFormula, ::Int, ::FormalKind, ::FormalKind) = f
-_swap_bvs_at(f::MembershipFormula, d::Int, k0::FormalKind, k1::FormalKind) =
-    MembershipFormula(_swap_bvs_at(f.element, d, k0, k1), _swap_bvs_at(f.set, d, k0, k1))
-_swap_bvs_at(f::SubsetFormula, d::Int, k0::FormalKind, k1::FormalKind) =
-    SubsetFormula(_swap_bvs_at(f.subset, d, k0, k1), _swap_bvs_at(f.superset, d, k0, k1))
-_swap_bvs_at(f::ElementEqualityFormula, d::Int, k0::FormalKind, k1::FormalKind) =
-    ElementEqualityFormula(_swap_bvs_at(f.left, d, k0, k1),
-        _swap_bvs_at(f.right, d, k0, k1), _swap_bvs_at(f.carrier, d, k0, k1))
-_swap_bvs_at(f::RelationFormula, d::Int, k0::FormalKind, k1::FormalKind) =
-    RelationFormula(f.relation, _swap_bvs_at(f.left, d, k0, k1),
-        _swap_bvs_at(f.right, d, k0, k1), _swap_bvs_at(f.left_qualification, d, k0, k1),
-        _swap_bvs_at(f.right_qualification, d, k0, k1), _QUALIFIED_ATOM_SEAL)
-_swap_bvs_at(f::AndFormula, d::Int, k0::FormalKind, k1::FormalKind) =
-    AndFormula(_swap_bvs_at(f.left, d, k0, k1), _swap_bvs_at(f.right, d, k0, k1))
-_swap_bvs_at(f::OrFormula, d::Int, k0::FormalKind, k1::FormalKind) =
-    OrFormula(_swap_bvs_at(f.left, d, k0, k1), _swap_bvs_at(f.right, d, k0, k1))
-_swap_bvs_at(f::ImpliesFormula, d::Int, k0::FormalKind, k1::FormalKind) =
-    ImpliesFormula(_swap_bvs_at(f.antecedent, d, k0, k1), _swap_bvs_at(f.consequent, d, k0, k1))
-_swap_bvs_at(f::ForAllInFormula, d::Int, k0::FormalKind, k1::FormalKind) =
-    _make_forall_in(_swap_bvs_at(f.domain, d, k0, k1), f.binder_kind,
-        _swap_bvs_at(f.body, d + 1, k0, k1))
-_swap_bvs_at(f::ExistsInFormula, d::Int, k0::FormalKind, k1::FormalKind) =
-    _make_exists_in(_swap_bvs_at(f.domain, d, k0, k1), f.binder_kind,
-        _swap_bvs_at(f.body, d + 1, k0, k1))
 
 function _param_sep_union_backward_formula(
         L::FormalTerm, outer_kind::FormalKind,
@@ -419,8 +388,20 @@ function _admit_parameterized_separation_union(
     support_decl = _entry_for(theory, fam.support_carrier_ref).declaration
     _is_set_declaration(outer_decl) || throw(ArgumentError("outer index is not a set"))
     _is_set_declaration(support_decl) || throw(ArgumentError("support carrier is not a set"))
+    element_kind(outer_decl) === fam.outer_index_kind || throw(ArgumentError(
+        "outer index carrier element kind $(element_kind(outer_decl)) does not match family outer_index_kind $(fam.outer_index_kind)"))
+    element_kind(support_decl) === fam.element_kind || throw(ArgumentError(
+        "support carrier element kind $(element_kind(support_decl)) does not match family element_kind $(fam.element_kind)"))
     L_sym = formal_symbol(outer_decl)
     A_sym = formal_symbol(support_decl)
+
+    # Validate full two-level predicate formation and admitted map/relation signatures in `theory`
+    wrapped_pred = _make_forall_in(L_sym, fam.outer_index_kind,
+        _make_forall_in(shift_bound_variables(A_sym, 1), fam.element_kind, fam.predicate))
+    _check_research_symbols!(theory, wrapped_pred)
+    # Respectfulness bases ending in `_and_extensionality` require foundation extensional equality
+    fam.equality_interpretation == _EQ_FOUNDATION_EXTENSIONAL || throw(ArgumentError(
+        "parameterized separation respectfulness basis $(fam.respectfulness_basis) requires foundation extensional equality"))
 
     assumptions = AdmissionAssumptionRef[]
     for ref in fam.dependency_refs

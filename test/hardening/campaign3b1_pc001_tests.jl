@@ -155,6 +155,19 @@ end
             end)
         @test fam_unguarded.digest != fam1.digest
 
+        # Same parent, foundation, carriers, dependency_refs, equality interpretation,
+        # respectfulness basis, but DIFFERENT canonical predicate (phi vs phi && Bottom):
+        # MUST produce distinct family digest (directly kills M3_DROP_PREDICATE_FROM_FAMILY_DIGEST).
+        fam_with_bottom = SS._build_parameterized_separation_family(t1, base.L, decl_A,
+            (l, x, ctx) -> AndFormula(
+                exists_in(I_sym; name=:i, kind=ObjectKind, context=ctx) do i, ctx2
+                    AndFormula(relation_formula(RJ_sym, l, i; formation_context=ctx2),
+                        membership_formula(x, SS._make_map_application(X_sym, i, membership_formula(i, I_sym))))
+                end,
+                BottomFormula()))
+        @test fam_with_bottom.dependency_refs == fam1.dependency_refs
+        @test fam_with_bottom.digest != fam1.digest
+
         # Reject out-of-bounds BV2, free ParameterTerm, unsupported respectfulness_basis
         bad_bv2 = MembershipFormula(BoundVariableTerm(2, ObjectKind), I_sym)
         @test_throws ArgumentError SS._ParameterizedSeparationFamily(

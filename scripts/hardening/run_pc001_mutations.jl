@@ -16,11 +16,11 @@ end
 
 const MUTATIONS = MutationSpec[
     MutationSpec(
-        "M1_SKIP_EXTENSIONALITY_CAPABILITY",
-        "Skip checking `:Extensionality in cap.axiom_rules` in `_certify_foundation_extensional_equality`",
+        "M1_SKIP_ACTIVE_CAPABILITY_IN_EXT_EQ",
+        "Skip checking `cap.active` in `_certify_foundation_extensional_equality` (note: `:Extensionality in cap.axiom_rules` is structurally guaranteed by `_FoundationCapabilitySpec` closed constructor -> EQUIVALENT/UNREACHABLE)",
         joinpath("src", "foundation", "parameterized_construction.jl"),
-        "cap.active || throw(ArgumentError(\n        \"foundation capability \$capability_id is inactive or revoked\"))",
-        "true # MUTATED: skipped active capability check"
+        "    cap.active || throw(ArgumentError(\n        \"foundation capability \$capability_id is inactive or revoked\"))\n    :Extensionality in cap.axiom_rules",
+        "    true # MUTATED: skipped active capability check in _certify_foundation_extensional_equality\n    :Extensionality in cap.axiom_rules"
     ),
     MutationSpec(
         "M2_SKIP_BA_INCLUSION_CHECK",
