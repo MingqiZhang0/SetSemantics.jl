@@ -9,10 +9,6 @@
 # Proof uses associativity, left identity, right identity, identity constantness,
 # product existence, and setoid sym/trans.
 
-function _premise_for(ev::AlgebraicEvidence)
-    return ev isa Axiom ? TopLevelAxiomPremise(declaration_ref(ev)) : TheoremPremise(declaration_ref(ev))
-end
-
 function _is_product_eq_formula(op::BinaryOperation, x::FormalTerm, y::FormalTerm, res::FormalTerm; formation_context=nothing)
     S = op.carrier.symbol
     P = op.presentation.product_carrier.symbol
@@ -70,7 +66,7 @@ Prove that in any `Monoid`, if `b` is a left inverse of `a` and `c` is a right i
 then `b =_S c`. Verified by `SetSemantics.checked_proof` (`KernelChecked`).
 """
 function prove_inverse_uniqueness(theory::TheorySnapshot, mon::Monoid;
-        key::String = "$(algebra_carrier(mon).decl.semantic_key).inverse_uniqueness",
+        key::String = "$(operation_key(operation(mon))).inverse_uniqueness",
         name::String = "Uniqueness of left and right inverse in Monoid")
     op = operation(mon)
     S = algebra_carrier(mon).symbol

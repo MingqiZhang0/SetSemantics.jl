@@ -1,0 +1,66 @@
+# Algebra.jl — Long-Term Mathematical Roadmap
+
+`Algebra.jl` aims to cover abstract algebra as broadly and rigorously as possible within the MathConstructs ecosystem, with strict mathematical definitions, genuine mathematical constructions, `KernelChecked` proofs over `SetSemantics`, and computable representations where effective algorithms exist.
+
+## Maturity Dimensions (Non-Linear)
+
+Every mathematical module is tracked independently across 8 dimensions:
+
+| Dimension | Meaning |
+|---|---|
+| **Defined** | Formal mathematical definitions and conventions explicitly recorded |
+| **Representable** | Genuine mathematical objects representable in `Algebra.jl` |
+| **Qualified** | Formation and evidence verified against a `TheorySnapshot` |
+| **Constructible** | Legitimate mathematical construction path (not merely assumed existence) |
+| **Provable** | Representative theorems `KernelChecked` by `SetSemantics` |
+| **Composable** | Participates in downstream structures and theorem chains (`TheoremPremise`) |
+| **Reproducible** | Portable `TheoryBundle` in-process and fresh-process replay |
+| **Computable** | Effective algorithms for appropriate concrete representations |
+
+---
+
+## Domain Tracks & Mathematical Dependencies
+
+### Track A — Universal Algebra
+- **Scope**: Multi-sorted operation signatures, nullary/unary/binary/$n$-ary operations, term algebras, identities, conditional identities, congruences, subalgebras, direct products, free algebras, varieties, Fundamental Homomorphism Theorem, Birkhoff HSP Theorem, equational logic.
+- **Dependencies**: `SetSemantics` (setoids, total maps, product presentations). Quotients/congruences and free term algebras require `SetTheory` quotient-set & inductive/comprehension carrier support.
+- **Phase 1B Status**: Multi-sorted `OperationSignature`, `SingletonCarrier`/`NullaryOperation`, `UnaryOperation`, `BinaryOperation`, `HeterogeneousBinaryOperation`, `TernaryOperation`, `AlgTerm` + `elaborate_term_equation`, and equational chain proof helper (`_eq_chain!`, `_op_congruence!`) established.
+
+### Track B — Basic Algebra & Group Theory
+- **Scope**: Magma, Quasigroup, Loop, Semigroup, Monoid, Group, AbelianGroup, Subgroup, NormalSubgroup, Coset, QuotientGroup, Isomorphism Theorems (1st/2nd/3rd), Group Actions, Free Groups, Cyclic Groups, Finite Groups, Sylow Theory, Group Extensions, Structure of Finitely Generated Abelian Groups.
+- **Dependencies**: Track A (operations & terms). `QuotientGroup` and `Coset` depend on `SetTheory` quotient-set and subset-comprehension carrier formation.
+- **Phase 1B Status**: `Magma`, `Semigroup`, `Monoid` (nonempty), `Group`, `AbelianGroup`, `GroupHomomorphism`, `GroupIsomorphism`, `SubgroupStructure` (via injective inclusion). 11 `KernelChecked` theorems including left/right cancellation, double/identity/product inverse, abelian product inverse, homomorphism identity/inverse/composition/identity-hom, and one-step subgroup identity criterion.
+
+### Track C — Ring Theory & Field Theory
+- **Scope**: Semiring, Ring (unital vs. non-unital explicitly distinguished), CommutativeRing, IntegralDomain, DivisionRing, Field (explicit $0 \neq 1$ / apartness), Ideals, Quotient Rings, Localization, Polynomial Rings, Field Extensions, Finite Fields, Splitting Fields, Galois Theory.
+- **Dependencies**: Track B (`AbelianGroup` + `Monoid` on shared carrier) + Track A (distributivity over two operations). Quotient rings and localization depend on `SetTheory` quotients.
+- **Phase 1B Status**: Ring stress test verified (shared carrier `R`, additive `AbelianGroup` + multiplicative `Monoid`, `left_distributivity_formula`, `right_distributivity_formula`, mixed nested term `a · (b + c)`).
+
+### Track D — Lattice Theory & Order-Related Algebras
+- **Scope**: Posets, Semilattices, Lattices, Distributive Lattices, Bounded Lattices, Boolean Algebras, Heyting Algebras, Complete Lattices.
+- **Dependencies**: Future `OrderTheory` package (or shared order-relation contract) + Track A. Can progress in parallel with Track C once order relations are defined.
+
+### Track E — Module Theory & Abstract Linear Algebra
+- **Scope**: Left/Right Modules over Rings, Submodules, Quotient Modules, Free/Projective/Injective Modules, Vector Spaces over Fields, Linear Maps, Basis, Dimension, Direct Sums, Direct Products, Dual Spaces, Linear Operators (`H : D(H) ⊆ H_space → H_space`).
+- **Dependencies**: Track C (Rings/Fields) + Track A (`HeterogeneousBinaryOperation` for $R \times M \to M$).
+- **Phase 1B Status**: `HeterogeneousBinaryOperation` ($R \times M \to M$) and nested action term elaboration `(a · b) * v = a * (b * v)` verified.
+
+### Track F — Multilinear & Advanced Algebras
+- **Scope**: Tensor Products, Tensor Algebra, Symmetric Algebra, Exterior Algebra, Associative Algebras, Lie Algebras, Jordan Algebras, Clifford Algebras, Graded Algebras, Superalgebras, Hopf Algebras.
+- **Dependencies**: Track E (Modules/Vector Spaces) + Track C + `SetTheory` quotients (for tensor/symmetric/exterior constructions).
+
+### Track G — Representation Theory & Homological Algebra
+- **Scope**: Group Representations, Algebra Representations, Irreducibility, Characters, Induced Representations, Chain Complexes, Exact Sequences, Homology, Cohomology, `Ext`, `Tor`.
+- **Dependencies**: Track B, Track E, and future `CategoryTheory` package (abelian categories, functors, natural transformations).
+
+### Track H — Exact Algebraic Computation
+- **Scope**: Finite group algorithms, polynomial arithmetic & factorization, finite field arithmetic, Gröbner bases, exact linear algebra, symbolic rewriting backed by `KernelChecked` certificates.
+- **Dependencies**: Parallelizable with Tracks B–E for concrete effective representations; never replaces abstract proof authority.
+
+---
+
+## SetTheory / SetSemantics Gaps Identified
+1. **Subset Comprehension Carriers (`{x ∈ S | P(x)}`)**: Needed for automatic `Subgroup`, `Submodule`, and `Ideal` carrier construction without manual carrier + inclusion admission.
+2. **Quotient Setoid Carriers (`S / ~`)**: Needed for `QuotientGroup`, `QuotientRing`, `QuotientModule`, `TensorProduct`, and free term quotients.
+3. **Direct Product Carriers (`A × B` as `SetDeclaration`)**: Currently handled cleanly via explicit `ProductPresentation` / `HeterogeneousProductPresentation` axioms; native Cartesian product `SetDeclaration`s (e.g. Tag 10) will eventually eliminate presentation axioms.
+4. **Canonical Map Composition & Restriction Constructors**: Currently handled via explicit `map_composition_formula` and `SubgroupStructure` inclusion axioms.

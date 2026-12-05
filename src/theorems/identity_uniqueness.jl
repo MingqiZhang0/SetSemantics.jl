@@ -36,7 +36,7 @@ end
 Construct and kernel-check the true identity uniqueness theorem on `Magma` `m`.
 """
 function prove_identity_uniqueness(theory::TheorySnapshot, m::Magma;
-        key::String = "$(m.carrier.decl.semantic_key).identity_uniqueness",
+        key::String = "$(operation_key(m.op)).identity_uniqueness",
         name::String = "Uniqueness of left and right identity in Magma")
     S = m.carrier.symbol
     P = m.op.presentation.product_carrier.symbol

@@ -2,8 +2,9 @@ using Test
 using SetSemantics
 using Algebra
 
-@testset "Algebra.jl Phase 1" begin
+@testset "Algebra.jl Phase 1B" begin
     include("formation.jl")
+    include("universal_ops_and_terms.jl")
     include("group_theorems.jl")
     include("oracle_and_replay.jl")
 end

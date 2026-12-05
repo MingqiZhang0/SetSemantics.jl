@@ -51,3 +51,58 @@ function _map_resp!(b::_CertBuilder, resp_node::Int, x::FormalTerm, y::FormalTer
     r2 = _forall_elim!(b, r1, y)
     return _imp_elim!(b, r2, eq_xy)
 end
+
+# ---------------------------------------------------------------------------
+# Stage ALG-U4: Equational Chain Proof Generator Helpers (untrusted; output
+# is always verified by SetSemantics.checked_proof -> KernelChecked).
+# ---------------------------------------------------------------------------
+
+"""
+    _eq_chain!(b::_CertBuilder, trans_node::Int, sym_node::Int, steps) -> Int
+
+Build a transitivity/symmetry chain of setoid equalities.
+Each element of `steps` is either:
+- `(t_from, t_to, eq_node)` proving `t_from =_S t_to`, or
+- `(t_from, t_to, :sym, eq_node)` where `eq_node` proves `t_to =_S t_from` (automatically inverted).
+Returns the node index proving `first(steps)[1] =_S last(steps)[2]`.
+"""
+function _eq_chain!(b::_CertBuilder, trans_node::Int, sym_node::Int, steps)
+    isempty(steps) && throw(ArgumentError("_eq_chain! requires at least one step"))
+    function _resolve(step)
+        if length(step) == 3
+            return step[1], step[2], step[3]
+        elseif length(step) == 4 && step[3] === :sym
+            return step[1], step[2], _eq_sym!(b, sym_node, step[2], step[1], step[4])
+        else
+            throw(ArgumentError("Invalid _eq_chain! step specification"))
+        end
+    end
+    t_start, t_cur, acc = _resolve(steps[1])
+    for i in 2:length(steps)
+        t_from, t_next, step_node = _resolve(steps[i])
+        acc = _eq_trans!(b, trans_node, t_start, t_cur, t_next, acc, step_node)
+        t_cur = t_next
+    end
+    return acc
+end
+
+"""
+    _op_congruence!(b::_CertBuilder, uniq_node::Int, mu_resp_node::Int,
+        p::FormalTerm, q::FormalTerm, eq_p1::Int, eq_p2::Int) -> Int
+
+Prove `mu(p) =_S mu(q)` from `p1(p) =_S p1(q)` and `p2(p) =_S p2(q)` via
+product presentation uniqueness (`p =_P q`) and operation respectfulness.
+"""
+function _op_congruence!(b::_CertBuilder, uniq_node::Int, mu_resp_node::Int,
+        p::FormalTerm, q::FormalTerm, eq_p1::Int, eq_p2::Int)
+    p_eq_q = _imp_elim!(b, _forall_elim!(b, _forall_elim!(b, uniq_node, p), q), _and_intro!(b, eq_p1, eq_p2))
+    return _map_resp!(b, mu_resp_node, p, q, p_eq_q)
+end
+
+function _premise_for(ev::Axiom)
+    return TopLevelAxiomPremise(declaration_ref(ev))
+end
+
+function _premise_for(ev::Theorem)
+    return TheoremPremise(declaration_ref(ev))
+end
