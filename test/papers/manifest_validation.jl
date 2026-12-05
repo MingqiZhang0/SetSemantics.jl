@@ -41,7 +41,7 @@ function validate_registry(registry, gaps, graph; root, manifests=nothing)
         get(g,"original_category","") in GAP_CATEGORIES || push!(errors,"invalid original category")
         get(g,"status","") in ("OPEN","RESOLVED","REQUIREMENT") || push!(errors,"invalid gap status")
         introduced=get(g,"introduced_in",""); reviewed=get(g,"reviewed_in","")
-        introduced in ("campaign-1","campaign-2") && reviewed=="campaign-2" ||
+        introduced in ("campaign-1","campaign-2","campaign-4") && reviewed in ("campaign-2","campaign-4") ||
             push!(errors,"invalid campaign lineage")
         get(g,"status","")=="RESOLVED" &&
             (get(g,"disposition","")!="RESOLVED" || isempty(get(g,"resolution_kind","")) ||

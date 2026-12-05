@@ -173,6 +173,7 @@ if isempty(_FOCUSED_PHASE)
     include("hardening/campaign3b1_pc001_tests.jl")
     include("hardening/campaign3b1_pc001_mc_tests.jl")
     include("papers/runtests.jl")
+    include("campaign4_oracles_test.jl")
 @testset "dispatch and inference checks" begin
     ambiguities = Test.detect_ambiguities(SetSemantics; recursive=true)
     @test isempty(ambiguities)
