@@ -5,16 +5,21 @@
 - **Title**: *Set Theory for Verification: I. From Foundations to Functions*
 - **Venue**: *Journal of Automated Reasoning* 11(3), 353–389 (1993)
 - **Identifiers**: DOI `10.1007/BF00881873`, `arXiv:cs/9311103`
-- **Section**: Section 3 (General Intersection $\bigcap$ and Nonemptiness Guard)
+- **Section**: Section 6.3 in `arXiv:cs/9311103` (General Intersection $\bigcap$ via Union–Separation; corrected from Campaign 4's "Section 3")
 
-## Mathematical Goal
-Contrasting directly with `PC-001` (indexed union, which is well-defined even for $I = \emptyset$), indexed intersection $\bigcap_{i \in I} P_i$ requires $I \neq \emptyset$ to avoid introducing a universal set:
-1. **Indexed Intersection Monotonicity**: If $\forall i \in I, \forall x \in U,\, M_P(i, x) \to M_Q(i, x)$, then
-   $$\forall x \in U,\; (\forall i \in I,\, M_P(i, x)) \to (\forall i \in I,\, M_Q(i, x)).$$
-2. **Nonemptiness-Guarded Witness Elimination**: Under $\exists i_0 \in I,\, i_0 =_I i_0$,
-   $$\forall x \in U,\; (\forall i \in I,\, M_P(i, x)) \to (\exists i \in I,\, M_P(i, x)).$$
-   This is the exact logical bridge allowing Separation from a witness member $P_{i_0}$ without any universal set.
+## Mathematical Goal (C5-0 Source-Fidelity Clarification)
+Four distinct mathematical contracts for indexed/general intersection must not be conflated:
+1. **Relative intersection over a pre-declared ambient $U$** (proved here as `SOURCE_IMPLICIT_RECONSTRUCTION`).
+2. **Usual intersection of a nonempty family** ($I \neq \emptyset$).
+3. **Paulson's Section 6.3 totalized Union–Separation intersection**: $\bigcap C = \{x \in \bigcup C : \forall Y \in C,\, x \in Y\}$, which explicitly sets $\bigcap \emptyset = \emptyset$.
+4. **Unspecified-ambient global intersection of an empty family**: rejected (no universal set).
 
-## Honest Architectural Boundary
+This case proves:
+1. **Relative Indexed Intersection Monotonicity** over pre-declared $U$: if $\forall i \in I, \forall x \in U,\, M_P(i, x) \to M_Q(i, x)$, then $\forall x \in U,\; (\forall i \in I,\, M_P(i, x)) \to (\forall i \in I,\, M_Q(i, x))$.
+2. **Nonemptiness-Guarded Witness Elimination**: under $\exists i_0 \in I,\, i_0 =_I i_0$, $\forall x \in U,\; (\forall i \in I,\, M_P(i, x)) \to (\exists i \in I,\, M_P(i, x))$.
+
+## Honest Architectural Boundary & SetTheory Construction Route
 - Both theorems are **KernelChecked** and **fresh-process replayed** with zero production code modifications.
-- Constructing the exact indexed intersection carrier $\bigcap_{i \in I} P_i$ without a pre-declared ambient $U$ (via Separation from $P_{i_0}$ given a nonemptiness witness $i_0 \in I$) is recorded as a SetTheory foundation capability (`GAP-PC006-001`).
+- **Recommended SetTheory construction route (`GAP-PC006-001`)**:
+  $$U_P := \bigcup_{i \in I} P_i, \qquad C_P := \{x \in U_P : \forall i \in I,\, x \in P_i\}.$$
+  This reuses the F-axis exact union and Separation without introducing a universal set and without globally naming an arbitrary existential witness $i_0$. For nonempty $I$, $C_P$ agrees with the usual intersection; for $I = \emptyset$, $C_P = \emptyset$ matching Paulson Section 6.3.

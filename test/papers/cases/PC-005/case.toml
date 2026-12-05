@@ -11,7 +11,7 @@ proof_obligations = ["Representative independence: x ~ y -> (forall z in A, z ~ 
 source_assumptions = ["R is symmetric and transitive on A", "pi : A -> Q is surjective", "g1(pi(x)) =_B f(x) and g2(pi(x)) =_B f(x) for all x in A"]
 imported_assumptions = ["EXPLICIT_ASSUMPTION: quotient carrier Q and surjective projection pi : A -> Q are pre-declared rather than constructed via foundation quotient axiom (GAP-PC005-001)"]
 declaration_assumptions = "Carrier setoid laws and map/relation respectfulness obligations; all explicitly assumed and tracked."
-disposition = "Representative independence and uniqueness of quotient descent are KernelChecked and replayed; foundation-level quotient carrier construction A/~ is explicitly deferred as SetTheory GAP-PC005-001"
+disposition = "Equivalence-class membership consistency (forward half of eq_equiv_class_iff) and conditional pointwise uniqueness of induced map given pre-declared (Q, pi) are KernelChecked and replayed (S02-S04 SOURCE_IMPLICIT_RECONSTRUCTION); quotient set existence A/~, canonical projection, and induced map existence remain deferred as SetTheory GAP-PC005-001"
 
 [proof_evidence]
 file = "test/papers/cases/PC-005/proof_probe.jl"
@@ -36,7 +36,7 @@ id = "S02"
 operation = "Eliminate surjectivity witness x in A with pi(x) =_Q q for arbitrary q in Q"
 status = "KERNEL_CHECKED"
 previous_status = "STATEMENT_ONLY"
-source_role = "SOURCE_EXPLICIT"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
 assumption_dependencies = ["pi surjective"]
 gap_status = "GAP-PC005-001 OPEN"
 [[step]]
@@ -44,7 +44,7 @@ id = "S03"
 operation = "Transport pi(x) =_Q q through g1 and g2 respectfulness, combine with factoring g1(pi(x)) =_B f(x) and g2(pi(x)) =_B f(x)"
 status = "KERNEL_CHECKED"
 previous_status = "STATEMENT_ONLY"
-source_role = "SOURCE_EXPLICIT"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
 assumption_dependencies = ["g1 respectfulness", "g2 respectfulness", "B setoid symmetry/transitivity", "factoring axioms"]
 gap_status = "none"
 [[step]]
@@ -52,6 +52,6 @@ id = "S04"
 operation = "Discharge existential witness, generalize over q in Q, admit theorem and verify fresh-process replay"
 status = "KERNEL_CHECKED"
 previous_status = "STATEMENT_ONLY"
-source_role = "SOURCE_EXPLICIT"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
 assumption_dependencies = ["all above"]
 gap_status = "none"

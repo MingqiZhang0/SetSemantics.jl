@@ -11,7 +11,7 @@ proof_obligations = ["Indexed intersection monotonicity: (forall i in I, P_i <= 
 source_assumptions = ["I is nonempty: exists i in I, i =_I i", "forall i in I, forall x in U, MP(i, x) -> MQ(i, x)"]
 imported_assumptions = ["EXPLICIT_ASSUMPTION: ambient element carrier U is pre-declared rather than constructed via foundation indexed-intersection Separation from P_{i0} (GAP-PC006-001)"]
 declaration_assumptions = "Carrier setoid laws and relation respectfulness obligations; all explicitly assumed and tracked."
-disposition = "Indexed intersection monotonicity and nonemptiness-guarded elimination are KernelChecked and replayed without any universal set; foundation-level indexed intersection carrier construction is explicitly recorded as SetTheory GAP-PC006-001"
+disposition = "Relative indexed intersection monotonicity over pre-declared U and nonemptiness-guarded witness elimination are KernelChecked and replayed (SOURCE_IMPLICIT_RECONSTRUCTION; distinct from Paulson 1993 Sec. 6.3 totalized Union-Separation intersection where cap(empty)=empty). Foundation-level Union-Separation construction U_P := U_{i in I} P_i, C_P := {x in U_P : forall i in I, x in P_i} is recorded as SetTheory GAP-PC006-001."
 
 [proof_evidence]
 file = "test/papers/cases/PC-006/proof_probe.jl"
@@ -28,7 +28,7 @@ id = "S01"
 operation = "Form indexed intersection predicates forall i in I, MP(i,x) and nonemptiness guard exists i in I, i =_I i"
 status = "KERNEL_CHECKED"
 previous_status = "STATEMENT_ONLY"
-source_role = "SOURCE_EXPLICIT"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
 assumption_dependencies = ["formation of I, U, MP, MQ"]
 gap_status = "none"
 [[step]]
@@ -36,7 +36,7 @@ id = "S02"
 operation = "Prove indexed intersection monotonicity: forall x in U, (forall i in I, MP(i,x)) -> (forall i in I, MQ(i,x))"
 status = "KERNEL_CHECKED"
 previous_status = "STATEMENT_ONLY"
-source_role = "SOURCE_EXPLICIT"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
 assumption_dependencies = ["pointwise inclusion axiom"]
 gap_status = "none"
 [[step]]
@@ -44,7 +44,7 @@ id = "S03"
 operation = "Prove nonemptiness-guarded elimination: forall x in U, (forall i in I, MP(i,x)) -> (exists i in I, MP(i,x))"
 status = "KERNEL_CHECKED"
 previous_status = "STATEMENT_ONLY"
-source_role = "SOURCE_EXPLICIT"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
 assumption_dependencies = ["I nonemptiness axiom"]
 gap_status = "GAP-PC006-001 OPEN"
 [[step]]
@@ -52,6 +52,6 @@ id = "S04"
 operation = "Verify empty-index counterexample oracle (no universal set) and fresh-process replay"
 status = "KERNEL_CHECKED"
 previous_status = "STATEMENT_ONLY"
-source_role = "SOURCE_EXPLICIT"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
 assumption_dependencies = ["all above"]
 gap_status = "none"
