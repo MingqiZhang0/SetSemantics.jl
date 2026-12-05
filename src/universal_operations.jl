@@ -352,3 +352,64 @@ function ternary_operation(theory::TheorySnapshot,
 end
 
 const UniversalOperation = Union{NullaryOperation, UnaryOperation, BinaryOperation, HeterogeneousBinaryOperation, TernaryOperation}
+
+# ---------------------------------------------------------------------------
+# P2A-C01: Universal Operation Qualification Validators in a TheorySnapshot
+# ---------------------------------------------------------------------------
+
+function _verify_nullary_op_in_theory(theory::TheorySnapshot, op::NullaryOperation, label::String="nullary operation")
+    _verify_carrier_in_theory(theory, op.singleton.carrier, "$(label) singleton carrier")
+    _verify_carrier_in_theory(theory, op.carrier, "$(label) target carrier")
+    _verify_evidence(theory, op.singleton.nonempty, carrier_nonempty_formula(op.singleton.carrier.symbol), "$(label) singleton nonemptiness")
+    _verify_evidence(theory, op.singleton.unique, singleton_uniqueness_formula(op.singleton.carrier.symbol), "$(label) singleton uniqueness")
+    _verify_total_map_in_theory(theory, op.op_map, op.op_resp_ref, op.singleton.carrier.decl, op.carrier.decl, "$(label) op_map")
+    formal_symbol(op.op_map) == op.op_sym || throw(ArgumentError("$(label) op_sym mismatch"))
+    return op
+end
+
+function _verify_unary_op_in_theory(theory::TheorySnapshot, op::UnaryOperation, label::String="unary operation")
+    _verify_carrier_in_theory(theory, op.source_carrier, "$(label) source carrier")
+    _verify_carrier_in_theory(theory, op.target_carrier, "$(label) target carrier")
+    _verify_total_map_in_theory(theory, op.op_map, op.op_resp_ref, op.source_carrier.decl, op.target_carrier.decl, "$(label) op_map")
+    formal_symbol(op.op_map) == op.op_sym || throw(ArgumentError("$(label) op_sym mismatch"))
+    return op
+end
+
+function _verify_het_binary_op_in_theory(theory::TheorySnapshot, op::HeterogeneousBinaryOperation, label::String="heterogeneous binary operation")
+    pres = op.presentation
+    _verify_carrier_in_theory(theory, pres.left_carrier, "$(label) left carrier")
+    _verify_carrier_in_theory(theory, pres.right_carrier, "$(label) right carrier")
+    _verify_carrier_in_theory(theory, op.output_carrier, "$(label) output carrier")
+    _verify_carrier_in_theory(theory, pres.product_carrier, "$(label) product carrier")
+    _verify_total_map_in_theory(theory, pres.proj1, pres.proj1_resp_ref, pres.product_carrier.decl, pres.left_carrier.decl, "$(label) proj1")
+    _verify_total_map_in_theory(theory, pres.proj2, pres.proj2_resp_ref, pres.product_carrier.decl, pres.right_carrier.decl, "$(label) proj2")
+    _verify_total_map_in_theory(theory, op.op_map, op.op_resp_ref, pres.product_carrier.decl, op.output_carrier.decl, "$(label) op_map")
+    formal_symbol(op.op_map) == op.op_sym || throw(ArgumentError("$(label) op_sym mismatch"))
+    _verify_evidence(theory, pres.pair_exists,
+        het_product_existence_formula(pres.left_carrier.symbol, pres.right_carrier.symbol, pres.product_carrier.symbol, pres.proj1_sym, pres.proj2_sym),
+        "$(label) pair_exists")
+    _verify_evidence(theory, pres.pair_unique,
+        het_product_uniqueness_formula(pres.left_carrier.symbol, pres.right_carrier.symbol, pres.product_carrier.symbol, pres.proj1_sym, pres.proj2_sym),
+        "$(label) pair_unique")
+    return op
+end
+
+# ---------------------------------------------------------------------------
+# P2A-C02: Nullary Constant <-> Monoid Identity Map Correspondence Formula
+# ---------------------------------------------------------------------------
+
+"""
+    nullary_constant_correspondence_formula(T_sym, S_sym, c_sym, e_sym)
+
+Formula: `∀t∈T, ∀x∈S, c(t) =_S e(x)`.
+Establishes mathematical correspondence between a nullary operation `c : T → S`
+(from a singleton carrier `T`) and a constant identity map `e : S → S`.
+"""
+function nullary_constant_correspondence_formula(T_sym::FormalTerm, S_sym::FormalTerm,
+        c_sym::FormalTerm, e_sym::FormalTerm)
+    return forall_in(T_sym, t ->
+        forall_in(S_sym, x ->
+            element_equality_formula(S_sym, apply_term(c_sym, t), apply_term(e_sym, x))
+        )
+    )
+end

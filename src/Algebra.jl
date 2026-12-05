@@ -14,7 +14,14 @@ include("theorems/identity_uniqueness.jl")
 include("theorems/inverse_uniqueness.jl")
 include("theorems/cancellation.jl")
 include("theorems/group_properties.jl")
+include("theorems/group_equations.jl")
 include("theorems/homomorphism_theorems.jl")
+include("rings.jl")
+include("ring_morphisms.jl")
+include("theorems/ring_theorems.jl")
+include("fields.jl")
+include("modules.jl")
+include("theorems/module_theorems.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -67,6 +74,54 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        abelian_product_inverse_formula, prove_abelian_product_inverse,
        homomorphism_preserves_identity_formula, prove_homomorphism_preserves_identity,
        homomorphism_preserves_inverse_formula, prove_homomorphism_preserves_inverse,
-       prove_homomorphism_composition, declare_identity_homomorphism
+       prove_homomorphism_composition, declare_identity_homomorphism,
+       # Phase 2A: C01-C03, S, G, SR, R, RT, RM, F, M, MT, L
+       nullary_constant_correspondence_formula, IdentityCorrespondence,
+       qualify_identity_correspondence, qualify_inverse_unary_operation, qualify_identity_unary_operation,
+       CommutativeSemigroup, commutative_semigroup, declare_commutative_semigroup,
+       CommutativeMonoid, commutative_monoid, declare_commutative_monoid,
+       forget_to_commutative_semigroup, forget_to_commutative_monoid,
+       left_equation_existence_formula, prove_left_equation_existence,
+       left_equation_uniqueness_formula, prove_left_equation_uniqueness,
+       right_equation_existence_formula, prove_right_equation_existence,
+       right_equation_uniqueness_formula, prove_right_equation_uniqueness,
+       prove_subgroup_closed_inv, prove_subgroup_closed_mul,
+       subgroup_induced_mul_functional_formula, prove_subgroup_induced_mul_functional,
+       left_zero_absorption_formula, right_zero_absorption_formula,
+       Semiring, semiring, declare_semiring,
+       CommutativeSemiring, commutative_semiring, declare_commutative_semiring,
+       Ring, ring, declare_ring,
+       UnitalRing, unital_ring, declare_unital_ring,
+       CommutativeRing, commutative_ring, declare_commutative_ring,
+       RingLikeStructure, additive_operation, multiplicative_operation,
+       zero_sym, one_sym, neg_sym, forget_to_semiring, forget_to_ring, forget_to_unital_ring,
+       prove_ring_right_zero_absorption, prove_ring_left_zero_absorption,
+       ring_left_negation_formula, prove_ring_left_negation,
+       ring_right_negation_formula, prove_ring_right_negation,
+       ring_neg_times_neg_formula, prove_ring_neg_times_neg,
+       zero_ring_collapse_formula, prove_zero_ring_collapse,
+       RingHomomorphism, ring_homomorphism, declare_ring_homomorphism,
+       unital_one_preservation_formula, UnitalRingHomomorphism, unital_ring_homomorphism,
+       nontrivial_ring_formula, no_zero_divisors_disjunctive_formula,
+       no_zero_divisors_negated_formula, nonzero_left_cancellation_formula,
+       nonzero_multiplicative_inverse_formula,
+       IntegralDomain, integral_domain, declare_integral_domain,
+       DivisionRing, division_ring, declare_division_ring,
+       Field, field, declare_field, forget_to_division_ring,
+       prove_division_ring_nonzero_left_cancellation,
+       left_action_vector_add_formula, left_action_scalar_add_formula,
+       left_action_assoc_formula, left_action_unit_formula,
+       left_action_zero_scalar_formula, left_action_zero_vector_formula,
+       right_action_vector_add_formula, right_action_scalar_add_formula,
+       right_action_assoc_formula, right_action_unit_formula,
+       bimodule_compatibility_formula,
+       LeftSemimodule, left_semimodule,
+       LeftModule, left_module, declare_left_module,
+       RightModule, right_module, declare_right_module,
+       Bimodule, bimodule,
+       VectorSpace, vector_space,
+       scalar_preservation_formula, ModuleHomomorphism, module_homomorphism,
+       LinearMap, linear_map,
+       prove_module_zero_scalar, prove_module_zero_vector
 
 end # module Algebra

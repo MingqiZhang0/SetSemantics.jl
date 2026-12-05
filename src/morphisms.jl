@@ -24,10 +24,8 @@ end
 
 function group_homomorphism(theory::TheorySnapshot, G::Group, H::Group,
         f_decl::MapDeclaration, f_resp_ref, mult_pres_ev::AlgebraicEvidence)
-    _verify_carrier_in_theory(theory, algebra_carrier(G), "Homomorphism domain carrier")
-    _verify_carrier_in_theory(theory, algebra_carrier(H), "Homomorphism codomain carrier")
-    _verify_binary_op_in_theory(theory, operation(G), "Homomorphism domain operation")
-    _verify_binary_op_in_theory(theory, operation(H), "Homomorphism codomain operation")
+    _verify_group_in_theory(theory, G, "Homomorphism domain group")
+    _verify_group_in_theory(theory, H, "Homomorphism codomain group")
     SG = algebra_carrier(G).decl
     SH = algebra_carrier(H).decl
     _verify_total_map_in_theory(theory, f_decl, f_resp_ref, SG, SH, "Homomorphism map")
@@ -35,6 +33,17 @@ function group_homomorphism(theory::TheorySnapshot, G::Group, H::Group,
     expected = multiplication_preservation_formula(operation(G), operation(H), f_sym)
     _verify_evidence(theory, mult_pres_ev, expected, "multiplication preservation")
     return GroupHomomorphism(_AlgebraToken(), G, H, f_decl, f_sym, f_resp_ref, mult_pres_ev)
+end
+
+function _verify_group_homomorphism_in_theory(theory::TheorySnapshot, hom::GroupHomomorphism, label::String="GroupHomomorphism")
+    _verify_group_in_theory(theory, hom.domain_group, "$(label) domain")
+    _verify_group_in_theory(theory, hom.codomain_group, "$(label) codomain")
+    _verify_total_map_in_theory(theory, hom.map_decl, hom.map_resp_ref,
+        algebra_carrier(hom.domain_group).decl, algebra_carrier(hom.codomain_group).decl, "$(label) map")
+    _verify_evidence(theory, hom.preserves_multiplication,
+        multiplication_preservation_formula(operation(hom.domain_group), operation(hom.codomain_group), hom.map_sym),
+        "$(label) multiplication preservation")
+    return hom
 end
 
 """
@@ -106,6 +115,8 @@ Construct a qualified constructive `GroupIsomorphism` from bidirectional homomor
 """
 function group_isomorphism(theory::TheorySnapshot, fwd::GroupHomomorphism, bwd::GroupHomomorphism,
         left_rt::AlgebraicEvidence, right_rt::AlgebraicEvidence)
+    _verify_group_homomorphism_in_theory(theory, fwd, "Isomorphism forward")
+    _verify_group_homomorphism_in_theory(theory, bwd, "Isomorphism backward")
     structure_identity(fwd.domain_group) == structure_identity(bwd.codomain_group) ||
         throw(ArgumentError("Isomorphism domain/codomain mismatch: fwd.domain_group != bwd.codomain_group"))
     structure_identity(fwd.codomain_group) == structure_identity(bwd.domain_group) ||

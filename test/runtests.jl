@@ -6,5 +6,6 @@ using Algebra
     include("formation.jl")
     include("universal_ops_and_terms.jl")
     include("group_theorems.jl")
+    include("phase2a.jl")
     include("oracle_and_replay.jl")
 end

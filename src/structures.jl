@@ -193,12 +193,12 @@ end
     abelian_group(theory::TheorySnapshot, g::Group, comm_ev::AlgebraicEvidence) -> AbelianGroup
 
 Qualify an existing `Group` as an `AbelianGroup` given verified commutativity evidence
-(`Axiom` or `Theorem`) for `operation(g)` in `theory`.
+(`Axiom` or `Theorem`) for `operation(g)` in `theory`. Verifies full `Group` dependency
+closure in `theory` (P2A-C01).
 """
 function abelian_group(theory::TheorySnapshot, g::Group, comm_ev::AlgebraicEvidence)
+    _verify_group_in_theory(theory, g, "AbelianGroup")
     op = operation(g)
-    _verify_carrier_in_theory(theory, algebra_carrier(g), "AbelianGroup carrier")
-    _verify_binary_op_in_theory(theory, op, "AbelianGroup operation")
     _verify_evidence(theory, comm_ev, commutativity_formula(op), "commutativity")
     return AbelianGroup(_AlgebraToken(), g, comm_ev)
 end
@@ -210,31 +210,212 @@ end
 Declare commutativity as an explicit `Axiom` in `theory` and return a qualified `AbelianGroup`.
 """
 function declare_abelian_group(theory::TheorySnapshot, g::Group, prefix::String, name::String)
+    _verify_group_in_theory(theory, g, "declare_abelian_group")
     op = operation(g)
     t1, comm_ax = declare_axiom(theory, "$(prefix).commutativity", "$(name) commutativity", commutativity_formula(op))
     return t1, abelian_group(t1, g, comm_ax)
 end
 
+# ---------------------------------------------------------------------------
+# Stage P2A-S: CommutativeSemigroup & CommutativeMonoid
+# ---------------------------------------------------------------------------
+
+struct CommutativeSemigroup
+    semigroup::Semigroup
+    commutativity::AlgebraicEvidence
+
+    function CommutativeSemigroup(::_AlgebraToken, semigroup::Semigroup, commutativity::AlgebraicEvidence)
+        return new(semigroup, commutativity)
+    end
+end
+
+function commutative_semigroup(theory::TheorySnapshot, sg::Semigroup, comm_ev::AlgebraicEvidence)
+    _verify_semigroup_in_theory(theory, sg, "CommutativeSemigroup")
+    _verify_evidence(theory, comm_ev, commutativity_formula(operation(sg)), "CommutativeSemigroup commutativity")
+    return CommutativeSemigroup(_AlgebraToken(), sg, comm_ev)
+end
+
+function declare_commutative_semigroup(theory::TheorySnapshot, sg::Semigroup, prefix::String, name::String)
+    _verify_semigroup_in_theory(theory, sg, "declare_commutative_semigroup")
+    t1, comm_ax = declare_axiom(theory, "$(prefix).commutativity", "$(name) commutativity", commutativity_formula(operation(sg)))
+    return t1, commutative_semigroup(t1, sg, comm_ax)
+end
+
+struct CommutativeMonoid
+    monoid::Monoid
+    commutativity::AlgebraicEvidence
+
+    function CommutativeMonoid(::_AlgebraToken, monoid::Monoid, commutativity::AlgebraicEvidence)
+        return new(monoid, commutativity)
+    end
+end
+
+function commutative_monoid(theory::TheorySnapshot, mon::Monoid, comm_ev::AlgebraicEvidence)
+    _verify_monoid_in_theory(theory, mon, "CommutativeMonoid")
+    _verify_evidence(theory, comm_ev, commutativity_formula(operation(mon)), "CommutativeMonoid commutativity")
+    return CommutativeMonoid(_AlgebraToken(), mon, comm_ev)
+end
+
+function declare_commutative_monoid(theory::TheorySnapshot, mon::Monoid, prefix::String, name::String)
+    _verify_monoid_in_theory(theory, mon, "declare_commutative_monoid")
+    t1, comm_ax = declare_axiom(theory, "$(prefix).commutativity", "$(name) commutativity", commutativity_formula(operation(mon)))
+    return t1, commutative_monoid(t1, mon, comm_ax)
+end
+
+# ---------------------------------------------------------------------------
+# Stage P2A-C01: Reusable Structure Qualification Validators
+# ---------------------------------------------------------------------------
+
+function _verify_magma_in_theory(theory::TheorySnapshot, m::Magma, label::String="Magma")
+    _verify_carrier_in_theory(theory, m.carrier, "$(label) carrier")
+    _verify_binary_op_in_theory(theory, m.op, "$(label) operation")
+    m.op.carrier.decl == m.carrier.decl ||
+        throw(ArgumentError("$(label) operation carrier does not match Magma carrier"))
+    return m
+end
+
+function _verify_semigroup_in_theory(theory::TheorySnapshot, sg::Semigroup, label::String="Semigroup")
+    _verify_magma_in_theory(theory, sg.magma, label)
+    _verify_evidence(theory, sg.associativity, associativity_formula(sg.magma.op), "$(label) associativity")
+    return sg
+end
+
+function _verify_commutative_semigroup_in_theory(theory::TheorySnapshot, csg::CommutativeSemigroup, label::String="CommutativeSemigroup")
+    _verify_semigroup_in_theory(theory, csg.semigroup, label)
+    _verify_evidence(theory, csg.commutativity, commutativity_formula(operation(csg.semigroup)), "$(label) commutativity")
+    return csg
+end
+
+function _verify_monoid_in_theory(theory::TheorySnapshot, mon::Monoid, label::String="Monoid")
+    _verify_semigroup_in_theory(theory, mon.semigroup, label)
+    S_decl = mon.semigroup.magma.carrier.decl
+    S_sym = mon.semigroup.magma.carrier.symbol
+    op = mon.semigroup.magma.op
+    _verify_evidence(theory, mon.nonempty, carrier_nonempty_formula(S_sym), "$(label) nonemptiness")
+    _verify_total_map_in_theory(theory, mon.identity_map, mon.identity_resp_ref, S_decl, S_decl, "$(label) identity map")
+    formal_symbol(mon.identity_map) == mon.identity_sym || throw(ArgumentError("$(label) identity_sym mismatch"))
+    _verify_evidence(theory, mon.identity_constant, constant_map_formula(S_sym, mon.identity_sym), "$(label) identity constantness")
+    _verify_evidence(theory, mon.left_identity, monoid_left_identity_formula(op, mon.identity_sym), "$(label) left identity")
+    _verify_evidence(theory, mon.right_identity, monoid_right_identity_formula(op, mon.identity_sym), "$(label) right identity")
+    return mon
+end
+
+function _verify_commutative_monoid_in_theory(theory::TheorySnapshot, cmon::CommutativeMonoid, label::String="CommutativeMonoid")
+    _verify_monoid_in_theory(theory, cmon.monoid, label)
+    _verify_evidence(theory, cmon.commutativity, commutativity_formula(operation(cmon.monoid)), "$(label) commutativity")
+    return cmon
+end
+
+function _verify_group_in_theory(theory::TheorySnapshot, g::Group, label::String="Group")
+    _verify_monoid_in_theory(theory, g.monoid, label)
+    S_decl = algebra_carrier(g).decl
+    op = operation(g)
+    _verify_total_map_in_theory(theory, g.inverse_map, g.inverse_resp_ref, S_decl, S_decl, "$(label) inverse map")
+    formal_symbol(g.inverse_map) == g.inverse_sym || throw(ArgumentError("$(label) inverse_sym mismatch"))
+    _verify_evidence(theory, g.left_inverse, left_inverse_formula(op, g.monoid.identity_sym, g.inverse_sym), "$(label) left inverse")
+    _verify_evidence(theory, g.right_inverse, right_inverse_formula(op, g.monoid.identity_sym, g.inverse_sym), "$(label) right inverse")
+    return g
+end
+
+function _verify_abelian_group_in_theory(theory::TheorySnapshot, ag::AbelianGroup, label::String="AbelianGroup")
+    _verify_group_in_theory(theory, ag.group, label)
+    _verify_evidence(theory, ag.commutativity, commutativity_formula(operation(ag.group)), "$(label) commutativity")
+    return ag
+end
+
+# ---------------------------------------------------------------------------
+# Stage P2A-C02: Identity / Inverse Operation Correspondence & Adapters
+# ---------------------------------------------------------------------------
+
+struct IdentityCorrespondence
+    nullary_op::NullaryOperation
+    monoid::Monoid
+    correspondence::AlgebraicEvidence
+
+    function IdentityCorrespondence(::_AlgebraToken, nullary_op::NullaryOperation,
+            monoid::Monoid, correspondence::AlgebraicEvidence)
+        return new(nullary_op, monoid, correspondence)
+    end
+end
+
+"""
+    qualify_identity_correspondence(theory, null_op::NullaryOperation, mon::Monoid, corr_ev::AlgebraicEvidence)
+        -> IdentityCorrespondence
+
+Qualify mathematical correspondence `∀t∈T, ∀x∈S, c(t) =_S e(x)` between a `NullaryOperation`
+`c : T → S` and a `Monoid`'s constant identity map `e : S → S`.
+"""
+function qualify_identity_correspondence(theory::TheorySnapshot, null_op::NullaryOperation,
+        mon::Monoid, corr_ev::AlgebraicEvidence)
+    _verify_nullary_op_in_theory(theory, null_op, "IdentityCorrespondence nullary op")
+    _verify_monoid_in_theory(theory, mon, "IdentityCorrespondence monoid")
+    S = algebra_carrier(mon)
+    null_op.carrier.decl == S.decl ||
+        throw(ArgumentError("NullaryOperation target carrier does not match Monoid carrier"))
+    expected = nullary_constant_correspondence_formula(null_op.singleton.carrier.symbol, S.symbol, null_op.op_sym, mon.identity_sym)
+    _verify_evidence(theory, corr_ev, expected, "IdentityCorrespondence")
+    return IdentityCorrespondence(_AlgebraToken(), null_op, mon, corr_ev)
+end
+
+"""
+    qualify_inverse_unary_operation(theory::TheorySnapshot, g::Group) -> UnaryOperation
+
+Adapt a qualified `Group`'s admitted inverse map `inv : S → S` into a `UnaryOperation`
+for use in multi-sorted `AlgTerm` expressions.
+"""
+function qualify_inverse_unary_operation(theory::TheorySnapshot, g::Group)
+    _verify_group_in_theory(theory, g, "qualify_inverse_unary_operation")
+    S = algebra_carrier(g)
+    return qualify_unary_operation(theory, S, S, g.inverse_map, g.inverse_resp_ref)
+end
+
+"""
+    qualify_identity_unary_operation(theory::TheorySnapshot, mon::Monoid) -> UnaryOperation
+
+Adapt a qualified `Monoid`'s constant identity map `e : S → S` into a `UnaryOperation`
+for use in multi-sorted `AlgTerm` expressions.
+"""
+function qualify_identity_unary_operation(theory::TheorySnapshot, mon::Monoid)
+    _verify_monoid_in_theory(theory, mon, "qualify_identity_unary_operation")
+    S = algebra_carrier(mon)
+    return qualify_unary_operation(theory, S, S, mon.identity_map, mon.identity_resp_ref)
+end
+
 # Forgetful projections
 forget_to_magma(m::Magma) = m
 forget_to_magma(sg::Semigroup) = sg.magma
+forget_to_magma(csg::CommutativeSemigroup) = csg.semigroup.magma
 forget_to_magma(mon::Monoid) = mon.semigroup.magma
+forget_to_magma(cmon::CommutativeMonoid) = cmon.monoid.semigroup.magma
 forget_to_magma(g::Group) = g.monoid.semigroup.magma
 forget_to_magma(ag::AbelianGroup) = ag.group.monoid.semigroup.magma
 
 forget_to_semigroup(sg::Semigroup) = sg
+forget_to_semigroup(csg::CommutativeSemigroup) = csg.semigroup
 forget_to_semigroup(mon::Monoid) = mon.semigroup
+forget_to_semigroup(cmon::CommutativeMonoid) = cmon.monoid.semigroup
 forget_to_semigroup(g::Group) = g.monoid.semigroup
 forget_to_semigroup(ag::AbelianGroup) = ag.group.monoid.semigroup
 
 forget_to_monoid(mon::Monoid) = mon
+forget_to_monoid(cmon::CommutativeMonoid) = cmon.monoid
 forget_to_monoid(g::Group) = g.monoid
 forget_to_monoid(ag::AbelianGroup) = ag.group.monoid
+
+forget_to_commutative_semigroup(csg::CommutativeSemigroup) = csg
+forget_to_commutative_semigroup(cmon::CommutativeMonoid) =
+    CommutativeSemigroup(_AlgebraToken(), cmon.monoid.semigroup, cmon.commutativity)
+forget_to_commutative_semigroup(ag::AbelianGroup) =
+    CommutativeSemigroup(_AlgebraToken(), ag.group.monoid.semigroup, ag.commutativity)
+
+forget_to_commutative_monoid(cmon::CommutativeMonoid) = cmon
+forget_to_commutative_monoid(ag::AbelianGroup) =
+    CommutativeMonoid(_AlgebraToken(), ag.group.monoid, ag.commutativity)
 
 forget_to_group(g::Group) = g
 forget_to_group(ag::AbelianGroup) = ag.group
 
-const AlgebraicStructure = Union{Magma, Semigroup, Monoid, Group, AbelianGroup}
+const AlgebraicStructure = Union{Magma, Semigroup, CommutativeSemigroup, Monoid, CommutativeMonoid, Group, AbelianGroup}
 
 algebra_carrier(x::AlgebraicStructure) = forget_to_magma(x).carrier
 operation(x::AlgebraicStructure) = forget_to_magma(x).op
@@ -243,37 +424,49 @@ operation(x::AlgebraicStructure) = forget_to_magma(x).op
     structure_identity(x::AlgebraicStructure)
 
 Return a canonical structural identity NamedTuple binding the exact carrier, operation,
-and evidence `DeclarationRef`s. Distinct from extensional equality and algebraic isomorphism.
+product presentation, and full evidence `DeclarationRef` closure (P2A-C03).
+Distinct from extensional equality and algebraic isomorphism.
 """
 function structure_identity(m::Magma)
     return (kind = :Magma,
             carrier = declaration_ref(m.carrier.decl),
-            operation = declaration_ref(m.op.op_map))
+            operation = declaration_ref(m.op.op_map),
+            product_carrier = declaration_ref(m.op.presentation.product_carrier.decl),
+            pair_exists = declaration_ref(m.op.presentation.pair_exists),
+            pair_unique = declaration_ref(m.op.presentation.pair_unique))
 end
 
 function structure_identity(sg::Semigroup)
     return (kind = :Semigroup,
-            carrier = declaration_ref(sg.magma.carrier.decl),
-            operation = declaration_ref(sg.magma.op.op_map),
+            magma = structure_identity(sg.magma),
             associativity = declaration_ref(sg.associativity))
+end
+
+function structure_identity(csg::CommutativeSemigroup)
+    return (kind = :CommutativeSemigroup,
+            semigroup = structure_identity(csg.semigroup),
+            commutativity = declaration_ref(csg.commutativity))
 end
 
 function structure_identity(mon::Monoid)
     return (kind = :Monoid,
-            carrier = declaration_ref(mon.semigroup.magma.carrier.decl),
-            operation = declaration_ref(mon.semigroup.magma.op.op_map),
+            semigroup = structure_identity(mon.semigroup),
             nonempty = declaration_ref(mon.nonempty),
             identity_map = declaration_ref(mon.identity_map),
+            identity_constant = declaration_ref(mon.identity_constant),
             left_identity = declaration_ref(mon.left_identity),
             right_identity = declaration_ref(mon.right_identity))
 end
 
+function structure_identity(cmon::CommutativeMonoid)
+    return (kind = :CommutativeMonoid,
+            monoid = structure_identity(cmon.monoid),
+            commutativity = declaration_ref(cmon.commutativity))
+end
+
 function structure_identity(g::Group)
     return (kind = :Group,
-            carrier = declaration_ref(g.monoid.semigroup.magma.carrier.decl),
-            operation = declaration_ref(g.monoid.semigroup.magma.op.op_map),
-            nonempty = declaration_ref(g.monoid.nonempty),
-            identity_map = declaration_ref(g.monoid.identity_map),
+            monoid = structure_identity(g.monoid),
             inverse_map = declaration_ref(g.inverse_map),
             left_inverse = declaration_ref(g.left_inverse),
             right_inverse = declaration_ref(g.right_inverse))
