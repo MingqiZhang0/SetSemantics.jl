@@ -33,6 +33,7 @@ include("generative/construction_contracts.jl")
 include("generative/substructure_construction.jl")
 include("generative/identity_inheritance.jl")
 include("generative/fixed_point_subalgebra.jl")
+include("generative/equalizer_and_quotient.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -162,6 +163,18 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        QualifiedRelationalSubalgebra, construct_relational_subalgebra,
        lift_term_to_subalgebra, inherit_equational_identity,
        fixed_point_predicate, fixed_point_image_soundness_formula,
-       fixed_point_image_completeness_formula, prove_fixed_point_closure
+       fixed_point_image_completeness_formula, prove_fixed_point_closure,
+       # JMC-GEN2B: Relation Saturation, Recursive Substructures, Equalizer & Quotient Prototype
+       saturated_relation_schema, relational_output_saturation_formula,
+       relational_graph_inclusion_formula, relational_same_value_formula,
+       prove_saturated_relation_properties,
+       direct_restricted_operation_schema, prove_composed_injection_injectivity,
+       equalizer_predicate, equalizer_image_soundness_formula,
+       equalizer_image_completeness_formula, prove_equalizer_closure,
+       QuotientProjection, quotient_surjectivity_formula,
+       quotient_kernel_fwd_formula, quotient_kernel_bwd_formula,
+       quotient_projection, quotient_operation_schema,
+       prove_quotient_operation_totality, prove_quotient_operation_respectfulness,
+       prove_quotient_operation_functionality, construct_quotient_relational_operation
 
 end # module Algebra

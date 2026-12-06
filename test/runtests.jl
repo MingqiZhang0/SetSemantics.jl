@@ -10,5 +10,6 @@ using Algebra
     include("gen0_generativity.jl")
     include("gen1_compositional.jl")
     include("gen2_construction.jl")
+    include("gen2b_recursive_construction.jl")
     include("oracle_and_replay.jl")
 end

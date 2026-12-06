@@ -65,6 +65,25 @@ function substructure_closure_obligations(spec::GenerativeTheorySpec,
                     )
                 )
             )
+        elseif op isa RelationalOperation
+            in_sorts = sig.input_sorts
+            iotas = [sub_inclusions[c.decl.semantic_key][2] for c in in_sorts]
+            H_ins = [sub_inclusions[c.decl.semantic_key][1] for c in in_sorts]
+            function bind_rel_cl(idx::Int, hs::Vector{FormalTerm})
+                if idx > length(in_sorts)
+                    mapped_in = FormalTerm[apply_term(iotas[i], hs[i]) for i in 1:length(hs)]
+                    return forall_in(T_car.symbol, v ->
+                        implies_formula(
+                            instantiate_relation_schema(op.rel_schema, mapped_in, v),
+                            exists_in(H_T.symbol, h_out ->
+                                element_equality_formula(T_car.symbol, v, apply_term(iota_T, h_out))
+                            )
+                        )
+                    )
+                end
+                return forall_in(H_ins[idx].symbol, h -> bind_rel_cl(idx + 1, vcat(hs, FormalTerm[h])))
+            end
+            bind_rel_cl(1, FormalTerm[])
         else
             error("Unsupported operation arity in substructure_closure_obligations: $(typeof(op))")
         end
@@ -187,6 +206,37 @@ function congruence_compatibility_obligations(spec::GenerativeTheorySpec,
                     )
                 )
             )
+        elseif op isa RelationalOperation
+            in_sorts = sig.input_sorts
+            n = length(in_sorts)
+            rels_in = [rel_predicates[c.decl.semantic_key] for c in in_sorts]
+            function bind_cong_x(idx::Int, xs::Vector{FormalTerm})
+                if idx > n
+                    return bind_cong_y(1, xs, FormalTerm[])
+                end
+                return forall_in(in_sorts[idx].symbol, x -> bind_cong_x(idx + 1, vcat(xs, FormalTerm[x])))
+            end
+            function bind_cong_y(idx::Int, xs::Vector{FormalTerm}, ys::Vector{FormalTerm})
+                if idx > n
+                    return forall_in(T_car.symbol, v1 ->
+                        forall_in(T_car.symbol, v2 -> begin
+                            rel_conj = and_formula(
+                                instantiate_relation_schema(op.rel_schema, xs, v1),
+                                instantiate_relation_schema(op.rel_schema, ys, v2)
+                            )
+                            if n == 0
+                                implies_formula(rel_conj, rel_T(v1, v2))
+                            else
+                                eqs = [rels_in[i](xs[i], ys[i]) for i in 1:n]
+                                eq_conj = foldl((a, b) -> and_formula(a, b), eqs)
+                                implies_formula(and_formula(eq_conj, rel_conj), rel_T(v1, v2))
+                            end
+                        end)
+                    )
+                end
+                return forall_in(in_sorts[idx].symbol, y -> bind_cong_y(idx + 1, xs, vcat(ys, FormalTerm[y])))
+            end
+            bind_cong_x(1, FormalTerm[])
         else
             error("Unsupported operation in congruence_compatibility_obligations: $(typeof(op))")
         end

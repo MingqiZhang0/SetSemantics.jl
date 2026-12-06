@@ -45,40 +45,58 @@ function inherit_equational_identity(theory::TheorySnapshot,
         parent_law::EquationalLaw;
         key::String = "gen2.inherit.$(parent_law.name)",
         name::String = "Inherited identity $(parent_law.name)")
-    isempty(parent_law.conditions) ||
-        throw(ArgumentError("inherit_equational_identity currently supports pure equational identities (got $(length(parent_law.conditions)) conditions)"))
     _verify_evidence(theory, parent_law.evidence, parent_law.formula, "inherit_equational_identity parent_law")
 
     t_parent = parent_law.lhs
     u_parent = parent_law.rhs
+    conds_parent = parent_law.conditions
     t_sub = lift_term_to_subalgebra(subalg, t_parent)
     u_sub = lift_term_to_subalgebra(subalg, u_parent)
-    target = elaborate_term_equation(t_sub, u_sub)
+    conds_sub = Pair{AlgTerm, AlgTerm}[
+        lift_term_to_subalgebra(subalg, cl) => lift_term_to_subalgebra(subalg, cr)
+        for (cl, cr) in conds_parent
+    ]
+    target = elaborate_conditional_term_equation(conds_sub, t_sub, u_sub)
 
     out_parent_car = term_carrier(t_parent)
     inc_out = subalg.inclusions[out_parent_car.decl.semantic_key]
 
-    # Collect parent carriers and parent operations appearing in t_parent, u_parent
+    # Collect parent carriers and parent operations appearing in conds, t_parent, u_parent
     p_cars = AlgebraicCarrier[]; seen_c = Set{String}()
+    p_ops = UniversalOperation[]; seen_o = Set{String}()
+    for (cl, cr) in conds_parent
+        _collect_term_carriers!(p_cars, seen_c, cl)
+        _collect_term_carriers!(p_cars, seen_c, cr)
+        _collect_term_ops!(p_ops, seen_o, cl)
+        _collect_term_ops!(p_ops, seen_o, cr)
+    end
     _collect_term_carriers!(p_cars, seen_c, t_parent)
     _collect_term_carriers!(p_cars, seen_c, u_parent)
-    p_ops = UniversalOperation[]; seen_o = Set{String}()
     _collect_term_ops!(p_ops, seen_o, t_parent)
     _collect_term_ops!(p_ops, seen_o, u_parent)
 
     prems = Any[_premise_for(parent_law.evidence), _premise_for(inc_out.injective_ev)]
     law_idx = 1; inj_idx = 2
     refl_idx = Dict{String, Int}(); sym_idx = Dict{String, Int}(); trans_idx = Dict{String, Int}()
+    iota_resp_idx = Dict{String, Int}()
     for c in p_cars
         ck = c.decl.semantic_key
         push!(prems, AdmissionAssumptionPremise(c.refl_ref)); refl_idx[ck] = length(prems)
         push!(prems, AdmissionAssumptionPremise(c.sym_ref)); sym_idx[ck] = length(prems)
         push!(prems, AdmissionAssumptionPremise(c.trans_ref)); trans_idx[ck] = length(prems)
+        push!(prems, AdmissionAssumptionPremise(subalg.inclusions[ck].inclusion_op.op_resp_ref))
+        iota_resp_idx[ck] = length(prems)
     end
     op_resp_idx = Dict{String, Int}()
+    rel_tot_idx = Dict{String, Int}()
+    rel_resp_idx = Dict{String, Int}()
     for op in p_ops
         ok = operation_key(op)
-        if !(op isa RelationalOperation)
+        if op isa RelationalOperation
+            push!(prems, _premise_for(op.totality)); rel_tot_idx[ok] = length(prems)
+            push!(prems, _premise_for(arity(op) == 0 ? op.functionality : op.respectfulness))
+            rel_resp_idx[ok] = length(prems)
+        else
             push!(prems, AdmissionAssumptionPremise(op.op_resp_ref))
             op_resp_idx[ok] = length(prems)
         end
@@ -92,6 +110,10 @@ function inherit_equational_identity(theory::TheorySnapshot,
 
     # 1. Introduce all sub-algebra free variables h_i ∈ H_{s_i}
     vars_sub = AlgVar[]; seen_v = Dict{String, AlgebraicCarrier}()
+    for (cl, cr) in conds_sub
+        _collect_vars!(vars_sub, seen_v, cl)
+        _collect_vars!(vars_sub, seen_v, cr)
+    end
     _collect_vars!(vars_sub, seen_v, t_sub)
     _collect_vars!(vars_sub, seen_v, u_sub)
     fa_stack = Tuple{FormalFormula, ParameterTerm}[]
@@ -106,7 +128,7 @@ function inherit_equational_identity(theory::TheorySnapshot,
         cur_f = substitute_bound(cur_f.body, p)
     end
 
-    # 2. Introduce all relational output witnesses y_w ∈ H_T for t_sub and u_sub
+    # 2. Introduce all relational output witnesses y_w ∈ H_T for conds, t_sub, and u_sub
     guard_count = Ref(0)
     function intro_sub!(p_t::AlgTerm)
         if p_t isa AlgVar
@@ -125,26 +147,45 @@ function inherit_equational_identity(theory::TheorySnapshot,
         error("Unsupported AlgTerm in intro_sub!")
     end
 
-    sn_lhs = intro_sub!(t_sub isa AlgVar ? t_parent : t_parent)
+    sn_conds = Tuple{_SubNode, _SubNode}[]
+    for (cl, cr) in conds_parent
+        push!(sn_conds, (intro_sub!(cl), intro_sub!(cr)))
+    end
+    n_cond_guards = guard_count[]
+    sn_lhs = intro_sub!(t_parent)
     sn_rhs = intro_sub!(u_parent)
     n_guards = guard_count[]
-    has_imp = n_guards > 0
+    n_ceqs = length(conds_parent)
+    n_total_ants = n_guards + n_ceqs
+    has_imp = n_total_ants > 0
     imp_ant = has_imp ? cur_f.antecedent : nothing
     g_nodes = Int[]
+    ceq_nodes = Int[]
     if has_imp
         ant_h = next_h; next_h += 1
-        g_nodes = _unpack_left_and!(b, _hyp!(b, ant_h), n_guards)
+        all_ant_nodes = _unpack_left_and!(b, _hyp!(b, ant_h), n_total_ants)
+        # Order in elaborate_conditional_term_equation: [cond_guards..., ceqs..., lhs_rhs_guards...]
+        for i in 1:n_cond_guards
+            push!(g_nodes, all_ant_nodes[i])
+        end
+        for i in 1:n_ceqs
+            push!(ceq_nodes, all_ant_nodes[n_cond_guards + i])
+        end
+        for i in (n_cond_guards + n_ceqs + 1):n_total_ants
+            push!(g_nodes, all_ant_nodes[i])
+        end
     end
 
-    # 3. Open ExistsElim on each binary/nullary relational guard and collect:
-    #    - parent witnesses (in exact order of elaborate_term_equation(t_parent, u_parent))
-    #    - parent guards (projection equalities for parent_law)
+    # 3. Open ExistsElim on each relational guard and collect:
+    #    - parent witnesses (in exact order of elaborate_conditional_term_equation)
+    #    - parent guards (projection / relational guards for parent_law)
     #    - parent evaluated term `p_val` and proof `eq_iota : ι_T(y_term) =_T p_val`
     p_witnesses = FormalTerm[]
-    p_guards = Int[]
+    p_cond_guards = Int[]
+    p_body_guards = Int[]
     ex_closes = Function[]
 
-    function unpack_sub!(sn::_SubNode)
+    function unpack_sub!(sn::_SubNode, target_guards::Vector{Int})
         p_t = sn.p_term
         T_car = term_carrier(p_t)
         ck = T_car.decl.semantic_key
@@ -166,7 +207,7 @@ function inherit_equational_identity(theory::TheorySnapshot,
                 p_val = apply_term(op.op_sym, tw; context=ctx)
                 return p_val, _hyp!(b, eq_h)
             elseif op isa UnaryOperation
-                c_val, c_eq = unpack_sub!(sn.children[1])
+                c_val, c_eq = unpack_sub!(sn.children[1], target_guards)
                 ctx = FormationContext(ctx_mems...)
                 iota_A = subalg.inclusions[op.source_carrier.decl.semantic_key].inclusion_op.op_sym
                 ia_y = apply_term(iota_A, sn.children[1].y_term; context=ctx)
@@ -177,8 +218,8 @@ function inherit_equational_identity(theory::TheorySnapshot,
                     apply_term(op.op_sym, ia_y; context=ctx), p_val, g_node, op_eq)
                 return p_val, eq_tot
             elseif op isa BinaryOperation || op isa HeterogeneousBinaryOperation
-                c1_val, c1_eq = unpack_sub!(sn.children[1])
-                c2_val, c2_eq = unpack_sub!(sn.children[2])
+                c1_val, c1_eq = unpack_sub!(sn.children[1], target_guards)
+                c2_val, c2_eq = unpack_sub!(sn.children[2], target_guards)
                 A_car = operation_signature(op).input_sorts[1]
                 B_car = operation_signature(op).input_sorts[2]
                 pw = fresh_p("ip_p")
@@ -199,16 +240,82 @@ function inherit_equational_identity(theory::TheorySnapshot,
                     apply_term(op.presentation.proj2_sym, pw; context=ctx),
                     apply_term(iota_B, sn.children[2].y_term; context=ctx), c2_val,
                     _and_r!(b, h_projs), c2_eq)
-                push!(p_guards, _and_intro!(b, p1_eq, p2_eq))
+                push!(target_guards, _and_intro!(b, p1_eq, p2_eq))
                 p_val = apply_term(op.op_sym, pw; context=ctx)
                 return p_val, h_val
+            elseif op isa RelationalOperation
+                n_op = arity(op)
+                ok = operation_key(op)
+                c_vals = FormalTerm[]; c_eqs = Int[]
+                for ch in sn.children
+                    cv, ce = unpack_sub!(ch, target_guards)
+                    push!(c_vals, cv); push!(c_eqs, ce)
+                end
+                # g_node: ∃v∈T, M_A(ι(y_1)..ι(y_n), v) ∧ v =_T ι_T(y)
+                vw = fresh_p("ip_v")
+                push!(ctx_mems, membership_formula(vw, T_car.symbol))
+                v_conj_h = next_h + 1; next_h += 2
+                push!(ex_closes, body -> _exists_elim!(b, g_node, vw, body))
+
+                # Instantiate op.totality at c_vals to obtain w∈T with M_A(c_vals, w)
+                tot_n = _hyp!(b, rel_tot_idx[ok])
+                for cv in c_vals; tot_n = _forall_elim!(b, tot_n, cv); end
+                ww = fresh_p("ip_w")
+                push!(ctx_mems, membership_formula(ww, T_car.symbol))
+                mw_h = next_h + 1; next_h += 2
+                push!(ex_closes, body -> _exists_elim!(b, tot_n, ww, body))
+                push!(p_witnesses, ww)
+                push!(target_guards, _hyp!(b, mw_h))
+
+                ctx = FormationContext(ctx_mems...)
+                mv_n = _and_l!(b, _hyp!(b, v_conj_h))
+                v_eq_iy = _and_r!(b, _hyp!(b, v_conj_h))
+                v_eq_w = if n_op == 0
+                    fn = _forall_elim!(b, _forall_elim!(b, _hyp!(b, rel_resp_idx[ok]), vw), ww)
+                    _imp_elim!(b, fn, _and_intro!(b, mv_n, _hyp!(b, mw_h)))
+                else
+                    rn = _hyp!(b, rel_resp_idx[ok])
+                    for i in 1:n_op
+                        iota_i = subalg.inclusions[operation_signature(op).input_sorts[i].decl.semantic_key].inclusion_op.op_sym
+                        rn = _forall_elim!(b, rn, apply_term(iota_i, sn.children[i].y_term; context=ctx))
+                    end
+                    for cv in c_vals; rn = _forall_elim!(b, rn, cv); end
+                    rn = _forall_elim!(b, _forall_elim!(b, rn, vw), ww)
+                    _imp_elim!(b, rn, _and_intro!(b, _pack_left_and!(b, c_eqs), _and_intro!(b, mv_n, _hyp!(b, mw_h))))
+                end
+                iy = apply_term(iota_T, sn.y_term; context=ctx)
+                iy_eq_w = _eq_chain!(b, _hyp!(b, trans_idx[ck]), _hyp!(b, sym_idx[ck]), [
+                    (iy, vw, :sym, v_eq_iy),
+                    (vw, ww, v_eq_w)
+                ])
+                return ww, iy_eq_w
             end
         end
         error("Unsupported operation in inherit_equational_identity: $(typeof(p_t))")
     end
 
-    lhs_p_val, lhs_eq = unpack_sub!(sn_lhs)
-    rhs_p_val, rhs_eq = unpack_sub!(sn_rhs)
+    p_cond_eqs = Int[]
+    for (idx, (sn_cl, sn_cr)) in enumerate(sn_conds)
+        cl_val, cl_eq = unpack_sub!(sn_cl, p_cond_guards)
+        cr_val, cr_eq = unpack_sub!(sn_cr, p_cond_guards)
+        c_car = term_carrier(sn_cl.p_term)
+        c_ck = c_car.decl.semantic_key
+        iota_c = subalg.inclusions[c_ck].inclusion_op.op_sym
+        ctx = FormationContext(ctx_mems...)
+        iy_l = apply_term(iota_c, sn_cl.y_term; context=ctx)
+        iy_r = apply_term(iota_c, sn_cr.y_term; context=ctx)
+        iota_ceq = _map_resp!(b, _hyp!(b, iota_resp_idx[c_ck]), sn_cl.y_term, sn_cr.y_term, ceq_nodes[idx])
+        p_ceq = _eq_chain!(b, _hyp!(b, trans_idx[c_ck]), _hyp!(b, sym_idx[c_ck]), [
+            (cl_val, iy_l, :sym, cl_eq),
+            (iy_l, iy_r, iota_ceq),
+            (iy_r, cr_val, cr_eq)
+        ])
+        push!(p_cond_eqs, p_ceq)
+    end
+
+    lhs_p_val, lhs_eq = unpack_sub!(sn_lhs, p_body_guards)
+    rhs_p_val, rhs_eq = unpack_sub!(sn_rhs, p_body_guards)
+    p_guards = vcat(p_cond_guards, p_cond_eqs, p_body_guards)
 
     # 4. Instantiate parent_law at ι(h_i) and p_witnesses!
     ctx = FormationContext(ctx_mems...)

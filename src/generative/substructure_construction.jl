@@ -107,11 +107,42 @@ function induced_operation_schema(op::UniversalOperation,
         build_relation_schema(sub_sig, (args...) -> begin
             hs = args[1:end-1]; h_out = args[end]
             mapped_in = FormalTerm[apply_term(iotas[i], hs[i]) for i in 1:length(hs)]
-            instantiate_relation_schema(op.rel_schema, mapped_in, apply_term(iota_T, h_out))
+            exists_in(T_car.symbol, v ->
+                and_formula(
+                    instantiate_relation_schema(op.rel_schema, mapped_in, v),
+                    element_equality_formula(T_car.symbol, v, apply_term(iota_T, h_out))
+                )
+            )
         end)
     else
         error("Unsupported operation in induced_operation_schema: $(typeof(op))")
     end
+    return sub_sig, schema
+end
+
+"""
+    direct_restricted_operation_schema(op::RelationalOperation,
+        inclusions::AbstractDict{String, SubcarrierInclusion}) -> (OperationSignature, FormalFormula)
+
+Unsaturated direct restriction `M_A(ι_1(h_1), ..., ι_n(h_n), ι_T(h))`.
+Only valid for totality when `op.rel_schema` is proven output-saturated;
+provided for explicit contrast with the saturated induced contract.
+"""
+function direct_restricted_operation_schema(op::RelationalOperation,
+        inclusions::AbstractDict{String, SubcarrierInclusion})
+    sig = operation_signature(op)
+    T_car = output_sort(sig)
+    inc_T = inclusions[T_car.decl.semantic_key]
+    H_T = inc_T.sub_carrier
+    iota_T = inc_T.inclusion_op.op_sym
+    H_ins = Tuple(inclusions[c.decl.semantic_key].sub_carrier for c in sig.input_sorts)
+    sub_sig = OperationSignature(H_ins, H_T; totality=:total)
+    iotas = [inclusions[c.decl.semantic_key].inclusion_op.op_sym for c in sig.input_sorts]
+    schema = build_relation_schema(sub_sig, (args...) -> begin
+        hs = args[1:end-1]; h_out = args[end]
+        mapped_in = FormalTerm[apply_term(iotas[i], hs[i]) for i in 1:length(hs)]
+        instantiate_relation_schema(op.rel_schema, mapped_in, apply_term(iota_T, h_out))
+    end)
     return sub_sig, schema
 end
 
@@ -199,6 +230,50 @@ function prove_induced_operation_totality(theory::TheorySnapshot, op::UniversalO
         root = _forall_intro!(b, fa_h1, h1, _forall_intro!(b, fa_h2, h2, body))
         cert = _finish(b, root)
         return declare_theorem(theory, key, name, target, checked_proof(theory, target, prems, cert))
+    elseif op isa RelationalOperation
+        # op.totality: ∀x1..xn, ∃v∈T, M_A(x1..xn, v)
+        # closure_ev: ∀h1..hn, ∀v∈T, M_A(ι1(h1)..ιn(hn), v) ⇒ ∃h∈H_T, v =_T ι_T(h)
+        # target: ∀h1..hn, ∃h∈H_T, ∃v∈T, M_A(ι1(h1)..ιn(hn), v) ∧ v =_T ι_T(h)
+        n = arity(sig)
+        iotas = [inclusions[c.decl.semantic_key].inclusion_op.op_sym for c in sig.input_sorts]
+        prems = (_premise_for(op.totality), _premise_for(closure_ev))
+        b = _CertBuilder()
+        next_h = 3
+        hs = ParameterTerm[]; fa_fs = FormalFormula[]; ctx_mems = FormalFormula[]
+        cur_f = target
+        for i in 1:n
+            push!(fa_fs, cur_f)
+            hi = ParameterTerm("irt_h$(i)", ObjectKind)
+            push!(hs, hi)
+            push!(ctx_mems, membership_formula(hi, sub_sig.input_sorts[i].symbol))
+            next_h += 1
+            cur_f = substitute_bound(cur_f.body, hi)
+        end
+        ex_ho_f = cur_f
+        ctx = FormationContext(ctx_mems...)
+        mapped_hs = FormalTerm[apply_term(iotas[i], hs[i]; context=ctx) for i in 1:n]
+
+        v = ParameterTerm("irt_v", ObjectKind)
+        mv_h = next_h + 1; next_h += 2
+        ho = ParameterTerm("irt_ho", ObjectKind)
+        eq_h = next_h + 1; next_h += 2
+
+        ex_v = _hyp!(b, 1)
+        for mh in mapped_hs; ex_v = _forall_elim!(b, ex_v, mh); end
+
+        cl_n = _hyp!(b, 2)
+        for hi in hs; cl_n = _forall_elim!(b, cl_n, hi); end
+        ex_ho = _imp_elim!(b, _forall_elim!(b, cl_n, v), _hyp!(b, mv_h))
+
+        ex_v_f = substitute_bound(ex_ho_f.body, ho)
+        conj = _and_intro!(b, _hyp!(b, mv_h), _hyp!(b, eq_h))
+        n_v = _exists_intro!(b, ex_v_f, v, conj)
+        n_ho = _exists_intro!(b, ex_ho_f, ho, n_v)
+        body = _exists_elim!(b, ex_v, v, _exists_elim!(b, ex_ho, ho, n_ho))
+        for i in n:-1:1
+            body = _forall_intro!(b, fa_fs[i], hs[i], body)
+        end
+        return declare_theorem(theory, key, name, target, checked_proof(theory, target, prems, _finish(b, body)))
     end
     error("Unsupported operation in prove_induced_operation_totality: $(typeof(op))")
 end
@@ -354,6 +429,83 @@ function prove_induced_operation_respectfulness(theory::TheorySnapshot, op::Univ
             _forall_intro!(b, fa3, x1p, _forall_intro!(b, fa4, x2p,
                 _forall_intro!(b, fa5, y, _forall_intro!(b, fa6, yp, _imp_intro!(b, imp_f.antecedent, body)))))))
         return declare_theorem(theory, key, name, target, checked_proof(theory, target, prems, _finish(b, root)))
+    elseif op isa RelationalOperation
+        n = arity(sig)
+        iotas = [inclusions[c.decl.semantic_key].inclusion_op.op_sym for c in sig.input_sorts]
+        prems = Any[
+            AdmissionAssumptionPremise(T_car.sym_ref),
+            AdmissionAssumptionPremise(T_car.trans_ref),
+            _premise_for(n == 0 ? op.functionality : op.respectfulness),
+            _premise_for(inc_T.injective_ev)
+        ]
+        iota_resp_idx = Int[]
+        for c in sig.input_sorts
+            push!(prems, AdmissionAssumptionPremise(inclusions[c.decl.semantic_key].inclusion_op.op_resp_ref))
+            push!(iota_resp_idx, length(prems))
+        end
+        b = _CertBuilder()
+        next_h = length(prems) + 1
+        ctx_mems = FormalFormula[]
+        xs = ParameterTerm[]; xps = ParameterTerm[]; fa_fs = FormalFormula[]
+        cur_f = target
+        for i in 1:n
+            push!(fa_fs, cur_f)
+            xi = ParameterTerm("irr_x$(i)", ObjectKind)
+            push!(xs, xi); push!(ctx_mems, membership_formula(xi, sub_sig.input_sorts[i].symbol))
+            next_h += 1
+            cur_f = substitute_bound(cur_f.body, xi)
+        end
+        for i in 1:n
+            push!(fa_fs, cur_f)
+            xpi = ParameterTerm("irr_xp$(i)", ObjectKind)
+            push!(xps, xpi); push!(ctx_mems, membership_formula(xpi, sub_sig.input_sorts[i].symbol))
+            next_h += 1
+            cur_f = substitute_bound(cur_f.body, xpi)
+        end
+        fa_y = cur_f; y = ParameterTerm("irr_y", ObjectKind)
+        push!(ctx_mems, membership_formula(y, H_T.symbol)); next_h += 1
+        fa_yp = substitute_bound(fa_y.body, y); yp = ParameterTerm("irr_yp", ObjectKind)
+        push!(ctx_mems, membership_formula(yp, H_T.symbol)); next_h += 1
+        imp_f = substitute_bound(fa_yp.body, yp)
+        ant_h = next_h; next_h += 1
+
+        v1 = ParameterTerm("irr_v1", ObjectKind); c1_h = next_h + 1; next_h += 2
+        v2 = ParameterTerm("irr_v2", ObjectKind); c2_h = next_h + 1; next_h += 2
+        ctx = FormationContext(ctx_mems...)
+
+        rels_n = n == 0 ? _hyp!(b, ant_h) : _and_r!(b, _hyp!(b, ant_h))
+        m1_n = _and_l!(b, _hyp!(b, c1_h)); v1_eq_iy = _and_r!(b, _hyp!(b, c1_h))
+        m2_n = _and_l!(b, _hyp!(b, c2_h)); v2_eq_iyp = _and_r!(b, _hyp!(b, c2_h))
+
+        v1_eq_v2 = if n == 0
+            fn = _forall_elim!(b, _forall_elim!(b, _hyp!(b, 3), v1), v2)
+            _imp_elim!(b, fn, _and_intro!(b, m1_n, m2_n))
+        else
+            eq_nodes = _unpack_left_and!(b, _and_l!(b, _hyp!(b, ant_h)), n)
+            mapped_eqs = Int[_map_resp!(b, _hyp!(b, iota_resp_idx[i]), xs[i], xps[i], eq_nodes[i]) for i in 1:n]
+            mapped_eq_conj = _pack_left_and!(b, mapped_eqs)
+            rn = _hyp!(b, 3)
+            for i in 1:n; rn = _forall_elim!(b, rn, apply_term(iotas[i], xs[i]; context=ctx)); end
+            for i in 1:n; rn = _forall_elim!(b, rn, apply_term(iotas[i], xps[i]; context=ctx)); end
+            rn = _forall_elim!(b, _forall_elim!(b, rn, v1), v2)
+            _imp_elim!(b, rn, _and_intro!(b, mapped_eq_conj, _and_intro!(b, m1_n, m2_n)))
+        end
+
+        iy = apply_term(iota_T, y; context=ctx); iyp = apply_term(iota_T, yp; context=ctx)
+        it_eq = _eq_chain!(b, _hyp!(b, 2), _hyp!(b, 1), [
+            (iy, v1, :sym, v1_eq_iy),
+            (v1, v2, v1_eq_v2),
+            (v2, iyp, v2_eq_iyp)
+        ])
+        y_eq_yp = _imp_elim!(b, _forall_elim!(b, _forall_elim!(b, _hyp!(b, 4), y), yp), it_eq)
+        body = _exists_elim!(b, _and_l!(b, rels_n), v1,
+            _exists_elim!(b, _and_r!(b, rels_n), v2, y_eq_yp))
+        body = _forall_intro!(b, fa_y, y, _forall_intro!(b, fa_yp, yp, _imp_intro!(b, imp_f.antecedent, body)))
+        all_p = vcat(xs, xps)
+        for i in length(all_p):-1:1
+            body = _forall_intro!(b, fa_fs[i], all_p[i], body)
+        end
+        return declare_theorem(theory, key, name, target, checked_proof(theory, target, Tuple(prems), _finish(b, body)))
     end
     error("Unsupported operation in prove_induced_operation_respectfulness: $(typeof(op))")
 end
@@ -467,7 +619,8 @@ Generically construct a `QualifiedRelationalSubalgebra` for ANY multi-sorted
 function construct_relational_subalgebra(theory::TheorySnapshot, parent_spec::GenerativeTheorySpec,
         inclusions::AbstractDict{String, SubcarrierInclusion},
         closure_evidences::AbstractDict{String, <:AlgebraicEvidence};
-        key_prefix::String = "gen2.subalg")
+        key_prefix::String = "gen2.subalg",
+        inherit_laws::Bool = false)
     t_cur = theory
     inc_dict = Dict{String, SubcarrierInclusion}(k => v for (k, v) in inclusions)
     cl_dict = Dict{String, AlgebraicEvidence}(k => v for (k, v) in closure_evidences)
@@ -485,7 +638,74 @@ function construct_relational_subalgebra(theory::TheorySnapshot, parent_spec::Ge
     end
 
     sub_cars = AlgebraicCarrier[inc_dict[c.decl.semantic_key].sub_carrier for c in parent_spec.carriers]
-    sub_spec = generative_theory_spec(t_cur, sub_cars, sub_ops, EquationalLaw[])
-    subalg = QualifiedRelationalSubalgebra(parent_spec, sub_spec, inc_dict, op_dict, cl_dict, :qualified_relational)
+    base_spec = generative_theory_spec(t_cur, sub_cars, sub_ops, EquationalLaw[])
+    if !inherit_laws || isempty(parent_spec.laws)
+        status = isempty(parent_spec.laws) && inherit_laws ? :full_equational_theory_inherited : :qualified_relational
+        subalg = QualifiedRelationalSubalgebra(parent_spec, base_spec, inc_dict, op_dict, cl_dict, status)
+        return t_cur, subalg
+    end
+
+    tmp_subalg = QualifiedRelationalSubalgebra(parent_spec, base_spec, inc_dict, op_dict, cl_dict, :qualified_signature_only)
+    inherited_laws = EquationalLaw[]
+    skipped = 0
+    for (idx, law) in enumerate(parent_spec.laws)
+        t_cur, thm = inherit_equational_identity(t_cur, tmp_subalg, law;
+            key="$(key_prefix).law.$(idx).$(law.name)",
+            name="Inherited $(law.name)")
+        lifted_lhs = lift_term_to_subalgebra(tmp_subalg, law.lhs)
+        lifted_rhs = lift_term_to_subalgebra(tmp_subalg, law.rhs)
+        lifted_conds = Pair{AlgTerm, AlgTerm}[
+            lift_term_to_subalgebra(tmp_subalg, cl) => lift_term_to_subalgebra(tmp_subalg, cr)
+            for (cl, cr) in law.conditions
+        ]
+        reg_law = register_equational_law(t_cur, law.name, thm, lifted_lhs, lifted_rhs;
+            conditions=lifted_conds, bidirectional=law.bidirectional)
+        push!(inherited_laws, reg_law)
+    end
+    full_spec = generative_theory_spec(t_cur, sub_cars, sub_ops, inherited_laws)
+    status = skipped == 0 ? :full_equational_theory_inherited : :partial_theory_inherited
+    subalg = QualifiedRelationalSubalgebra(parent_spec, full_spec, inc_dict, op_dict, cl_dict, status)
     return t_cur, subalg
+end
+
+"""
+    prove_composed_injection_injectivity(theory::TheorySnapshot,
+        inc_inner::SubcarrierInclusion, inc_outer::SubcarrierInclusion;
+        key, name) -> (TheorySnapshot, Theorem)
+
+Given `j : C → B` (`inc_inner`) and `ι : B → A` (`inc_outer`), prove that the
+composed mathematical expression `x ↦ ι(j(x))` is injective modulo setoid equality:
+`∀c_1, c_2 ∈ C, ι(j(c_1)) =_A ι(j(c_2)) ⇒ c_1 =_C c_2`.
+Does NOT fabricate a new `MapDeclaration`.
+"""
+function prove_composed_injection_injectivity(theory::TheorySnapshot,
+        inc_inner::SubcarrierInclusion, inc_outer::SubcarrierInclusion;
+        key::String = "gen2b.comp_inj",
+        name::String = "Composed injection injectivity")
+    inc_inner.parent_carrier.decl == inc_outer.sub_carrier.decl ||
+        throw(ArgumentError("Composed injection carrier mismatch: inner parent != outer sub"))
+    C_car = inc_inner.sub_carrier
+    A_car = inc_outer.parent_carrier
+    j_sym = inc_inner.inclusion_op.op_sym
+    i_sym = inc_outer.inclusion_op.op_sym
+    target = forall_in(C_car.symbol, c1 ->
+        forall_in(C_car.symbol, c2 ->
+            implies_formula(
+                element_equality_formula(A_car.symbol,
+                    apply_term(i_sym, apply_term(j_sym, c1)),
+                    apply_term(i_sym, apply_term(j_sym, c2))),
+                element_equality_formula(C_car.symbol, c1, c2)
+            )
+        )
+    )
+    prems = (_premise_for(inc_outer.injective_ev), _premise_for(inc_inner.injective_ev))
+    b = _CertBuilder()
+    c1 = ParameterTerm("ci_c1", ObjectKind); c2 = ParameterTerm("ci_c2", ObjectKind)
+    fa1 = target; fa2 = substitute_bound(fa1.body, c1); imp_f = substitute_bound(fa2.body, c2)
+    ctx = FormationContext(membership_formula(c1, C_car.symbol), membership_formula(c2, C_car.symbol))
+    jc1 = apply_term(j_sym, c1; context=ctx); jc2 = apply_term(j_sym, c2; context=ctx)
+    b_eq = _imp_elim!(b, _forall_elim!(b, _forall_elim!(b, _hyp!(b, 1), jc1), jc2), _hyp!(b, 5))
+    c_eq = _imp_elim!(b, _forall_elim!(b, _forall_elim!(b, _hyp!(b, 2), c1), c2), b_eq)
+    root = _forall_intro!(b, fa1, c1, _forall_intro!(b, fa2, c2, _imp_intro!(b, imp_f.antecedent, c_eq)))
+    return declare_theorem(theory, key, name, target, checked_proof(theory, target, prems, _finish(b, root)))
 end
