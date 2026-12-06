@@ -98,6 +98,14 @@ function _verify_universal_op_in_theory(theory::TheorySnapshot, op::UniversalOpe
         _verify_total_map_in_theory(theory, op.op_map, op.op_resp_ref, op.singleton.carrier.decl, op.carrier.decl, label)
         _verify_evidence(theory, op.singleton.nonempty, statement(op.singleton.nonempty), "$(label) singleton.nonempty")
         _verify_evidence(theory, op.singleton.unique, statement(op.singleton.unique), "$(label) singleton.unique")
+    elseif op isa RelationalOperation
+        for (i, c) in enumerate(op.signature.input_sorts)
+            _verify_carrier_in_theory(theory, c, "$(label) relational input $(i)")
+        end
+        _verify_carrier_in_theory(theory, op.signature.output_sort, "$(label) relational output")
+        _verify_evidence(theory, op.totality, relational_totality_formula(op.signature, op.rel_schema), "$(label) totality")
+        _verify_evidence(theory, op.functionality, relational_functionality_formula(op.signature, op.rel_schema), "$(label) functionality")
+        _verify_evidence(theory, op.respectfulness, relational_respectfulness_formula(op.signature, op.rel_schema), "$(label) respectfulness")
     elseif op isa TernaryOperation
         for c in op.presentation.carriers
             _verify_carrier_in_theory(theory, c, "$(label) input carrier")

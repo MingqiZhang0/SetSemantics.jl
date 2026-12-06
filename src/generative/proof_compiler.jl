@@ -130,6 +130,30 @@ function _materialize_term!(st::_CompilerState, t::AlgTerm, env::Dict{String, Fo
             node = _EvalNode(t, val, pw, Int[eq1, eq2, eq3], _EvalNode[c1, c2, c3])
             close_fn = body -> close1(close2(close3(_exists_elim!(st.b, ex_p, pw, body))))
             return node, close_fn
+        elseif op isa RelationalOperation
+            children = _EvalNode[]
+            closes = Function[]
+            for a in t.args
+                ci, cl = _materialize_term!(st, a, env; reuse=reuse)
+                push!(children, ci); push!(closes, cl)
+            end
+            ex_y = _hyp!(st.b, st.op_ex_idx[k])
+            for c in children
+                ex_y = _forall_elim!(st.b, ex_y, c.val)
+            end
+            yw = _fresh_param!(st, "mry")
+            push!(st.ctx_mems, membership_formula(yw, op.signature.output_sort.symbol))
+            rel_h = st.next_hyp + 1
+            st.next_hyp += 2
+            node = _EvalNode(t, yw, yw, Int[_hyp!(st.b, rel_h)], children)
+            close_fn = body -> begin
+                res = _exists_elim!(st.b, ex_y, yw, body)
+                for i in length(closes):-1:1
+                    res = closes[i](res)
+                end
+                return res
+            end
+            return node, close_fn
         end
     end
     error("Unsupported AlgTerm in _materialize_term!: $(typeof(t))")
@@ -188,6 +212,22 @@ function _eval_equal!(st::_CompilerState, n1::_EvalNode, n2::_EvalNode)
             ant = _and_intro!(st.b, p_eqs[1], _and_intro!(st.b, p_eqs[2], p_eqs[3]))
             p_eq_q = _imp_elim!(st.b, _forall_elim!(st.b, _forall_elim!(st.b, _hyp!(st.b, st.op_uniq_idx[k]), n1.witness), n2.witness), ant)
             return _map_resp!(st.b, h_resp, n1.witness, n2.witness, p_eq_q)
+        elseif op isa RelationalOperation
+            n = length(n1.children)
+            if n == 0
+                fn_n = _forall_elim!(st.b, _forall_elim!(st.b, _hyp!(st.b, st.op_uniq_idx[k]), n1.val), n2.val)
+                return _imp_elim!(st.b, fn_n, _and_intro!(st.b, n1.proj_eqs[1], n2.proj_eqs[1]))
+            end
+            eqs = Int[_eval_equal!(st, n1.children[i], n2.children[i]) for i in 1:n]
+            eq_conj = eqs[1]
+            for j in 2:n
+                eq_conj = _and_intro!(st.b, eq_conj, eqs[j])
+            end
+            rn = h_resp
+            for c in n1.children; rn = _forall_elim!(st.b, rn, c.val); end
+            for c in n2.children; rn = _forall_elim!(st.b, rn, c.val); end
+            rn = _forall_elim!(st.b, _forall_elim!(st.b, rn, n1.val), n2.val)
+            return _imp_elim!(st.b, rn, _and_intro!(st.b, eq_conj, _and_intro!(st.b, n1.proj_eqs[1], n2.proj_eqs[1])))
         end
     end
     error("Unsupported AlgTerm in _eval_equal!: $(typeof(t))")
@@ -244,6 +284,14 @@ function _collect_law_inst!(st::_CompilerState, pat::AlgTerm, ev::_EvalNode,
                     apply_term(p_syms[i], ev.witness; context=ctx), ev.children[i].val, vi, ev.proj_eqs[i], eqi))
             end
             push!(guards, _and_intro!(st.b, gs[1], _and_intro!(st.b, gs[2], gs[3])))
+            c_key = term_carrier(pat).decl.semantic_key
+            return ev.val, _eq_refl!(st.b, _hyp!(st.b, st.refl_idx[c_key]), ev.val)
+        elseif op isa RelationalOperation
+            for i in 1:length(pat.args)
+                _collect_law_inst!(st, pat.args[i], ev.children[i], subst_evals, witnesses, guards)
+            end
+            push!(witnesses, ev.val)
+            push!(guards, ev.proj_eqs[1])
             c_key = term_carrier(pat).decl.semantic_key
             return ev.val, _eq_refl!(st.b, _hyp!(st.b, st.refl_idx[c_key]), ev.val)
         end
@@ -514,13 +562,19 @@ function compile_equational_proof(spec::GenerativeTheorySpec, trace::EquationalP
     op_resp_idx = Dict{String, Int}(); op_ex_idx = Dict{String, Int}(); op_uniq_idx = Dict{String, Int}()
     for op in ops
         k = operation_key(op)
-        push!(prems, AdmissionAssumptionPremise(op.op_resp_ref)); op_resp_idx[k] = length(prems)
-        if op isa BinaryOperation || op isa HeterogeneousBinaryOperation || op isa TernaryOperation
-            push!(prems, TopLevelAxiomPremise(declaration_ref(op.presentation.pair_exists))); op_ex_idx[k] = length(prems)
-            push!(prems, TopLevelAxiomPremise(declaration_ref(op.presentation.pair_unique))); op_uniq_idx[k] = length(prems)
-        elseif op isa NullaryOperation
-            push!(prems, _premise_for(op.singleton.nonempty)); op_ex_idx[k] = length(prems)
-            push!(prems, _premise_for(op.singleton.unique)); op_uniq_idx[k] = length(prems)
+        if op isa RelationalOperation
+            push!(prems, _premise_for(op.respectfulness)); op_resp_idx[k] = length(prems)
+            push!(prems, _premise_for(op.totality)); op_ex_idx[k] = length(prems)
+            push!(prems, _premise_for(op.functionality)); op_uniq_idx[k] = length(prems)
+        else
+            push!(prems, AdmissionAssumptionPremise(op.op_resp_ref)); op_resp_idx[k] = length(prems)
+            if op isa BinaryOperation || op isa HeterogeneousBinaryOperation || op isa TernaryOperation
+                push!(prems, TopLevelAxiomPremise(declaration_ref(op.presentation.pair_exists))); op_ex_idx[k] = length(prems)
+                push!(prems, TopLevelAxiomPremise(declaration_ref(op.presentation.pair_unique))); op_uniq_idx[k] = length(prems)
+            elseif op isa NullaryOperation
+                push!(prems, _premise_for(op.singleton.nonempty)); op_ex_idx[k] = length(prems)
+                push!(prems, _premise_for(op.singleton.unique)); op_uniq_idx[k] = length(prems)
+            end
         end
     end
     law_idx = Dict{String, Int}()
@@ -596,6 +650,20 @@ function compile_equational_proof(spec::GenerativeTheorySpec, trace::EquationalP
                 g_slot = guard_count[]
                 val = apply_term(op.op_sym, pw; context=_cur_ctx(st))
                 return (_EvalNode(t, val, pw, Int[g_slot], _EvalNode[c1, c2, c3]), g_slot)
+            elseif op isa RelationalOperation
+                children = _EvalNode[]
+                for a in t.args
+                    ci, _ = intro_term_witnesses!(a)
+                    push!(children, ci)
+                end
+                yw = _fresh_param!(st, "gw_ry")
+                push!(fa_stack, (cur_f, yw))
+                push!(st.ctx_mems, membership_formula(yw, op.signature.output_sort.symbol))
+                st.next_hyp += 1
+                cur_f = substitute_bound(cur_f.body, yw)
+                guard_count[] += 1
+                g_slot = guard_count[]
+                return (_EvalNode(t, yw, yw, Int[g_slot], children), g_slot)
             end
         end
         error("Unsupported AlgTerm in intro_term_witnesses!: $(typeof(t))")
@@ -645,6 +713,8 @@ function compile_equational_proof(spec::GenerativeTheorySpec, trace::EquationalP
             e1 = _and_l!(st.b, g_node)
             e23 = _and_r!(st.b, g_node)
             return _EvalNode(n.term, n.val, n.witness, Int[e1, _and_l!(st.b, e23), _and_r!(st.b, e23)], new_children)
+        elseif n.term.op isa RelationalOperation
+            return _EvalNode(n.term, n.val, n.witness, Int[g_node], new_children)
         else
             return _EvalNode(n.term, n.val, n.witness, Int[_and_l!(st.b, g_node), _and_r!(st.b, g_node)], new_children)
         end
@@ -825,6 +895,9 @@ function compose_equational_theorems(theory::TheorySnapshot,
         elseif op isa NullaryOperation
             push!(prems, _premise_for(op.singleton.nonempty))
             op_ex_idx[k] = length(prems)
+        elseif op isa RelationalOperation
+            push!(prems, _premise_for(op.totality))
+            op_ex_idx[k] = length(prems)
         end
     end
 
@@ -885,6 +958,20 @@ function compose_equational_theorems(theory::TheorySnapshot,
                 guard_count[] += 1; g_slot = guard_count[]
                 val = apply_term(op.op_sym, pw; context=_cur_ctx(st))
                 return (_EvalNode(t, val, pw, Int[g_slot], _EvalNode[c1, c2, c3]), g_slot)
+            elseif op isa RelationalOperation
+                children = _EvalNode[]
+                for a in t.args
+                    ci, _ = intro_term_witnesses!(a)
+                    push!(children, ci)
+                end
+                yw = _fresh_param!(st, "gw_ry")
+                push!(fa_stack, (cur_f, yw))
+                push!(st.ctx_mems, membership_formula(yw, op.signature.output_sort.symbol))
+                st.next_hyp += 1
+                cur_f = substitute_bound(cur_f.body, yw)
+                guard_count[] += 1
+                g_slot = guard_count[]
+                return (_EvalNode(t, yw, yw, Int[g_slot], children), g_slot)
             end
         end
         error("Unsupported AlgTerm in compose_equational_theorems: $(typeof(t))")
@@ -994,15 +1081,39 @@ For multi-step traces `t_0 = t_1 = ... = t_m`, compiles each single step as a
 and composes them pairwise via `compose_equational_theorems` (`TheoremPremise`) to
 obtain a `KernelChecked` `Theorem` for the original full goal `E(t_0, t_m)`.
 """
+function _validate_trace_integrity(trace::EquationalProofTrace)
+    trace.status === :proved ||
+        throw(ArgumentError("Cannot compile non-proved trace (status = :$(trace.status))"))
+    if isempty(trace.steps)
+        alg_term_equal(trace.lhs, trace.rhs) ||
+            throw(ArgumentError("Empty trace has mismatched lhs ($(alg_term_string(trace.lhs))) and rhs ($(alg_term_string(trace.rhs)))"))
+        return nothing
+    end
+    alg_term_equal(trace.steps[1].from_term, trace.lhs) ||
+        throw(ArgumentError("Trace step 1 from_term ($(alg_term_string(trace.steps[1].from_term))) does not match trace.lhs ($(alg_term_string(trace.lhs)))"))
+    for i in 2:length(trace.steps)
+        prev_to = trace.steps[i-1].to_term
+        cur_from = trace.steps[i].from_term
+        alg_term_equal(prev_to, cur_from) ||
+            throw(ArgumentError("Trace discontinuity between step $(i-1) to_term ($(alg_term_string(prev_to))) and step $(i) from_term ($(alg_term_string(cur_from)))"))
+    end
+    alg_term_equal(trace.steps[end].to_term, trace.rhs) ||
+        throw(ArgumentError("Trace final step to_term ($(alg_term_string(trace.steps[end].to_term))) does not match trace.rhs ($(alg_term_string(trace.rhs)))"))
+    return nothing
+end
+
 function compile_equational_proof_compositional(spec::GenerativeTheorySpec, trace::EquationalProofTrace;
         key::String = "gen1.comp.$(hash((alg_term_string(trace.lhs), alg_term_string(trace.rhs))))",
         name::String = "GEN1 composed $(alg_term_string(trace.lhs)) = $(alg_term_string(trace.rhs))",
         lemma_prefix::String = "$(key).lemma")
+    _validate_trace_integrity(trace)
     if length(trace.steps) <= 1
-        return compile_equational_proof(spec, trace; key=key, name=name)
+        th_out, thm_out = compile_equational_proof(spec, trace; key=key, name=name)
+        expected = elaborate_conditional_term_equation(trace.conditions, trace.lhs, trace.rhs)
+        canonicalize(statement(thm_out)) == canonicalize(expected) ||
+            throw(ArgumentError("Compiled theorem statement does not match requested target equation"))
+        return th_out, thm_out
     end
-    trace.status === :proved ||
-        throw(ArgumentError("Cannot compile non-proved trace (status = :$(trace.status))"))
     trace.theory_digest == string(theory_digest(spec.theory)) ||
         throw(ArgumentError("ProofTrace theory_digest does not match GenerativeTheorySpec.theory"))
 
@@ -1030,6 +1141,9 @@ function compile_equational_proof_compositional(spec::GenerativeTheorySpec, trac
         th_cur, acc_thm = compose_equational_theorems(th_cur, trace.lhs, si.from_term, si.to_term,
             acc_thm, step_thm; conditions=trace.conditions, key=c_key, name=c_name)
     end
+    expected = elaborate_conditional_term_equation(trace.conditions, trace.lhs, trace.rhs)
+    canonicalize(statement(acc_thm)) == canonicalize(expected) ||
+        throw(ArgumentError("Compiled compositional theorem statement does not match requested target equation"))
     return th_cur, acc_thm
 end
 
@@ -1085,6 +1199,9 @@ function discharge_conditional_theorem(theory::TheorySnapshot,
             op_ex_idx[k] = length(prems)
         elseif op isa NullaryOperation
             push!(prems, _premise_for(op.singleton.nonempty))
+            op_ex_idx[k] = length(prems)
+        elseif op isa RelationalOperation
+            push!(prems, _premise_for(op.totality))
             op_ex_idx[k] = length(prems)
         end
     end

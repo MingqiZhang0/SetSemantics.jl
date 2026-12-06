@@ -153,6 +153,20 @@ function elaborate_term_equation(lhs::AlgTerm, rhs::AlgTerm)
                         )
                     )
                 )
+            elseif op isa RelationalOperation
+                T_sym = op.signature.output_sort.symbol
+                function elab_rel_args(idx::Int, vals::Vector{FormalTerm}, gs::Vector{FormalFormula})
+                    if idx > length(t.args)
+                        return forall_in(T_sym, y_w -> begin
+                            rel_guard = instantiate_relation_schema(op.rel_schema, vals, y_w)
+                            cont(y_w, vcat(gs, FormalFormula[rel_guard]))
+                        end)
+                    end
+                    return elab_term(t.args[idx], env, (vi, gi) ->
+                        elab_rel_args(idx + 1, vcat(vals, FormalTerm[vi]), vcat(gs, gi))
+                    )
+                end
+                return elab_rel_args(1, FormalTerm[], FormalFormula[])
             end
         end
         error("Unsupported AlgTerm: $(typeof(t))")

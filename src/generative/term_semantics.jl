@@ -206,6 +206,20 @@ function elaborate_conditional_term_equation(conditions::Vector{Pair{AlgTerm, Al
                         )
                     )
                 )
+            elseif op isa RelationalOperation
+                T_sym = op.signature.output_sort.symbol
+                function elab_rel_args(idx::Int, vals::Vector{FormalTerm}, gs::Vector{FormalFormula})
+                    if idx > length(t.args)
+                        return forall_in(T_sym, y_w -> begin
+                            rel_guard = instantiate_relation_schema(op.rel_schema, vals, y_w)
+                            cont(y_w, vcat(gs, FormalFormula[rel_guard]))
+                        end)
+                    end
+                    return elab_term(t.args[idx], env, (vi, gi) ->
+                        elab_rel_args(idx + 1, vcat(vals, FormalTerm[vi]), vcat(gs, gi))
+                    )
+                end
+                return elab_rel_args(1, FormalTerm[], FormalFormula[])
             end
         end
         error("Unsupported AlgTerm: $(typeof(t))")
@@ -362,6 +376,21 @@ function term_eval_formula(t::AlgTerm, env::Dict{String, FormalTerm}, result::Fo
                     ), context
                 ), context
             )
+        elseif op isa RelationalOperation
+            in_sorts = op.signature.input_sorts
+            n = length(in_sorts)
+            if n == 0
+                return instantiate_relation_schema(op.rel_schema, FormalTerm[], result; context=context)
+            end
+            function bind_rel_args(idx::Int, vs::Vector{FormalTerm})
+                if idx > n
+                    ev_conj = foldl((a, b) -> and_formula(a, b),
+                        [term_eval_formula(t.args[i], env, vs[i]; context=context) for i in 1:n])
+                    return and_formula(ev_conj, instantiate_relation_schema(op.rel_schema, vs, result; context=context))
+                end
+                return _ctx_ex(in_sorts[idx].symbol, vi -> bind_rel_args(idx + 1, vcat(vs, FormalTerm[vi])), context)
+            end
+            return bind_rel_args(1, FormalTerm[])
         end
     end
     error("Unsupported AlgTerm: $(typeof(t))")
@@ -495,6 +524,9 @@ function prove_term_eval_existence(theory::TheorySnapshot, t::AlgTerm;
         elseif op isa TernaryOperation
             push!(prems, TopLevelAxiomPremise(declaration_ref(op.presentation.pair_exists)))
             op_ex_idx[k] = length(prems)
+        elseif op isa RelationalOperation
+            push!(prems, _premise_for(op.totality))
+            op_ex_idx[k] = length(prems)
         end
     end
 
@@ -606,6 +638,46 @@ function prove_term_eval_existence(theory::TheorySnapshot, t::AlgTerm;
                         end)
                     )
                 )
+            elseif op isa RelationalOperation
+                n = length(sub.args)
+                T_sym = op.signature.output_sort.symbol
+                function eval_rel_args(idx::Int, vs::Vector{FormalTerm}, pns::Vector{Int})
+                    if idx > n
+                        ex_y = _hyp!(b, op_ex_idx[operation_key(op)])
+                        for vi in vs
+                            ex_y = _forall_elim!(b, ex_y, vi)
+                        end
+                        yw = fresh_param("ry")
+                        push!(ctx_mems, membership_formula(yw, T_sym))
+                        rel_hyp_idx = next_hyp + 1
+                        next_hyp += 2 # yw∈T, M_ω(vs..., yw)
+                        ctx = FormationContext(ctx_mems...)
+                        val_node = if n == 0
+                            _hyp!(b, rel_hyp_idx)
+                        else
+                            ev_conj = pns[1]
+                            for j in 2:n
+                                ev_conj = _and_intro!(b, ev_conj, pns[j])
+                            end
+                            inner = _and_intro!(b, ev_conj, _hyp!(b, rel_hyp_idx))
+                            ex_fs = FormalFormula[term_eval_formula(sub, env, yw; context=ctx)]
+                            for j in 1:(n-1)
+                                push!(ex_fs, substitute_bound(ex_fs[end].body, vs[j]))
+                            end
+                            cur_n = inner
+                            for j in n:-1:1
+                                cur_n = _exists_intro!(b, ex_fs[j], vs[j], cur_n)
+                            end
+                            cur_n
+                        end
+                        body_node = cont(yw, val_node)
+                        return _exists_elim!(b, ex_y, yw, body_node)
+                    end
+                    return build_eval(sub.args[idx], (vi, pi_node) ->
+                        eval_rel_args(idx + 1, vcat(vs, FormalTerm[vi]), vcat(pns, Int[pi_node]))
+                    )
+                end
+                return eval_rel_args(1, FormalTerm[], Int[])
             end
         end
         error("Unsupported AlgTerm: $(typeof(sub))")
@@ -616,7 +688,7 @@ function prove_term_eval_existence(theory::TheorySnapshot, t::AlgTerm;
         root = _forall_intro!(b, fa_formulas[i], var_params[i], root)
     end
 
-    cert = _finish(b, root)
+    cert = _prune_certificate(b, root)
     checked = checked_proof(theory, target, Tuple(prems), cert)
     return declare_theorem(theory, key, name, target, checked)
 end
@@ -649,20 +721,27 @@ function prove_term_eval_uniqueness(theory::TheorySnapshot, t::AlgTerm;
     op_uniq_idx = Dict{String, Int}()
     for op in ops
         k = operation_key(op)
-        push!(prems, AdmissionAssumptionPremise(op.op_resp_ref))
-        op_resp_idx[k] = length(prems)
-        if op isa BinaryOperation
-            push!(prems, TopLevelAxiomPremise(declaration_ref(op.presentation.pair_unique)))
+        if op isa RelationalOperation
+            push!(prems, _premise_for(op.respectfulness))
+            op_resp_idx[k] = length(prems)
+            push!(prems, _premise_for(op.functionality))
             op_uniq_idx[k] = length(prems)
-        elseif op isa HeterogeneousBinaryOperation
-            push!(prems, TopLevelAxiomPremise(declaration_ref(op.presentation.pair_unique)))
-            op_uniq_idx[k] = length(prems)
-        elseif op isa NullaryOperation
-            push!(prems, _premise_for(op.singleton.unique))
-            op_uniq_idx[k] = length(prems)
-        elseif op isa TernaryOperation
-            push!(prems, TopLevelAxiomPremise(declaration_ref(op.presentation.pair_unique)))
-            op_uniq_idx[k] = length(prems)
+        else
+            push!(prems, AdmissionAssumptionPremise(op.op_resp_ref))
+            op_resp_idx[k] = length(prems)
+            if op isa BinaryOperation
+                push!(prems, TopLevelAxiomPremise(declaration_ref(op.presentation.pair_unique)))
+                op_uniq_idx[k] = length(prems)
+            elseif op isa HeterogeneousBinaryOperation
+                push!(prems, TopLevelAxiomPremise(declaration_ref(op.presentation.pair_unique)))
+                op_uniq_idx[k] = length(prems)
+            elseif op isa NullaryOperation
+                push!(prems, _premise_for(op.singleton.unique))
+                op_uniq_idx[k] = length(prems)
+            elseif op isa TernaryOperation
+                push!(prems, TopLevelAxiomPremise(declaration_ref(op.presentation.pair_unique)))
+                op_uniq_idx[k] = length(prems)
+            end
         end
     end
 
@@ -809,6 +888,71 @@ function prove_term_eval_uniqueness(theory::TheorySnapshot, t::AlgTerm;
                             _exists_elim!(b, nw, w1,
                                 _exists_elim!(b, _hyp!(b, hw1_ex), w2,
                                     _exists_elim!(b, _hyp!(b, hw2_ex), pw_p, body))))))
+            elseif op isa RelationalOperation
+                n = length(sub.args)
+                if n == 0
+                    fn_node = _forall_elim!(b, _forall_elim!(b, _hyp!(b, op_uniq_idx[k]), v_term), w_term)
+                    eq_vw = _imp_elim!(b, fn_node, _and_intro!(b, nv, nw))
+                    return cont(eq_vw)
+                end
+                in_sorts = op.signature.input_sorts
+                vs = ParameterTerm[]; ws = ParameterTerm[]
+                hv_hyps = Int[]; hw_hyps = Int[]
+                for i in 1:n
+                    vi = fresh_param("rv$(i)")
+                    push!(vs, vi); push!(ctx_mems, membership_formula(vi, in_sorts[i].symbol))
+                    push!(hv_hyps, next_hyp + 1); next_hyp += 2
+                end
+                for i in 1:n
+                    wi = fresh_param("rw$(i)")
+                    push!(ws, wi); push!(ctx_mems, membership_formula(wi, in_sorts[i].symbol))
+                    push!(hw_hyps, next_hyp + 1); next_hyp += 2
+                end
+                hv_body = _hyp!(b, hv_hyps[end])
+                hw_body = _hyp!(b, hw_hyps[end])
+                # Unpack left-nested ev_conj of length n
+                function unpack_n(node::Int, count::Int)
+                    res = Vector{Int}(undef, count)
+                    cur = node
+                    for j in count:-1:2
+                        res[j] = _and_r!(b, cur)
+                        cur = _and_l!(b, cur)
+                    end
+                    res[1] = cur
+                    return res
+                end
+                ev_vs = unpack_n(_and_l!(b, hv_body), n)
+                rel_v = _and_r!(b, hv_body)
+                ev_ws = unpack_n(_and_l!(b, hw_body), n)
+                rel_w = _and_r!(b, hw_body)
+
+                function prove_arg_eqs(idx::Int, eq_nodes::Vector{Int})
+                    if idx > n
+                        eq_conj = eq_nodes[1]
+                        for j in 2:n
+                            eq_conj = _and_intro!(b, eq_conj, eq_nodes[j])
+                        end
+                        rn = _hyp!(b, op_resp_idx[k])
+                        for vi in vs; rn = _forall_elim!(b, rn, vi); end
+                        for wi in ws; rn = _forall_elim!(b, rn, wi); end
+                        rn = _forall_elim!(b, _forall_elim!(b, rn, v_term), w_term)
+                        eq_vw = _imp_elim!(b, rn, _and_intro!(b, eq_conj, _and_intro!(b, rel_v, rel_w)))
+                        return cont(eq_vw)
+                    end
+                    return prove_uniq(sub.args[idx], vs[idx], ws[idx], ev_vs[idx], ev_ws[idx], eq_i ->
+                        prove_arg_eqs(idx + 1, vcat(eq_nodes, Int[eq_i]))
+                    )
+                end
+                body = prove_arg_eqs(1, Int[])
+                cur_n = body
+                for i in n:-1:2
+                    cur_n = _exists_elim!(b, _hyp!(b, hw_hyps[i-1]), ws[i], cur_n)
+                end
+                cur_n = _exists_elim!(b, nw, ws[1], cur_n)
+                for i in n:-1:2
+                    cur_n = _exists_elim!(b, _hyp!(b, hv_hyps[i-1]), vs[i], cur_n)
+                end
+                return _exists_elim!(b, nv, vs[1], cur_n)
             end
         end
         error("Unsupported AlgTerm in prove_term_eval_uniqueness: $(typeof(sub))")
@@ -822,7 +966,7 @@ function prove_term_eval_uniqueness(theory::TheorySnapshot, t::AlgTerm;
         root = _forall_intro!(b, fa_formulas[i], var_params[i], root)
     end
 
-    cert = _finish(b, root)
+    cert = _prune_certificate(b, root)
     checked = checked_proof(theory, target, Tuple(prems), cert)
     return declare_theorem(theory, key, name, target, checked)
 end

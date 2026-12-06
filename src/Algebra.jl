@@ -6,6 +6,7 @@ include("proof_helpers.jl")
 include("operations.jl")
 include("axioms.jl")
 include("universal_operations.jl")
+include("generative/relational_operations.jl")
 include("algebraic_terms.jl")
 include("structures.jl")
 include("morphisms.jl")
@@ -29,6 +30,9 @@ include("generative/proof_search.jl")
 include("generative/proof_compiler.jl")
 include("generative/theory_mapping.jl")
 include("generative/construction_contracts.jl")
+include("generative/substructure_construction.jl")
+include("generative/identity_inheritance.jl")
+include("generative/fixed_point_subalgebra.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -146,6 +150,18 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        discharge_conditional_theorem, DerivationResult, prove_equational_goal,
        TheoryMapping, translate_term, theory_mapping, transfer_proof_trace, transfer_theorem,
        substructure_closure_obligations, homomorphism_preservation_obligations,
-       congruence_compatibility_obligations, property_inheritance_classification
+       congruence_compatibility_obligations, property_inheritance_classification,
+       # JMC-GEN2: Relational Operations, Generic Substructures, Identity Inheritance, Fixed-Point Subalgebra
+       build_relation_schema, verify_relation_schema_domains, instantiate_relation_schema,
+       relational_totality_formula, relational_functionality_formula, relational_respectfulness_formula,
+       RelationalOperationCandidate, relational_operation_candidate,
+       RelationalOperation, qualify_relational_operation, operation_graph_schema,
+       SubcarrierInclusion, subcarrier_inclusion, induced_operation_schema,
+       prove_induced_operation_totality, prove_induced_operation_respectfulness,
+       prove_induced_operation_functionality, construct_induced_relational_operation,
+       QualifiedRelationalSubalgebra, construct_relational_subalgebra,
+       lift_term_to_subalgebra, inherit_equational_identity,
+       fixed_point_predicate, fixed_point_image_soundness_formula,
+       fixed_point_image_completeness_formula, prove_fixed_point_closure
 
 end # module Algebra

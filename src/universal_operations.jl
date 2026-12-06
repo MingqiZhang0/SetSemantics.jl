@@ -351,7 +351,7 @@ function ternary_operation(theory::TheorySnapshot,
     return t7, op
 end
 
-const UniversalOperation = Union{NullaryOperation, UnaryOperation, BinaryOperation, HeterogeneousBinaryOperation, TernaryOperation}
+# UniversalOperation is defined in generative/relational_operations.jl after RelationalOperation.
 
 # ---------------------------------------------------------------------------
 # P2A-C01: Universal Operation Qualification Validators in a TheorySnapshot
