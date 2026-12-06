@@ -618,9 +618,20 @@ struct LinearMap
     end
 end
 
+function _verify_module_homomorphism_in_theory(theory::TheorySnapshot, mh::ModuleHomomorphism, label::String="ModuleHomomorphism")
+    _verify_left_module_in_theory(theory, mh.domain_module, "$(label) domain")
+    _verify_left_module_in_theory(theory, mh.codomain_module, "$(label) codomain")
+    _verify_group_homomorphism_in_theory(theory, mh.additive_hom, "$(label) additive")
+    _verify_evidence(theory, mh.preserves_scalar,
+        scalar_preservation_formula(mh.domain_module.action, mh.codomain_module.action, mh.additive_hom.map_sym),
+        "$(label) scalar preservation")
+    return mh
+end
+
 function linear_map(theory::TheorySnapshot, V::VectorSpace, W::VectorSpace, mh::ModuleHomomorphism)
     _verify_field_in_theory(theory, V.field, "LinearMap domain field")
     _verify_field_in_theory(theory, W.field, "LinearMap codomain field")
+    _verify_module_homomorphism_in_theory(theory, mh, "LinearMap module homomorphism")
     structure_identity(V.field) == structure_identity(W.field) ||
         throw(ArgumentError("LinearMap requires both VectorSpaces to share the exact same Field"))
     structure_identity(mh.domain_module) == structure_identity(V.left_module) ||

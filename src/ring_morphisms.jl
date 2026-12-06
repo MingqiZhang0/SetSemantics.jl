@@ -71,10 +71,23 @@ struct UnitalRingHomomorphism
     end
 end
 
+function _verify_ring_homomorphism_in_theory(theory::TheorySnapshot, rh::RingHomomorphism, label::String="RingHomomorphism")
+    _verify_ring_in_theory(theory, rh.domain_ring, "$(label) domain")
+    _verify_ring_in_theory(theory, rh.codomain_ring, "$(label) codomain")
+    _verify_group_homomorphism_in_theory(theory, rh.additive_hom, "$(label) additive")
+    expected = multiplication_preservation_formula(
+        multiplicative_operation(rh.domain_ring),
+        multiplicative_operation(rh.codomain_ring),
+        rh.additive_hom.map_sym)
+    _verify_evidence(theory, rh.preserves_multiplication, expected, "$(label) multiplication preservation")
+    return rh
+end
+
 function unital_ring_homomorphism(theory::TheorySnapshot, R::UnitalRing, S::UnitalRing,
         rh::RingHomomorphism, one_pres_ev::AlgebraicEvidence)
     _verify_unital_ring_in_theory(theory, R, "UnitalRingHomomorphism domain")
     _verify_unital_ring_in_theory(theory, S, "UnitalRingHomomorphism codomain")
+    _verify_ring_homomorphism_in_theory(theory, rh, "UnitalRingHomomorphism ring homomorphism")
     structure_identity(rh.domain_ring) == structure_identity(R.ring) ||
         throw(ArgumentError("UnitalRingHomomorphism domain ring mismatch"))
     structure_identity(rh.codomain_ring) == structure_identity(S.ring) ||

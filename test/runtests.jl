@@ -7,5 +7,6 @@ using Algebra
     include("universal_ops_and_terms.jl")
     include("group_theorems.jl")
     include("phase2a.jl")
+    include("gen0_generativity.jl")
     include("oracle_and_replay.jl")
 end

@@ -22,6 +22,13 @@ include("theorems/ring_theorems.jl")
 include("fields.jl")
 include("modules.jl")
 include("theorems/module_theorems.jl")
+include("generative/term_semantics.jl")
+include("generative/theory_spec.jl")
+include("generative/equational_rules.jl")
+include("generative/proof_search.jl")
+include("generative/proof_compiler.jl")
+include("generative/theory_mapping.jl")
+include("generative/construction_contracts.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -122,6 +129,21 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        VectorSpace, vector_space,
        scalar_preservation_formula, ModuleHomomorphism, module_homomorphism,
        LinearMap, linear_map,
-       prove_module_zero_scalar, prove_module_zero_vector
+       prove_module_zero_scalar, prove_module_zero_vector,
+       # JMC-GEN0: Definition-Driven Mathematical Generativity
+       alg_term_equal, alg_term_size, alg_term_vars, alg_term_substitute,
+       alg_term_at, alg_term_replace_at, alg_term_paths, alg_term_string,
+       elaborate_conditional_term_equation,
+       term_eval_formula, term_eval_existence_formula, term_eval_uniqueness_formula,
+       prove_term_eval_existence, prove_term_eval_uniqueness,
+       EquationalLaw, register_equational_law, declare_equational_law,
+       GenerativeTheorySpec, generative_theory_spec,
+       RewriteRule, match_term, generate_rewrite_rules,
+       ProofStep, EquationalProofTrace,
+       search_equational_proof, guided_equational_proof,
+       compile_equational_proof,
+       TheoryMapping, translate_term, theory_mapping, transfer_proof_trace, transfer_theorem,
+       substructure_closure_obligations, homomorphism_preservation_obligations,
+       congruence_compatibility_obligations, property_inheritance_classification
 
 end # module Algebra
