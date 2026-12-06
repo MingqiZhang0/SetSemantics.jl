@@ -8,5 +8,6 @@ using Algebra
     include("group_theorems.jl")
     include("phase2a.jl")
     include("gen0_generativity.jl")
+    include("gen1_compositional.jl")
     include("oracle_and_replay.jl")
 end

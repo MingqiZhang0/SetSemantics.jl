@@ -59,8 +59,26 @@ function _pack_left_and!(b::_CertBuilder, nodes::Vector{Int})
     return acc
 end
 
+function _index_eval_nodes!(cache::Dict{String, _EvalNode}, ev::_EvalNode)
+    k = _canon_term_key(ev.term)
+    if !haskey(cache, k)
+        cache[k] = ev
+    end
+    for c in ev.children
+        _index_eval_nodes!(cache, c)
+    end
+    return cache
+end
+
 # Materialize an AlgTerm using ExistsElim on pair_exists / singleton.nonempty
-function _materialize_term!(st::_CompilerState, t::AlgTerm, env::Dict{String, FormalTerm})
+function _materialize_term!(st::_CompilerState, t::AlgTerm, env::Dict{String, FormalTerm};
+        reuse::Union{Nothing, Dict{String, _EvalNode}} = nothing)
+    if reuse !== nothing
+        ck = _canon_term_key(t)
+        if haskey(reuse, ck)
+            return reuse[ck], identity
+        end
+    end
     if t isa AlgVar
         return _EvalNode(t, env[t.name], nothing, Int[], _EvalNode[]), identity
     elseif t isa AlgApp
@@ -76,12 +94,12 @@ function _materialize_term!(st::_CompilerState, t::AlgTerm, env::Dict{String, Fo
             close_fn = body -> _exists_elim!(st.b, ex_ne, tw, body)
             return node, close_fn
         elseif op isa UnaryOperation
-            c1, close1 = _materialize_term!(st, t.args[1], env)
+            c1, close1 = _materialize_term!(st, t.args[1], env; reuse=reuse)
             val = apply_term(op.op_sym, c1.val; context=_cur_ctx(st))
             return _EvalNode(t, val, nothing, Int[], _EvalNode[c1]), close1
         elseif op isa BinaryOperation || op isa HeterogeneousBinaryOperation
-            c1, close1 = _materialize_term!(st, t.args[1], env)
-            c2, close2 = _materialize_term!(st, t.args[2], env)
+            c1, close1 = _materialize_term!(st, t.args[1], env; reuse=reuse)
+            c2, close2 = _materialize_term!(st, t.args[2], env; reuse=reuse)
             ex_p = _forall_elim!(st.b, _forall_elim!(st.b, _hyp!(st.b, st.op_ex_idx[k]), c1.val), c2.val)
             pw = _fresh_param!(st, "mpw")
             push!(st.ctx_mems, membership_formula(pw, op.presentation.product_carrier.symbol))
@@ -95,9 +113,9 @@ function _materialize_term!(st::_CompilerState, t::AlgTerm, env::Dict{String, Fo
             close_fn = body -> close1(close2(_exists_elim!(st.b, ex_p, pw, body)))
             return node, close_fn
         elseif op isa TernaryOperation
-            c1, close1 = _materialize_term!(st, t.args[1], env)
-            c2, close2 = _materialize_term!(st, t.args[2], env)
-            c3, close3 = _materialize_term!(st, t.args[3], env)
+            c1, close1 = _materialize_term!(st, t.args[1], env; reuse=reuse)
+            c2, close2 = _materialize_term!(st, t.args[2], env; reuse=reuse)
+            c3, close3 = _materialize_term!(st, t.args[3], env; reuse=reuse)
             ex_p = _forall_elim!(st.b, _forall_elim!(st.b, _forall_elim!(st.b, _hyp!(st.b, st.op_ex_idx[k]), c1.val), c2.val), c3.val)
             pw = _fresh_param!(st, "mpw")
             push!(st.ctx_mems, membership_formula(pw, op.presentation.product_carrier.symbol))
@@ -203,10 +221,12 @@ function _collect_law_inst!(st::_CompilerState, pat::AlgTerm, ev::_EvalNode,
             A_key = (op isa BinaryOperation ? op.carrier : op.presentation.left_carrier).decl.semantic_key
             B_key = (op isa BinaryOperation ? op.carrier : op.presentation.right_carrier).decl.semantic_key
             p1_s = op.presentation.proj1_sym; p2_s = op.presentation.proj2_sym
-            g1 = _eq_trans!(st.b, _hyp!(st.b, st.trans_idx[A_key]),
-                apply_term(p1_s, ev.witness; context=ctx), ev.children[1].val, v1, ev.proj_eqs[1], eq1)
-            g2 = _eq_trans!(st.b, _hyp!(st.b, st.trans_idx[B_key]),
-                apply_term(p2_s, ev.witness; context=ctx), ev.children[2].val, v2, ev.proj_eqs[2], eq2)
+            g1 = ev.children[1].val == v1 ? ev.proj_eqs[1] :
+                _eq_trans!(st.b, _hyp!(st.b, st.trans_idx[A_key]),
+                    apply_term(p1_s, ev.witness; context=ctx), ev.children[1].val, v1, ev.proj_eqs[1], eq1)
+            g2 = ev.children[2].val == v2 ? ev.proj_eqs[2] :
+                _eq_trans!(st.b, _hyp!(st.b, st.trans_idx[B_key]),
+                    apply_term(p2_s, ev.witness; context=ctx), ev.children[2].val, v2, ev.proj_eqs[2], eq2)
             push!(guards, _and_intro!(st.b, g1, g2))
             c_key = term_carrier(pat).decl.semantic_key
             return ev.val, _eq_refl!(st.b, _hyp!(st.b, st.refl_idx[c_key]), ev.val)
@@ -240,19 +260,41 @@ function _apply_law_root!(st::_CompilerState, step::ProofStep,
     ev_lhs = step.direction === :ltr ? ev_from : ev_to
     ev_rhs = step.direction === :ltr ? ev_to : ev_from
 
+    # Reuse existing _EvalNodes from ev_lhs / ev_rhs for substitution variables
+    # to avoid redundant ExistsElim materialization and congruence proofs.
+    function _find_existing_eval(pat::AlgTerm, ev::_EvalNode, out::Dict{String, _EvalNode})
+        if pat isa AlgVar
+            if !haskey(out, pat.name)
+                out[pat.name] = ev
+            end
+        elseif pat isa AlgApp && ev.term isa AlgApp
+            for (pa, ec) in zip(pat.args, ev.children)
+                _find_existing_eval(pa, ec, out)
+            end
+        end
+    end
+    existing_evals = Dict{String, _EvalNode}()
+    _find_existing_eval(law.lhs, ev_lhs, existing_evals)
+    _find_existing_eval(law.rhs, ev_rhs, existing_evals)
+
     # Materialize substitution values (save/restore hypothesis & context scope)
     saved_hyp = st.next_hyp
     saved_ctx_len = length(st.ctx_mems)
     subst_evals = Dict{String, _EvalNode}()
     close_fns = Function[]
     for v in law.variables
-        sv, cfn = _materialize_term!(st, step.substitution[v.name], env)
-        subst_evals[v.name] = sv
-        push!(close_fns, cfn)
+        if haskey(existing_evals, v.name)
+            subst_evals[v.name] = existing_evals[v.name]
+        else
+            sv, cfn = _materialize_term!(st, step.substitution[v.name], env)
+            subst_evals[v.name] = sv
+            push!(close_fns, cfn)
+        end
     end
 
     # Instantiate outer ForAlls (law.variables)
-    law_node = _hyp!(st.b, st.law_idx[law.name])
+    law_id_key = "$(law.name)::$(declaration_ref(law.evidence))::$(semantic_digest(law.formula))"
+    law_node = _hyp!(st.b, st.law_idx[law_id_key])
     for v in law.variables
         law_node = _forall_elim!(st.b, law_node, subst_evals[v.name].val)
     end
@@ -437,6 +479,9 @@ function compile_equational_proof(spec::GenerativeTheorySpec, trace::EquationalP
     for (cl, cr) in trace.conditions
         scan_term!(cl); scan_term!(cr)
     end
+    # GEN1-E2: Key laws by exact identity (name + evidence ref + formula digest) and verify membership in spec.laws
+    _law_id(l::EquationalLaw) = "$(l.name)::$(declaration_ref(l.evidence))::$(semantic_digest(l.formula))"
+    allowed_law_ids = Set{String}(_law_id(l) for l in spec.laws)
     for step in trace.steps
         scan_term!(step.from_term); scan_term!(step.to_term)
         scan_term!(step.law.lhs); scan_term!(step.law.rhs)
@@ -446,9 +491,12 @@ function compile_equational_proof(spec::GenerativeTheorySpec, trace::EquationalP
         for v in values(step.substitution)
             scan_term!(v)
         end
-        if !(step.law.name in seen_l)
+        lid = _law_id(step.law)
+        lid in allowed_law_ids ||
+            throw(ArgumentError("Law '$(step.law.name)' (identity $lid) is not in the authorized GenerativeTheorySpec.laws"))
+        if !(lid in seen_l)
             _verify_evidence(theory, step.law.evidence, step.law.formula, "compile_equational_proof law '$(step.law.name)'")
-            push!(seen_l, step.law.name)
+            push!(seen_l, lid)
             push!(laws, step.law)
         end
     end
@@ -478,7 +526,7 @@ function compile_equational_proof(spec::GenerativeTheorySpec, trace::EquationalP
     law_idx = Dict{String, Int}()
     for l in laws
         push!(prems, _premise_for(l.evidence))
-        law_idx[l.name] = length(prems)
+        law_idx[_law_id(l)] = length(prems)
     end
 
     st = _CompilerState(_CertBuilder(), length(prems) + 1, 0, FormalFormula[],
@@ -647,6 +695,11 @@ function compile_equational_proof(spec::GenerativeTheorySpec, trace::EquationalP
         body = _forall_intro!(st.b, f_fa, p_fa, body)
     end
 
+    cert = _prune_certificate(st.b, body)
+    checked = checked_proof(theory, target, Tuple(prems), cert)
+    return declare_theorem(theory, key, name, target, checked)
+end
+
 function _prune_certificate(b::_CertBuilder, root::Int)
     nodes = b.nodes
     old_to_new = Dict{Int, Int}()
@@ -688,7 +741,508 @@ function _prune_certificate(b::_CertBuilder, root::Int)
     return ProofCertificate(Tuple(pruned), new_root)
 end
 
+# ---------------------------------------------------------------------------
+# GEN1-D: Compositional Equational Theorem Chaining & Automatic Lemma Decomposition
+# ---------------------------------------------------------------------------
+
+function _collect_eval_wg!(ev::_EvalNode, witnesses::Vector{FormalTerm}, guards::Vector{Int}, b::_CertBuilder)
+    t = ev.term
+    if t isa AlgVar
+        return nothing
+    elseif t isa AlgApp
+        op = t.op
+        if op isa NullaryOperation
+            push!(witnesses, ev.witness)
+        elseif op isa UnaryOperation
+            _collect_eval_wg!(ev.children[1], witnesses, guards, b)
+        elseif op isa BinaryOperation || op isa HeterogeneousBinaryOperation
+            _collect_eval_wg!(ev.children[1], witnesses, guards, b)
+            _collect_eval_wg!(ev.children[2], witnesses, guards, b)
+            push!(witnesses, ev.witness)
+            push!(guards, _and_intro!(b, ev.proj_eqs[1], ev.proj_eqs[2]))
+        elseif op isa TernaryOperation
+            _collect_eval_wg!(ev.children[1], witnesses, guards, b)
+            _collect_eval_wg!(ev.children[2], witnesses, guards, b)
+            _collect_eval_wg!(ev.children[3], witnesses, guards, b)
+            push!(witnesses, ev.witness)
+            push!(guards, _and_intro!(b, ev.proj_eqs[1], _and_intro!(b, ev.proj_eqs[2], ev.proj_eqs[3])))
+        end
+    end
+    return nothing
+end
+
+"""
+    compose_equational_theorems(theory::TheorySnapshot, t0::AlgTerm, t1::AlgTerm, t2::AlgTerm,
+        thm1::Theorem, thm2::Theorem; conditions=Pair{AlgTerm,AlgTerm}[], key, name)
+        -> (TheorySnapshot, Theorem)
+
+GEN1-D1: True compositional equational chaining.
+Given `KernelChecked` theorems `thm1 : (conds => t0 = t1)` and `thm2 : (conds => t1 = t2)`
+admitted in `theory`, produces a `KernelChecked` theorem `conds => t0 = t2` by referencing
+`TheoremPremise(thm1)` and `TheoremPremise(thm2)` directly, without re-proving or re-expanding
+their internal proofs.
+"""
+function compose_equational_theorems(theory::TheorySnapshot,
+        t0::AlgTerm, t1::AlgTerm, t2::AlgTerm,
+        thm1::Theorem, thm2::Theorem;
+        conditions::AbstractVector{<:Pair{<:AlgTerm, <:AlgTerm}} = Pair{AlgTerm, AlgTerm}[],
+        key::String = "gen1.compose.$(hash((alg_term_string(t0), alg_term_string(t2))))",
+        name::String = "Composed $(alg_term_string(t0)) = $(alg_term_string(t2))")
+    conds = Pair{AlgTerm, AlgTerm}[cl => cr for (cl, cr) in conditions]
+    f1 = elaborate_conditional_term_equation(conds, t0, t1)
+    f2 = elaborate_conditional_term_equation(conds, t1, t2)
+    _verify_evidence(theory, thm1, f1, "compose_equational_theorems thm1")
+    _verify_evidence(theory, thm2, f2, "compose_equational_theorems thm2")
+
+    target = elaborate_conditional_term_equation(conds, t0, t2)
+
+    # Check that all free variables of t1 appear in target (conds, t0, t2)
+    vars = AlgVar[]; seen_v = Dict{String, AlgebraicCarrier}()
+    for (cl, cr) in conds
+        _collect_vars!(vars, seen_v, cl); _collect_vars!(vars, seen_v, cr)
+    end
+    _collect_vars!(vars, seen_v, t0); _collect_vars!(vars, seen_v, t2)
+    for v in alg_term_vars(t1)
+        haskey(seen_v, v.name) ||
+            throw(ArgumentError("Intermediate term t1 contains variable '$(v.name)' not present in target (t0, t2, conditions)"))
+    end
+
+    # Minimal premises: trans for output carrier, pair_exists/singleton.nonempty for ops in t1, and TheoremPremise(thm1, thm2)
+    out_car = term_carrier(t0)
+    _verify_carrier_in_theory(theory, out_car, "compose_equational_theorems output carrier")
+    prems = Any[]
+    trans_idx = Dict{String, Int}()
+    push!(prems, AdmissionAssumptionPremise(out_car.trans_ref))
+    trans_idx[out_car.decl.semantic_key] = length(prems)
+
+    ops_mid = _collect_term_ops!(UniversalOperation[], Set{String}(), t1)
+    op_ex_idx = Dict{String, Int}()
+    for op in ops_mid
+        k = operation_key(op)
+        if op isa BinaryOperation || op isa HeterogeneousBinaryOperation || op isa TernaryOperation
+            push!(prems, TopLevelAxiomPremise(declaration_ref(op.presentation.pair_exists)))
+            op_ex_idx[k] = length(prems)
+        elseif op isa NullaryOperation
+            push!(prems, _premise_for(op.singleton.nonempty))
+            op_ex_idx[k] = length(prems)
+        end
+    end
+
+    push!(prems, TheoremPremise(declaration_ref(thm1))); thm1_idx = length(prems)
+    push!(prems, TheoremPremise(declaration_ref(thm2))); thm2_idx = length(prems)
+
+    st = _CompilerState(_CertBuilder(), length(prems) + 1, 0, FormalFormula[],
+        Dict{String, Int}(), Dict{String, Int}(), trans_idx,
+        Dict{String, Int}(), op_ex_idx, Dict{String, Int}(), Dict{String, Int}())
+
+    fa_stack = Tuple{FormalFormula, ParameterTerm}[]
+    env = Dict{String, FormalTerm}()
+    cur_f = target
+    for v in vars
+        p = _fresh_param!(st, "cv_$(v.name)")
+        push!(fa_stack, (cur_f, p))
+        push!(st.ctx_mems, membership_formula(p, v.carrier.symbol))
+        env[v.name] = p
+        st.next_hyp += 1
+        cur_f = substitute_bound(cur_f.body, p)
+    end
+
+    guard_count = Ref(0)
+    function intro_w!(t::AlgTerm)
+        if t isa AlgVar
+            return (_EvalNode(t, env[t.name], nothing, Int[], _EvalNode[]), nothing)
+        elseif t isa AlgApp
+            op = t.op
+            if op isa NullaryOperation
+                tw = _fresh_param!(st, "cw_t")
+                push!(fa_stack, (cur_f, tw))
+                push!(st.ctx_mems, membership_formula(tw, op.singleton.carrier.symbol))
+                st.next_hyp += 1
+                cur_f = substitute_bound(cur_f.body, tw)
+                val = apply_term(op.op_sym, tw; context=_cur_ctx(st))
+                return (_EvalNode(t, val, tw, Int[], _EvalNode[]), nothing)
+            elseif op isa UnaryOperation
+                c1, _ = intro_w!(t.args[1])
+                val = apply_term(op.op_sym, c1.val; context=_cur_ctx(st))
+                return (_EvalNode(t, val, nothing, Int[], _EvalNode[c1]), nothing)
+            elseif op isa BinaryOperation || op isa HeterogeneousBinaryOperation
+                c1, _ = intro_w!(t.args[1]); c2, _ = intro_w!(t.args[2])
+                pw = _fresh_param!(st, "cw_p")
+                push!(fa_stack, (cur_f, pw))
+                push!(st.ctx_mems, membership_formula(pw, op.presentation.product_carrier.symbol))
+                st.next_hyp += 1
+                cur_f = substitute_bound(cur_f.body, pw)
+                guard_count[] += 1; g_slot = guard_count[]
+                val = apply_term(op.op_sym, pw; context=_cur_ctx(st))
+                return (_EvalNode(t, val, pw, Int[g_slot], _EvalNode[c1, c2]), g_slot)
+            elseif op isa TernaryOperation
+                c1, _ = intro_w!(t.args[1]); c2, _ = intro_w!(t.args[2]); c3, _ = intro_w!(t.args[3])
+                pw = _fresh_param!(st, "cw_p")
+                push!(fa_stack, (cur_f, pw))
+                push!(st.ctx_mems, membership_formula(pw, op.presentation.product_carrier.symbol))
+                st.next_hyp += 1
+                cur_f = substitute_bound(cur_f.body, pw)
+                guard_count[] += 1; g_slot = guard_count[]
+                val = apply_term(op.op_sym, pw; context=_cur_ctx(st))
+                return (_EvalNode(t, val, pw, Int[g_slot], _EvalNode[c1, c2, c3]), g_slot)
+            end
+        end
+        error("Unsupported AlgTerm in compose_equational_theorems: $(typeof(t))")
+    end
+
+    cond_raw = Tuple{_EvalNode, _EvalNode}[]
+    for (cl, cr) in conds
+        ev_cl, _ = intro_w!(cl); ev_cr, _ = intro_w!(cr)
+        push!(cond_raw, (ev_cl, ev_cr))
+    end
+    n_cond_guards = guard_count[]
+    n_cond_eqs = length(conds)
+
+    ev_lhs_raw, _ = intro_w!(t0)
+    ev_rhs_raw, _ = intro_w!(t2)
+    n_total_ants = guard_count[] + n_cond_eqs
+
+    has_imp = n_total_ants > 0
+    imp_ant_formula = has_imp ? cur_f.antecedent : nothing
+    ant_nodes = Int[]
+    if has_imp
+        ant_hyp = st.next_hyp; st.next_hyp += 1
+        ant_nodes = _unpack_left_and!(st.b, _hyp!(st.b, ant_hyp), n_total_ants)
+    end
+
+    resolve_guard(slot::Int) = slot <= n_cond_guards ? ant_nodes[slot] : ant_nodes[slot + n_cond_eqs]
+    function resolve_ev(n::_EvalNode)
+        nc = _EvalNode[resolve_ev(c) for c in n.children]
+        isempty(n.proj_eqs) && return _EvalNode(n.term, n.val, n.witness, Int[], nc)
+        gn = resolve_guard(n.proj_eqs[1])
+        if n.term.op isa TernaryOperation
+            e1 = _and_l!(st.b, gn); e23 = _and_r!(st.b, gn)
+            return _EvalNode(n.term, n.val, n.witness, Int[e1, _and_l!(st.b, e23), _and_r!(st.b, e23)], nc)
+        else
+            return _EvalNode(n.term, n.val, n.witness, Int[_and_l!(st.b, gn), _and_r!(st.b, gn)], nc)
+        end
+    end
+
+    cond_evals = Tuple{_EvalNode, _EvalNode, Int}[]
+    for (i, (ev_cl, ev_cr)) in enumerate(cond_raw)
+        push!(cond_evals, (resolve_ev(ev_cl), resolve_ev(ev_cr), ant_nodes[n_cond_guards + i]))
+    end
+    ev_lhs = resolve_ev(ev_lhs_raw)
+    ev_rhs = resolve_ev(ev_rhs_raw)
+
+    # Materialize intermediate term t1 once, reusing any subterms already in ev_lhs / ev_rhs
+    reuse_cache = Dict{String, _EvalNode}()
+    _index_eval_nodes!(reuse_cache, ev_lhs)
+    _index_eval_nodes!(reuse_cache, ev_rhs)
+    ev_mid, cfn_mid = _materialize_term!(st, t1, env; reuse=reuse_cache)
+
+    function inst_thm(thm_hyp_idx::Int, ta::AlgTerm, tb::AlgTerm, eva::_EvalNode, evb::_EvalNode)
+        tvars = AlgVar[]; tseen = Dict{String, AlgebraicCarrier}()
+        for (cl, cr) in conds
+            _collect_vars!(tvars, tseen, cl); _collect_vars!(tvars, tseen, cr)
+        end
+        _collect_vars!(tvars, tseen, ta); _collect_vars!(tvars, tseen, tb)
+        node = _hyp!(st.b, thm_hyp_idx)
+        for v in tvars
+            node = _forall_elim!(st.b, node, env[v.name])
+        end
+        ws = FormalTerm[]
+        c_guards = Int[]
+        c_eqs = Int[]
+        for (ev_cl, ev_cr, ceq_n) in cond_evals
+            _collect_eval_wg!(ev_cl, ws, c_guards, st.b)
+            _collect_eval_wg!(ev_cr, ws, c_guards, st.b)
+            push!(c_eqs, ceq_n)
+        end
+        ga = Int[]; gb = Int[]
+        _collect_eval_wg!(eva, ws, ga, st.b)
+        _collect_eval_wg!(evb, ws, gb, st.b)
+        for w in ws
+            node = _forall_elim!(st.b, node, w)
+        end
+        all_a = vcat(c_guards, c_eqs, ga, gb)
+        return isempty(all_a) ? node : _imp_elim!(st.b, node, _pack_left_and!(st.b, all_a))
+    end
+
+    eq_01 = inst_thm(thm1_idx, t0, t1, ev_lhs, ev_mid)
+    eq_12 = inst_thm(thm2_idx, t1, t2, ev_mid, ev_rhs)
+    h_tr = _hyp!(st.b, trans_idx[out_car.decl.semantic_key])
+    eq_02 = _eq_trans!(st.b, h_tr, ev_lhs.val, ev_mid.val, ev_rhs.val, eq_01, eq_12)
+
+    body = cfn_mid(eq_02)
+    if has_imp
+        body = _imp_intro!(st.b, imp_ant_formula, body)
+    end
+    for i in length(fa_stack):-1:1
+        f_fa, p_fa = fa_stack[i]
+        body = _forall_intro!(st.b, f_fa, p_fa, body)
+    end
+
     cert = _prune_certificate(st.b, body)
     checked = checked_proof(theory, target, Tuple(prems), cert)
     return declare_theorem(theory, key, name, target, checked)
+end
+
+"""
+    compile_equational_proof_compositional(spec::GenerativeTheorySpec, trace::EquationalProofTrace;
+        key, name, lemma_prefix) -> (TheorySnapshot, Theorem)
+
+GEN1-D2 (Route B): Compositional compilation with automatic lemma decomposition.
+For 0- or 1-step traces, compiles directly via `compile_equational_proof`.
+For multi-step traces `t_0 = t_1 = ... = t_m`, compiles each single step as a
+`KernelChecked` local lemma `L_i : E(t_{i-1}, t_i)` admitted into the `TheorySnapshot`,
+and composes them pairwise via `compose_equational_theorems` (`TheoremPremise`) to
+obtain a `KernelChecked` `Theorem` for the original full goal `E(t_0, t_m)`.
+"""
+function compile_equational_proof_compositional(spec::GenerativeTheorySpec, trace::EquationalProofTrace;
+        key::String = "gen1.comp.$(hash((alg_term_string(trace.lhs), alg_term_string(trace.rhs))))",
+        name::String = "GEN1 composed $(alg_term_string(trace.lhs)) = $(alg_term_string(trace.rhs))",
+        lemma_prefix::String = "$(key).lemma")
+    if length(trace.steps) <= 1
+        return compile_equational_proof(spec, trace; key=key, name=name)
+    end
+    trace.status === :proved ||
+        throw(ArgumentError("Cannot compile non-proved trace (status = :$(trace.status))"))
+    trace.theory_digest == string(theory_digest(spec.theory)) ||
+        throw(ArgumentError("ProofTrace theory_digest does not match GenerativeTheorySpec.theory"))
+
+    th_cur = spec.theory
+    # Helper to build a spec at th_cur (monotone extension of spec.theory)
+    spec_at(th) = GenerativeTheorySpec(_AlgebraToken(), th, spec.carriers, spec.operations, spec.laws)
+
+    # Compile step 1
+    s1 = trace.steps[1]
+    tr1 = EquationalProofTrace(string(theory_digest(th_cur)), s1.from_term, s1.to_term,
+        trace.conditions, ProofStep[s1], :proved, Pair{AlgTerm, AlgTerm}[], (nodes=1, depth=1))
+    th_cur, acc_thm = compile_equational_proof(spec_at(th_cur), tr1;
+        key="$(lemma_prefix).step1", name="Lemma step 1: $(alg_term_string(s1.from_term)) = $(alg_term_string(s1.to_term))")
+
+    # Compile each remaining step and compose with acc_thm
+    for i in 2:length(trace.steps)
+        si = trace.steps[i]
+        tri = EquationalProofTrace(string(theory_digest(th_cur)), si.from_term, si.to_term,
+            trace.conditions, ProofStep[si], :proved, Pair{AlgTerm, AlgTerm}[], (nodes=1, depth=1))
+        th_cur, step_thm = compile_equational_proof(spec_at(th_cur), tri;
+            key="$(lemma_prefix).step$(i)", name="Lemma step $(i): $(alg_term_string(si.from_term)) = $(alg_term_string(si.to_term))")
+        is_last = (i == length(trace.steps))
+        c_key = is_last ? key : "$(lemma_prefix).chain$(i)"
+        c_name = is_last ? name : "Composed chain 1..$(i): $(alg_term_string(trace.lhs)) = $(alg_term_string(si.to_term))"
+        th_cur, acc_thm = compose_equational_theorems(th_cur, trace.lhs, si.from_term, si.to_term,
+            acc_thm, step_thm; conditions=trace.conditions, key=c_key, name=c_name)
+    end
+    return th_cur, acc_thm
+end
+
+
+# ---------------------------------------------------------------------------
+# GEN1-F: Conditional Theorem Discharging (Prove C, then apply C => P to get P)
+# ---------------------------------------------------------------------------
+
+"""
+    discharge_conditional_theorem(theory::TheorySnapshot,
+        cond_lhs::AlgTerm, cond_rhs::AlgTerm,
+        lhs::AlgTerm, rhs::AlgTerm,
+        thm_cond::Theorem, thm_rule::Theorem;
+        key, name) -> (TheorySnapshot, Theorem)
+
+GEN1-F: Given a `KernelChecked` theorem `thm_cond : cond_lhs = cond_rhs` and a
+`KernelChecked` conditional theorem `thm_rule : (cond_lhs = cond_rhs) => (lhs = rhs)`,
+discharges the condition via `TheoremPremise` and produces an unconditional
+`KernelChecked` theorem `lhs = rhs`.
+"""
+function discharge_conditional_theorem(theory::TheorySnapshot,
+        cond_lhs::AlgTerm, cond_rhs::AlgTerm,
+        lhs::AlgTerm, rhs::AlgTerm,
+        thm_cond::Theorem, thm_rule::Theorem;
+        key::String = "gen1.discharge.$(hash((alg_term_string(lhs), alg_term_string(rhs))))",
+        name::String = "Discharged $(alg_term_string(lhs)) = $(alg_term_string(rhs))")
+    f_cond = elaborate_conditional_term_equation(Pair{AlgTerm, AlgTerm}[], cond_lhs, cond_rhs)
+    f_rule = elaborate_conditional_term_equation(Pair{AlgTerm, AlgTerm}[cond_lhs => cond_rhs], lhs, rhs)
+    _verify_evidence(theory, thm_cond, f_cond, "discharge_conditional_theorem thm_cond")
+    _verify_evidence(theory, thm_rule, f_rule, "discharge_conditional_theorem thm_rule")
+
+    target = elaborate_conditional_term_equation(Pair{AlgTerm, AlgTerm}[], lhs, rhs)
+
+    vars = AlgVar[]; seen_v = Dict{String, AlgebraicCarrier}()
+    _collect_vars!(vars, seen_v, lhs); _collect_vars!(vars, seen_v, rhs)
+    for t in (cond_lhs, cond_rhs)
+        for v in alg_term_vars(t)
+            haskey(seen_v, v.name) ||
+                throw(ArgumentError("Condition term contains variable '$(v.name)' not present in conclusion (lhs, rhs)"))
+        end
+    end
+
+    ops_c = UniversalOperation[]; seen_o = Set{String}()
+    _collect_term_ops!(ops_c, seen_o, cond_lhs)
+    _collect_term_ops!(ops_c, seen_o, cond_rhs)
+
+    prems = Any[]
+    op_ex_idx = Dict{String, Int}()
+    for op in ops_c
+        k = operation_key(op)
+        if op isa BinaryOperation || op isa HeterogeneousBinaryOperation || op isa TernaryOperation
+            push!(prems, TopLevelAxiomPremise(declaration_ref(op.presentation.pair_exists)))
+            op_ex_idx[k] = length(prems)
+        elseif op isa NullaryOperation
+            push!(prems, _premise_for(op.singleton.nonempty))
+            op_ex_idx[k] = length(prems)
+        end
+    end
+    push!(prems, TheoremPremise(declaration_ref(thm_cond))); cond_idx = length(prems)
+    push!(prems, TheoremPremise(declaration_ref(thm_rule))); rule_idx = length(prems)
+
+    st = _CompilerState(_CertBuilder(), length(prems) + 1, 0, FormalFormula[],
+        Dict{String, Int}(), Dict{String, Int}(), Dict{String, Int}(),
+        Dict{String, Int}(), op_ex_idx, Dict{String, Int}(), Dict{String, Int}())
+
+    fa_stack = Tuple{FormalFormula, ParameterTerm}[]
+    env = Dict{String, FormalTerm}()
+    cur_f = target
+    for v in vars
+        p = _fresh_param!(st, "dv_$(v.name)")
+        push!(fa_stack, (cur_f, p))
+        push!(st.ctx_mems, membership_formula(p, v.carrier.symbol))
+        env[v.name] = p; st.next_hyp += 1
+        cur_f = substitute_bound(cur_f.body, p)
+    end
+
+    guard_count = Ref(0)
+    function intro_w!(t::AlgTerm)
+        if t isa AlgVar
+            return (_EvalNode(t, env[t.name], nothing, Int[], _EvalNode[]), nothing)
+        elseif t isa AlgApp
+            op = t.op
+            if op isa NullaryOperation
+                tw = _fresh_param!(st, "dw_t")
+                push!(fa_stack, (cur_f, tw)); push!(st.ctx_mems, membership_formula(tw, op.singleton.carrier.symbol))
+                st.next_hyp += 1; cur_f = substitute_bound(cur_f.body, tw)
+                return (_EvalNode(t, apply_term(op.op_sym, tw; context=_cur_ctx(st)), tw, Int[], _EvalNode[]), nothing)
+            elseif op isa UnaryOperation
+                c1, _ = intro_w!(t.args[1])
+                return (_EvalNode(t, apply_term(op.op_sym, c1.val; context=_cur_ctx(st)), nothing, Int[], _EvalNode[c1]), nothing)
+            elseif op isa BinaryOperation || op isa HeterogeneousBinaryOperation
+                c1, _ = intro_w!(t.args[1]); c2, _ = intro_w!(t.args[2])
+                pw = _fresh_param!(st, "dw_p")
+                push!(fa_stack, (cur_f, pw)); push!(st.ctx_mems, membership_formula(pw, op.presentation.product_carrier.symbol))
+                st.next_hyp += 1; cur_f = substitute_bound(cur_f.body, pw)
+                guard_count[] += 1; g_slot = guard_count[]
+                return (_EvalNode(t, apply_term(op.op_sym, pw; context=_cur_ctx(st)), pw, Int[g_slot], _EvalNode[c1, c2]), g_slot)
+            elseif op isa TernaryOperation
+                c1, _ = intro_w!(t.args[1]); c2, _ = intro_w!(t.args[2]); c3, _ = intro_w!(t.args[3])
+                pw = _fresh_param!(st, "dw_p")
+                push!(fa_stack, (cur_f, pw)); push!(st.ctx_mems, membership_formula(pw, op.presentation.product_carrier.symbol))
+                st.next_hyp += 1; cur_f = substitute_bound(cur_f.body, pw)
+                guard_count[] += 1; g_slot = guard_count[]
+                return (_EvalNode(t, apply_term(op.op_sym, pw; context=_cur_ctx(st)), pw, Int[g_slot], _EvalNode[c1, c2, c3]), g_slot)
+            end
+        end
+        error("Unsupported AlgTerm in discharge_conditional_theorem: $(typeof(t))")
+    end
+
+    ev_lhs_raw, _ = intro_w!(lhs)
+    ev_rhs_raw, _ = intro_w!(rhs)
+    n_guards = guard_count[]
+    has_imp = n_guards > 0
+    imp_ant_formula = has_imp ? cur_f.antecedent : nothing
+    ant_nodes = Int[]
+    if has_imp
+        ant_hyp = st.next_hyp; st.next_hyp += 1
+        ant_nodes = _unpack_left_and!(st.b, _hyp!(st.b, ant_hyp), n_guards)
+    end
+
+    function resolve_ev(n::_EvalNode)
+        nc = _EvalNode[resolve_ev(c) for c in n.children]
+        isempty(n.proj_eqs) && return _EvalNode(n.term, n.val, n.witness, Int[], nc)
+        gn = ant_nodes[n.proj_eqs[1]]
+        if n.term.op isa TernaryOperation
+            e1 = _and_l!(st.b, gn); e23 = _and_r!(st.b, gn)
+            return _EvalNode(n.term, n.val, n.witness, Int[e1, _and_l!(st.b, e23), _and_r!(st.b, e23)], nc)
+        else
+            return _EvalNode(n.term, n.val, n.witness, Int[_and_l!(st.b, gn), _and_r!(st.b, gn)], nc)
+        end
+    end
+    ev_lhs = resolve_ev(ev_lhs_raw); ev_rhs = resolve_ev(ev_rhs_raw)
+
+    reuse = Dict{String, _EvalNode}()
+    _index_eval_nodes!(reuse, ev_lhs); _index_eval_nodes!(reuse, ev_rhs)
+    ev_cl, cfn_cl = _materialize_term!(st, cond_lhs, env; reuse=reuse)
+    ev_cr, cfn_cr = _materialize_term!(st, cond_rhs, env; reuse=reuse)
+
+    # Instantiate thm_cond to get eq_c : ev_cl.val = ev_cr.val
+    cvars = AlgVar[]; cseen = Dict{String, AlgebraicCarrier}()
+    _collect_vars!(cvars, cseen, cond_lhs); _collect_vars!(cvars, cseen, cond_rhs)
+    c_node = _hyp!(st.b, cond_idx)
+    for v in cvars; c_node = _forall_elim!(st.b, c_node, env[v.name]); end
+    c_ws = FormalTerm[]; c_gs = Int[]
+    _collect_eval_wg!(ev_cl, c_ws, c_gs, st.b)
+    _collect_eval_wg!(ev_cr, c_ws, c_gs, st.b)
+    for w in c_ws; c_node = _forall_elim!(st.b, c_node, w); end
+    eq_c = isempty(c_gs) ? c_node : _imp_elim!(st.b, c_node, _pack_left_and!(st.b, c_gs))
+
+    # Instantiate thm_rule to get ev_lhs.val = ev_rhs.val
+    rvars = AlgVar[]; rseen = Dict{String, AlgebraicCarrier}()
+    _collect_vars!(rvars, rseen, cond_lhs); _collect_vars!(rvars, rseen, cond_rhs)
+    _collect_vars!(rvars, rseen, lhs); _collect_vars!(rvars, rseen, rhs)
+    r_node = _hyp!(st.b, rule_idx)
+    for v in rvars; r_node = _forall_elim!(st.b, r_node, env[v.name]); end
+    r_ws = FormalTerm[]; r_cgs = Int[]; r_lgs = Int[]; r_rgs = Int[]
+    _collect_eval_wg!(ev_cl, r_ws, r_cgs, st.b)
+    _collect_eval_wg!(ev_cr, r_ws, r_cgs, st.b)
+    _collect_eval_wg!(ev_lhs, r_ws, r_lgs, st.b)
+    _collect_eval_wg!(ev_rhs, r_ws, r_rgs, st.b)
+    for w in r_ws; r_node = _forall_elim!(st.b, r_node, w); end
+    all_r_ants = vcat(r_cgs, Int[eq_c], r_lgs, r_rgs)
+    eq_lr = _imp_elim!(st.b, r_node, _pack_left_and!(st.b, all_r_ants))
+
+    body = cfn_cl(cfn_cr(eq_lr))
+    if has_imp; body = _imp_intro!(st.b, imp_ant_formula, body); end
+    for i in length(fa_stack):-1:1
+        f_fa, p_fa = fa_stack[i]
+        body = _forall_intro!(st.b, f_fa, p_fa, body)
+    end
+
+    cert = _prune_certificate(st.b, body)
+    checked = checked_proof(theory, target, Tuple(prems), cert)
+    return declare_theorem(theory, key, name, target, checked)
+end
+
+# ---------------------------------------------------------------------------
+# GEN1-E1: Explicit Derivation Status Separation (TRACE_FOUND vs KERNEL_CHECKED)
+# ---------------------------------------------------------------------------
+
+struct DerivationResult
+    status::Symbol   # :kernel_checked, :compilation_rejected, :trace_found, :search_limit, :unknown, :missing_condition
+    trace::EquationalProofTrace
+    theory::Union{Nothing, TheorySnapshot}
+    theorem::Union{Nothing, Theorem}
+    error_message::Union{Nothing, String}
+end
+
+"""
+    prove_equational_goal(spec::GenerativeTheorySpec, lhs::AlgTerm, rhs::AlgTerm;
+        conditions=Pair{AlgTerm,AlgTerm}[], compositional=true, max_depth=4, max_nodes=300,
+        key, name) -> DerivationResult
+
+GEN1-E1: End-to-end equational proving that strictly separates search (`:trace_found`)
+from kernel verification (`:kernel_checked` vs `:compilation_rejected`).
+"""
+function prove_equational_goal(spec::GenerativeTheorySpec, lhs::AlgTerm, rhs::AlgTerm;
+        conditions::AbstractVector{<:Pair{<:AlgTerm, <:AlgTerm}} = Pair{AlgTerm, AlgTerm}[],
+        compositional::Bool = true,
+        max_depth::Int = 4,
+        max_nodes::Int = 300,
+        key::String = "gen1.goal.$(hash((alg_term_string(lhs), alg_term_string(rhs))))",
+        name::String = "GEN1 proved $(alg_term_string(lhs)) = $(alg_term_string(rhs))")
+    trace = search_equational_proof(spec, lhs, rhs; conditions=conditions, max_depth=max_depth, max_nodes=max_nodes)
+    if trace.status !== :proved
+        return DerivationResult(trace.status, trace, nothing, nothing, nothing)
+    end
+    try
+        th, thm = compositional ?
+            compile_equational_proof_compositional(spec, trace; key=key, name=name) :
+            compile_equational_proof(spec, trace; key=key, name=name)
+        return DerivationResult(:kernel_checked, trace, th, thm, nothing)
+    catch e
+        return DerivationResult(:compilation_rejected, trace, nothing, nothing, sprint(showerror, e))
+    end
 end

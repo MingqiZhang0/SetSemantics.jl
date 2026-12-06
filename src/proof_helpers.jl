@@ -68,6 +68,8 @@ Returns the node index proving `first(steps)[1] =_S last(steps)[2]`.
 """
 function _eq_chain!(b::_CertBuilder, trans_node::Int, sym_node::Int, steps)
     isempty(steps) && throw(ArgumentError("_eq_chain! requires at least one step"))
+    non_trivial = [s for s in steps if s[1] != s[2]]
+    active = isempty(non_trivial) ? [steps[1]] : non_trivial
     function _resolve(step)
         if length(step) == 3
             return step[1], step[2], step[3]
@@ -77,9 +79,9 @@ function _eq_chain!(b::_CertBuilder, trans_node::Int, sym_node::Int, steps)
             throw(ArgumentError("Invalid _eq_chain! step specification"))
         end
     end
-    t_start, t_cur, acc = _resolve(steps[1])
-    for i in 2:length(steps)
-        t_from, t_next, step_node = _resolve(steps[i])
+    t_start, t_cur, acc = _resolve(active[1])
+    for i in 2:length(active)
+        t_from, t_next, step_node = _resolve(active[i])
         acc = _eq_trans!(b, trans_node, t_start, t_cur, t_next, acc, step_node)
         t_cur = t_next
     end

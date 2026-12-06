@@ -96,11 +96,17 @@ function _verify_universal_op_in_theory(theory::TheorySnapshot, op::UniversalOpe
         _verify_carrier_in_theory(theory, op.singleton.carrier, "$(label) singleton")
         _verify_carrier_in_theory(theory, op.carrier, "$(label) target")
         _verify_total_map_in_theory(theory, op.op_map, op.op_resp_ref, op.singleton.carrier.decl, op.carrier.decl, label)
+        _verify_evidence(theory, op.singleton.nonempty, statement(op.singleton.nonempty), "$(label) singleton.nonempty")
+        _verify_evidence(theory, op.singleton.unique, statement(op.singleton.unique), "$(label) singleton.unique")
     elseif op isa TernaryOperation
         for c in op.presentation.carriers
             _verify_carrier_in_theory(theory, c, "$(label) input carrier")
         end
+        _verify_carrier_in_theory(theory, op.presentation.product_carrier, "$(label) product carrier")
         _verify_carrier_in_theory(theory, op.output_carrier, "$(label) output carrier")
+        _verify_total_map_in_theory(theory, op.op_map, op.op_resp_ref, op.presentation.product_carrier.decl, op.output_carrier.decl, label)
+        _verify_evidence(theory, op.presentation.pair_exists, statement(op.presentation.pair_exists), "$(label) pair_exists")
+        _verify_evidence(theory, op.presentation.pair_unique, statement(op.presentation.pair_unique), "$(label) pair_unique")
     end
     return op
 end

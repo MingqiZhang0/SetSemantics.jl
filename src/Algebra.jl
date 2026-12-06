@@ -142,6 +142,8 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        ProofStep, EquationalProofTrace,
        search_equational_proof, guided_equational_proof,
        compile_equational_proof,
+       compose_equational_theorems, compile_equational_proof_compositional,
+       discharge_conditional_theorem, DerivationResult, prove_equational_goal,
        TheoryMapping, translate_term, theory_mapping, transfer_proof_trace, transfer_theorem,
        substructure_closure_obligations, homomorphism_preservation_obligations,
        congruence_compatibility_obligations, property_inheritance_classification
