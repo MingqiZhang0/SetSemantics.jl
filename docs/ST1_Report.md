@@ -71,7 +71,7 @@
 - SetSemantics ST0 regression (`test/test_st0_bounded_separation.jl`): **22/22 PASS**, exit code `0` (44.6s).
 - Fresh-process Tag 10 replay + `AlgebraicCarrier` recovery + post-replay `KernelChecked` theorem: **PASS**, exit code `0`.
 - Algebra.jl ST1 (`test/test_st1_cartesian_product.jl`): **15/15 PASS**, exit code `0` (41.7s).
-- Algebra.jl full `Pkg.test()`: cancelled mid-run at user request due to host RAM contention while gaming; ready to run standalone anytime via `julia --project=Algebra.jl -e "using Pkg; Pkg.test()"`.
+- Algebra.jl full `Pkg.test()`: **306/306 PASS**, exit code `0` (9m14.1s; all 291 existing + 15 new ST1 tests).
 
 ## 20. Current Mathematical Limitations
 - Strict `MapDeclaration` formation from functional relations (e.g., turning relational pairing `⟨f, g⟩` or componentwise relational operations into `MapDeclaration`) is not yet available (deferred to ST2).
