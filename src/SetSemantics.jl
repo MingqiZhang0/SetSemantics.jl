@@ -39,10 +39,13 @@ include("portable/codec.jl")
 include("portable/bundle.jl")
 include("formal/range_independent_families.jl")
 include("theory/carrier_origin.jl")
+include("theory/carrier_interface.jl")
 include("theory/certified_semantic_support.jl")
 include("foundation/set_theory_provider.jl")
 include("foundation/parameterized_construction.jl")
 include("foundation/bounded_separation.jl")
+include("foundation/cartesian_product.jl")
+include("foundation/constructed_carrier_persistence.jl")
 include("foundation/mathematical_completion.jl")
 
 include("bridge/interpretation.jl")
@@ -149,6 +152,9 @@ export Definition, Axiom, Conjecture, define_object, declare_axiom,
 export CheckedProofArtifact, checked_proof, proof_artifact_digest,
        TopLevelAxiomPremise, TheoremPremise, AdmissionAssumptionRef,
        AdmissionAssumptionPremise
+export AbstractCarrierDeclaration, is_carrier_declaration, carrier_symbol,
+       carrier_element_kind, carrier_dependencies, carrier_equality_interpretation,
+       carrier_provenance_kind, carrier_existence_basis, verify_carrier_in_theory
 export SetDeclaration, MapDeclaration, RelationDeclaration, set_candidate,
        map_candidate, relation_candidate, element_kind, required_obligations,
        AssumedObligation, ProvenObligation, assume_obligation, prove_obligation,

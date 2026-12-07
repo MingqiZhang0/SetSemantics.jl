@@ -678,17 +678,20 @@ const _ALLOWED_FOUNDATION_AXIOM_RULES = (
     :ExactUnion,
     :Extensionality,
     :BoundedSeparation,
+    :Pairing,
 )
 const _ALLOWED_FOUNDATION_CONSTRUCTION_KINDS = (
     :FunctionalReplacement,
     :ExactUnion,
     :FunctionalFamilySupport,
     :BoundedSeparation,
+    :CartesianProduct,
 )
 const _ALLOWED_FOUNDATION_CONTRACT_MODES = (
     :EXACT_IMAGE,
     :EXACT_UNION,
     :EXACT_SEPARATION,
+    :EXACT_PRODUCT,
 )
 
 function _foundation_existence_basis_digest(origin_id::SemanticDigest,
@@ -788,7 +791,7 @@ const _CONSTRUCTED_CARRIER_SEAL = _ConstructedCarrierSeal()
 Distinct from `SetDeclaration` (cannot be downgraded to primitive SetDeclaration) and
 rejected by formal `TheoryBundle` export to prevent provenance loss.
 """
-struct _ConstructedCarrierDeclaration <: AbstractDeclaration
+struct _ConstructedCarrierDeclaration <: AbstractCarrierDeclaration
     semantic_key::String
     display_name::String
     element_kind::FormalKind

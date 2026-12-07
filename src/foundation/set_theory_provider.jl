@@ -72,6 +72,13 @@ function _validate_capability_contract_correspondence(
             req in axiom_rules || throw(ArgumentError(
                 "BoundedSeparation requires axiom rule $req"))
         end
+    elseif construction_kind === :CartesianProduct
+        contract_mode === :EXACT_PRODUCT || throw(ArgumentError(
+            "CartesianProduct requires :EXACT_PRODUCT contract mode; got $contract_mode"))
+        for req in (:Pairing, :ExactUnion, :BoundedSeparation, :Extensionality)
+            req in axiom_rules || throw(ArgumentError(
+                "CartesianProduct requires axiom rule $req"))
+        end
     else
         throw(ArgumentError("unsupported construction kind: $construction_kind"))
     end

@@ -1,8 +1,12 @@
 struct _MathematicalDeclarationSeal end
 const _MATHEMATICAL_DECLARATION_SEAL = _MathematicalDeclarationSeal()
 
+"""Public abstract supertype for all mathematically qualified carrier declarations
+(both primitive `SetDeclaration` and foundation-constructed carriers)."""
+abstract type AbstractCarrierDeclaration <: AbstractDeclaration end
+
 """A primitive set context with an explicit element kind."""
-struct SetDeclaration <: AbstractDeclaration
+struct SetDeclaration <: AbstractCarrierDeclaration
     semantic_key::String
     display_name::String
     element_kind::FormalKind

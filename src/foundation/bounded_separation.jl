@@ -88,6 +88,33 @@ function _bounded_separation_eq_reflection_formula(
     end
 end
 
+"""Verify that `pred` belongs to the CZF Δ₀ (bounded-quantifier, intuitionistic)
+fragment over `theory`: portable, only BV0 free with `element_kind(support_decl)`,
+and every subformula is a bounded-quantifier or atomic/propositional SS formula."""
+function _verify_bounded_czf_predicate(pred::FormalFormula, el_kind::FormalKind)
+    is_portable(pred) || throw(ArgumentError("bounded separation predicate must be portable"))
+    _check_bound_kinds(pred, (el_kind,))
+    _check_only_bvs_free(pred, 0, "bounded separation predicate")
+    stack = FormalFormula[pred]
+    while !isempty(stack)
+        f = pop!(stack)
+        if f isa BottomFormula || f isa MembershipFormula || f isa SubsetFormula ||
+                f isa ElementEqualityFormula || f isa RelationFormula
+            continue
+        elseif f isa AndFormula || f isa OrFormula || f isa ImpliesFormula
+            push!(stack, f.left)
+            push!(stack, f.right)
+        elseif f isa ForAllInFormula || f isa ExistsInFormula
+            # All SS quantifiers are syntactically bounded by a SetKind term (Δ₀ in CZF).
+            push!(stack, f.body)
+        else
+            throw(ArgumentError(
+                "predicate formula node $(typeof(f)) is outside the CZF Δ₀ bounded separation fragment"))
+        end
+    end
+    return nothing
+end
+
 """Validated specification for standalone Bounded Separation `B = {x ∈ A : P(x)}`."""
 struct _BoundedSeparationSpec
     parent_digest::SemanticDigest
@@ -109,10 +136,7 @@ struct _BoundedSeparationSpec
             equality_interpretation::_RIFEqualityInterpretationID,
             compatibility_evidence_ref::DeclarationRef,
             dependency_refs::Tuple{Vararg{DeclarationRef}})
-        is_portable(predicate) || throw(ArgumentError(
-            "bounded separation predicate must be portable"))
-        _check_bound_kinds(predicate, (element_kind,))
-        _check_only_bvs_free(predicate, 0, "bounded separation predicate")
+        _verify_bounded_czf_predicate(predicate, element_kind)
         canon_deps = _canonical_refs(dependency_refs)
         pred_bytes = _encode_canonical_guard(predicate)
         pred_digest = _digest_bytes(_FOUNDATION_GUARD_DIGEST_DOMAIN, pred_bytes)
