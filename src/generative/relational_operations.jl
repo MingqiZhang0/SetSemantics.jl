@@ -78,6 +78,11 @@ function _subst_schema_formula(f::FormalFormula, env::Vector{FormalTerm}, depth:
         return membership_formula(
             _subst_schema_term(f.element, env, depth, ctx),
             _subst_schema_term(f.set, env, depth, ctx))
+    elseif f isa RelationFormula
+        r_t = _subst_schema_term(f.relation, env, depth, ctx)
+        l_t = _subst_schema_term(f.left, env, depth, ctx)
+        rg_t = _subst_schema_term(f.right, env, depth, ctx)
+        return ctx === nothing ? relation_formula(r_t, l_t, rg_t) : relation_formula(r_t, l_t, rg_t; formation_context=ctx)
     elseif f isa AndFormula
         return and_formula(_subst_schema_formula(f.left, env, depth, ctx), _subst_schema_formula(f.right, env, depth, ctx))
     elseif f isa OrFormula

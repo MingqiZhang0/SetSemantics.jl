@@ -13,5 +13,7 @@ using Algebra
     include("gen2b_recursive_construction.jl")
     include("st0_bounded_separation_integration.jl")
     include("test_st1_cartesian_product.jl")
+    include("test_st2_compositional_morphisms.jl")
+    include("test_st3_universal_quotient.jl")
     include("oracle_and_replay.jl")
 end

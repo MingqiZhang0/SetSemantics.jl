@@ -37,6 +37,7 @@ include("generative/equalizer_and_quotient.jl")
 include("generative/bounded_separation_integration.jl")
 include("generative/cartesian_product_integration.jl")
 include("generative/compositional_morphisms.jl")
+include("generative/universal_quotient.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -197,6 +198,18 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        construct_domain_restriction_map,
        construct_product_pairing_map,
        construct_relational_inverse,
-       construct_quotient_valued_map
+       construct_quotient_valued_map,
+       # JMC-ST3 Research Candidate: Constructed Quotient Carriers, Descent & Universal Quotient Algebras
+       operation_to_relational,
+       construct_quotient_carrier,
+       descent_compatibility_formula,
+       descent_relation_schema,
+       construct_quotient_descent,
+       construct_automatic_quotient_valued_map,
+       congruence_obligation_formula,
+       QualifiedQuotientAlgebra,
+       lift_term_to_quotient,
+       inherit_quotient_equational_identity,
+       construct_quotient_algebra
 
 end # module Algebra
