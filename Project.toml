@@ -7,7 +7,7 @@ authors = ["MingqiZhang0 <a1350819685@gmail.com>"]
 SetSemantics = "08f2b84e-2e08-4bd2-8d18-e5cbc16d18c6"
 
 [sources]
-SetSemantics = {path = "../SetSemanticsWorkspace/SetSemantics-campaign5-release-qualification"}
+SetSemantics = {path = "../SetSemanticsWorkspace/SetSemantics-st0-bounded-separation"}
 
 [compat]
 julia = "1.13"

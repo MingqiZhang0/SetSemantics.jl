@@ -50,7 +50,7 @@ On $S = \{0, 1\}$ with $0 \approx 1$, $M(x, y) \iff y = 0$, $H = \{h\}$, $\iota(
   - Extended to `RelationalOperation` parent operations of arbitrary arity $n \ge 0$ (using parent `totality` and `respectfulness`/`functionality` to bridge subalgebra witnesses to parent evaluation witnesses).
   - Extended to **conditional equational identities** ($E_1 \wedge \dots \wedge E_k \Rightarrow E$).
 - **`construct_relational_subalgebra(..., inherit_laws=true)`**: Automatically inherits parent laws, registers them as verified `EquationalLaw`s in `sub_spec`, and accurately distinguishes `:qualified_signature_only`, `:partial_theory_inherited`, and `:full_equational_theory_inherited`.
-- **Two-Level Recursion & Re-Consumption (Cases A & D)**: Verified $A \to B \to C$ where $B$ and $C$ are constructed by the exact same generic mechanism, laws are inherited across both levels, and `sub_C.sub_spec` is directly consumed by `prove_equational_goal` to prove a new non-trivial theorem ($f_C^4(x) = x$), followed by independent Julia process `TheoryBundle` replay.
+- **Two-Level Recursion & Re-Consumption (Cases A & D)**: Verified $A \to B \to C$ where $B$ and $C$ are constructed by the exact same generic mechanism, laws are inherited across both levels, and `sub_C.sub_spec` is directly consumed by `prove_equational_goal` to prove a new non-trivial theorem ($f_C^3(x) = f_C(x)$), followed by independent Julia process `TheoryBundle` replay.
 
 ## 4. Equalizer & Quotient Algebra Prototype (GEN2B-F, G)
 

@@ -30,18 +30,23 @@ function _verify_evidence(theory::TheorySnapshot, ev::AlgebraicEvidence, expecte
     return ev
 end
 
+const QualifiedCarrierDeclaration = Union{SetDeclaration, SetSemantics._ConstructedCarrierDeclaration}
+
 struct AlgebraicCarrier
-    decl::SetDeclaration
+    decl::QualifiedCarrierDeclaration
     symbol::FormalTerm
     refl_ref::Any
     sym_ref::Any
     trans_ref::Any
 
-    function AlgebraicCarrier(::_AlgebraToken, decl::SetDeclaration, symbol::FormalTerm,
+    function AlgebraicCarrier(::_AlgebraToken, decl::QualifiedCarrierDeclaration, symbol::FormalTerm,
             refl_ref, sym_ref, trans_ref)
         return new(decl, symbol, refl_ref, sym_ref, trans_ref)
     end
 end
+
+carrier_provenance_kind(c::AlgebraicCarrier) =
+    c.decl isa SetSemantics._ConstructedCarrierDeclaration ? :foundation_constructed : :assumed_set
 
 struct ProductPresentation
     carrier::AlgebraicCarrier
@@ -100,7 +105,7 @@ function _verify_carrier_in_theory(theory::TheorySnapshot, c::AlgebraicCarrier, 
 end
 
 function _verify_total_map_in_theory(theory::TheorySnapshot, m::MapDeclaration, resp_ref,
-        src::SetDeclaration, tgt::SetDeclaration, label::String="map")
+        src::QualifiedCarrierDeclaration, tgt::QualifiedCarrierDeclaration, label::String="map")
     looked_up = lookup(theory, declaration_ref(m))
     looked_up == m || throw(ArgumentError("$(label) MapDeclaration is not admitted in the provided TheorySnapshot"))
     m.source_ref == declaration_ref(src) &&
@@ -141,7 +146,7 @@ function _admit_set_with_setoid(theory::TheorySnapshot, key::String, name::Strin
 end
 
 function _admit_total_map(theory::TheorySnapshot, key::String, name::String,
-        src::SetDeclaration, tgt::SetDeclaration)
+        src::QualifiedCarrierDeclaration, tgt::QualifiedCarrierDeclaration)
     cand = map_candidate(theory, key, name, src, src, tgt)
     obs = Tuple(assume_obligation(theory, cand, first(o)) for o in required_obligations(theory, cand))
     t_new, decl = admit_mathematical(theory, cand, obs)

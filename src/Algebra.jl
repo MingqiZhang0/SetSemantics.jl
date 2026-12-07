@@ -34,6 +34,7 @@ include("generative/substructure_construction.jl")
 include("generative/identity_inheritance.jl")
 include("generative/fixed_point_subalgebra.jl")
 include("generative/equalizer_and_quotient.jl")
+include("generative/bounded_separation_integration.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -175,6 +176,12 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        quotient_kernel_fwd_formula, quotient_kernel_bwd_formula,
        quotient_projection, quotient_operation_schema,
        prove_quotient_operation_totality, prove_quotient_operation_respectfulness,
-       prove_quotient_operation_functionality, construct_quotient_relational_operation
+       prove_quotient_operation_functionality, construct_quotient_relational_operation,
+       # JMC-ST0 Research Candidate: Bounded Separation & Constructed Carrier Integration
+       QualifiedCarrierDeclaration, carrier_provenance_kind,
+       qualified_carrier_from_declaration,
+       prove_fixed_point_predicate_compatibility,
+       prove_equalizer_predicate_compatibility,
+       construct_bounded_separation_subcarrier
 
 end # module Algebra
