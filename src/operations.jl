@@ -30,23 +30,22 @@ function _verify_evidence(theory::TheorySnapshot, ev::AlgebraicEvidence, expecte
     return ev
 end
 
-const QualifiedCarrierDeclaration = Union{SetDeclaration, SetSemantics._ConstructedCarrierDeclaration}
+const QualifiedCarrierDeclaration = AbstractCarrierDeclaration
 
 struct AlgebraicCarrier
-    decl::QualifiedCarrierDeclaration
+    decl::AbstractCarrierDeclaration
     symbol::FormalTerm
     refl_ref::Any
     sym_ref::Any
     trans_ref::Any
 
-    function AlgebraicCarrier(::_AlgebraToken, decl::QualifiedCarrierDeclaration, symbol::FormalTerm,
+    function AlgebraicCarrier(::_AlgebraToken, decl::AbstractCarrierDeclaration, symbol::FormalTerm,
             refl_ref, sym_ref, trans_ref)
         return new(decl, symbol, refl_ref, sym_ref, trans_ref)
     end
 end
 
-carrier_provenance_kind(c::AlgebraicCarrier) =
-    c.decl isa SetSemantics._ConstructedCarrierDeclaration ? :foundation_constructed : :assumed_set
+SetSemantics.carrier_provenance_kind(c::AlgebraicCarrier) = SetSemantics.carrier_provenance_kind(c.decl)
 
 struct ProductPresentation
     carrier::AlgebraicCarrier
@@ -228,4 +227,22 @@ function binary_operation(theory::TheorySnapshot, carrier::AlgebraicCarrier,
     pres = ProductPresentation(_AlgebraToken(), carrier, P_carrier, p1, p2, p1_sym, p2_sym, p1_resp, p2_resp, pair_ex, pair_un)
     op = BinaryOperation(_AlgebraToken(), pres, carrier, mu, mu_sym, mu_resp)
     return t6, op
+end
+
+"""
+    binary_operation(theory::TheorySnapshot, pres::ProductPresentation, prefix::String, name::String)
+        -> (TheorySnapshot, BinaryOperation)
+
+Admit a total, setoid-respectful binary operation `μ : P → S` reusing an existing
+qualified `ProductPresentation` (such as an ST1-constructed Cartesian product `S × S`).
+"""
+function binary_operation(theory::TheorySnapshot, pres::ProductPresentation,
+        prefix::String, name::String)
+    _verify_carrier_in_theory(theory, pres.carrier, "binary_operation carrier")
+    _verify_carrier_in_theory(theory, pres.product_carrier, "binary_operation product carrier")
+    t1, mu, mu_sym, mu_resp = _admit_total_map(
+        theory, "$(prefix).mu", "$(name) operation map mu",
+        pres.product_carrier.decl, pres.carrier.decl)
+    op = BinaryOperation(_AlgebraToken(), pres, pres.carrier, mu, mu_sym, mu_resp)
+    return t1, op
 end

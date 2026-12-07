@@ -12,5 +12,6 @@ using Algebra
     include("gen2_construction.jl")
     include("gen2b_recursive_construction.jl")
     include("st0_bounded_separation_integration.jl")
+    include("test_st1_cartesian_product.jl")
     include("oracle_and_replay.jl")
 end

@@ -35,6 +35,7 @@ include("generative/identity_inheritance.jl")
 include("generative/fixed_point_subalgebra.jl")
 include("generative/equalizer_and_quotient.jl")
 include("generative/bounded_separation_integration.jl")
+include("generative/cartesian_product_integration.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -178,10 +179,14 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        prove_quotient_operation_totality, prove_quotient_operation_respectfulness,
        prove_quotient_operation_functionality, construct_quotient_relational_operation,
        # JMC-ST0 Research Candidate: Bounded Separation & Constructed Carrier Integration
-       QualifiedCarrierDeclaration, carrier_provenance_kind,
+       QualifiedCarrierDeclaration,
        qualified_carrier_from_declaration,
        prove_fixed_point_predicate_compatibility,
        prove_equalizer_predicate_compatibility,
-       construct_bounded_separation_subcarrier
+       construct_bounded_separation_subcarrier,
+       # JMC-ST1 Research Candidate: Constructed Cartesian Products & Direct Product Integration
+       construct_cartesian_product_carrier,
+       constructed_product_presentation,
+       construct_direct_product_unary_algebra
 
 end # module Algebra
