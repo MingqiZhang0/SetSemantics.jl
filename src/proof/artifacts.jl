@@ -185,12 +185,16 @@ function _resolve_proof_premise(theory::TheorySnapshot, premise::TheoremPremise)
     return statement(declaration)
 end
 
+_admission_obligations(ev::Tuple) = ev
+_admission_obligations(::Any) = nothing
+
 function _resolve_proof_premise(theory::TheorySnapshot,
         premise::AdmissionAssumptionPremise)
     for entry in theory_entries(theory)
         if entry.digest == premise.reference.entry_digest
-            entry.admission.evidence isa Tuple || break
-            for evidence in entry.admission.evidence
+            obligations = _admission_obligations(entry.admission.evidence)
+            obligations === nothing && break
+            for evidence in obligations
                 if evidence isa AssumedObligation && evidence.label == premise.reference.label &&
                         evidence.digest == premise.reference.digest
                     return evidence.formula

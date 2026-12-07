@@ -683,10 +683,12 @@ const _ALLOWED_FOUNDATION_CONSTRUCTION_KINDS = (
     :FunctionalReplacement,
     :ExactUnion,
     :FunctionalFamilySupport,
+    :BoundedSeparation,
 )
 const _ALLOWED_FOUNDATION_CONTRACT_MODES = (
     :EXACT_IMAGE,
     :EXACT_UNION,
+    :EXACT_SEPARATION,
 )
 
 function _foundation_existence_basis_digest(origin_id::SemanticDigest,
@@ -1192,4 +1194,22 @@ function _carrier_origin_provenance(theory::TheorySnapshot,
         ref, declaration.provenance, declaration.origin_id, declaration.issuer_spec,
         declaration.dependency_refs, basis_class, ev.existence_basis.capability_id,
         entry.admission.verification, ev.registry_digest, labels)
+end
+
+_admission_obligations(ev::_ConstructedCarrierAdmissionEvidence) = ev.obligations
+
+function admission_assumption_refs(theory::TheorySnapshot,
+        candidate::_ConstructedCarrierDeclaration)
+    cursor = theory
+    while cursor.added !== nothing
+        entry = cursor.added::TheoryEntry
+        if declaration_ref(entry.declaration) == declaration_ref(candidate)
+            ev = entry.admission.evidence::_ConstructedCarrierAdmissionEvidence
+            return Tuple(AdmissionAssumptionRef(entry.digest, item.label,
+                item.digest) for item in ev.obligations if
+                item isa AssumedObligation)
+        end
+        cursor = cursor.parent::TheorySnapshot
+    end
+    throw(UnknownDeclarationReferenceError(declaration_ref(candidate)))
 end

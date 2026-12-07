@@ -42,6 +42,7 @@ include("theory/carrier_origin.jl")
 include("theory/certified_semantic_support.jl")
 include("foundation/set_theory_provider.jl")
 include("foundation/parameterized_construction.jl")
+include("foundation/bounded_separation.jl")
 include("foundation/mathematical_completion.jl")
 
 include("bridge/interpretation.jl")
