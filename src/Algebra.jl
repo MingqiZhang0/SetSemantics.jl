@@ -36,6 +36,7 @@ include("generative/fixed_point_subalgebra.jl")
 include("generative/equalizer_and_quotient.jl")
 include("generative/bounded_separation_integration.jl")
 include("generative/cartesian_product_integration.jl")
+include("generative/compositional_morphisms.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -187,6 +188,15 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        # JMC-ST1 Research Candidate: Constructed Cartesian Products & Direct Product Integration
        construct_cartesian_product_carrier,
        constructed_product_presentation,
-       construct_direct_product_unary_algebra
+       construct_direct_product_unary_algebra,
+       # JMC-ST2 Research Candidate: Compositional Morphisms & Functional-Relation Map Formation
+       composed_relation_schema,
+       compose_relational_operations,
+       form_map_from_functional_relation,
+       construct_composite_map,
+       construct_domain_restriction_map,
+       construct_product_pairing_map,
+       construct_relational_inverse,
+       construct_quotient_valued_map
 
 end # module Algebra
