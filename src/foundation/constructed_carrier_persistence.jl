@@ -171,3 +171,132 @@ function _replay_tag10_constructed_carrier_entry(
         "Tag 10 replayed carrier digest mismatch"))
     return replayed
 end
+
+# ---------------------------------------------------------------------------
+# JMC-ST2 (ST2-G): Isolated Tag 11 ConstructedMapEntry Persistence Candidate
+# ---------------------------------------------------------------------------
+# NOT enabled in formal TheoryBundle v1 (tags 1..9); legacy readers fail closed.
+# Replay NEVER deserializes a pre-qualified map; it parses the envelope,
+# verifies foundation capability & issuer registry, re-executes
+# `_admit_functional_relation_map` from scratch in `parent_theory`, and verifies
+# exact `semantic_id` and `digest` match for the map, graph carrier, and product.
+
+const _TAG11_CONSTRUCTED_MAP_ENTRY = 0x0B
+const _TAG11_PROTOCOL_SCHEMA = "SetSemanticsTag11ConstructedMapEntry"
+const _TAG11_PROTOCOL_VERSION = 0x01
+
+function _encode_tag11_constructed_map_entry(res;
+        map_key::AbstractString=res.map_decl.semantic_key,
+        display_name::AbstractString=res.map_decl.display_name,
+        product_key::AbstractString=res.product_result.carrier.semantic_key,
+        product_name::AbstractString=res.product_result.carrier.display_name,
+        graph_key::AbstractString=res.graph_result.carrier.semantic_key,
+        graph_name::AbstractString=res.graph_result.carrier.display_name)
+    cap_id = res.certificate.capability.capability_id
+    cap_id == "settheory.functional_relation_map.v1" || throw(ArgumentError(
+        "unsupported capability for Tag 11 encoding: $cap_id"))
+    spec = res.spec
+    rel_bytes = _encode_canonical_guard(spec.relation_schema)
+
+    io = IOBuffer()
+    _wbyte(io, _TAG11_CONSTRUCTED_MAP_ENTRY)
+    _wstr(io, _TAG11_PROTOCOL_SCHEMA)
+    _wbyte(io, _TAG11_PROTOCOL_VERSION)
+    _wstr(io, cap_id)
+    _wstr(io, spec.foundation_digest.hex)
+    _wstr(io, String(map_key))
+    _wstr(io, String(display_name))
+    _wstr(io, String(product_key))
+    _wstr(io, String(product_name))
+    _wstr(io, String(graph_key))
+    _wstr(io, String(graph_name))
+    _wstr(io, spec.domain_carrier_ref.semantic_id)
+    _wstr(io, spec.domain_carrier_ref.digest.hex)
+    _wstr(io, spec.codomain_carrier_ref.semantic_id)
+    _wstr(io, spec.codomain_carrier_ref.digest.hex)
+    _wstr(io, spec.totality_evidence_ref.semantic_id)
+    _wstr(io, spec.totality_evidence_ref.digest.hex)
+    _wstr(io, spec.functionality_evidence_ref.semantic_id)
+    _wstr(io, spec.functionality_evidence_ref.digest.hex)
+    _wstr(io, spec.respectfulness_evidence_ref.semantic_id)
+    _wstr(io, spec.respectfulness_evidence_ref.digest.hex)
+    _wu32(io, length(rel_bytes))
+    write(io, rel_bytes)
+    _wstr(io, res.map_decl.semantic_id)
+    _wstr(io, res.map_decl.digest.hex)
+    _wstr(io, res.graph_result.carrier.semantic_id)
+    _wstr(io, res.graph_result.carrier.digest.hex)
+    return take!(io)
+end
+
+function _replay_tag11_constructed_map_entry(
+        parent_theory::TheorySnapshot,
+        encoded::AbstractVector{UInt8},
+        cap_registry::_FoundationCapabilityRegistry,
+        issuer_registry::_ClosedIssuerRegistry;
+        limits::ReplayLimits=ReplayLimits())
+    reader = _reader(encoded, limits)
+    tag = _rbyte(reader)
+    tag == _TAG11_CONSTRUCTED_MAP_ENTRY || throw(PortableArtifactParseError(
+        "expected Tag 11 (0x0B) ConstructedMapEntry; got $tag"))
+    schema = _rstr(reader)
+    schema == _TAG11_PROTOCOL_SCHEMA || throw(PortableArtifactParseError(
+        "unexpected Tag 11 schema: $schema"))
+    ver = _rbyte(reader)
+    ver == _TAG11_PROTOCOL_VERSION || throw(PortableArtifactVersionError(
+        "unsupported Tag 11 version: $ver"))
+
+    cap_id = _rstr(reader)
+    cap_id == "settheory.functional_relation_map.v1" || throw(ReplayVerificationError(
+        "unsupported capability in Tag 11 replay: $cap_id"))
+    f_hex = _rstr(reader)
+    f_hex == parent_theory.profile.digest.hex || throw(ReplayVerificationError(
+        "Tag 11 foundation digest mismatch"))
+
+    map_key = _rstr(reader)
+    disp_name = _rstr(reader)
+    prod_key = _rstr(reader)
+    prod_name = _rstr(reader)
+    graph_key = _rstr(reader)
+    graph_name = _rstr(reader)
+
+    dom_ref = DeclarationRef(_rstr(reader), SemanticDigest(_rstr(reader)))
+    cod_ref = DeclarationRef(_rstr(reader), SemanticDigest(_rstr(reader)))
+    tot_ref = DeclarationRef(_rstr(reader), SemanticDigest(_rstr(reader)))
+    fn_ref  = DeclarationRef(_rstr(reader), SemanticDigest(_rstr(reader)))
+    rsp_ref = DeclarationRef(_rstr(reader), SemanticDigest(_rstr(reader)))
+
+    rel_len = _ru32(reader)
+    length(reader.bytes) - reader.position + 1 >= rel_len || throw(
+        PortableArtifactParseError("truncated relation schema bytes in Tag 11 entry"))
+    rel_bytes = reader.bytes[reader.position:(reader.position + rel_len - 1)]
+    reader.position += rel_len
+
+    expected_map_id = _rstr(reader)
+    expected_map_hex = _rstr(reader)
+    expected_graph_id = _rstr(reader)
+    expected_graph_hex = _rstr(reader)
+    _rif_require_exhausted(reader)
+
+    rel_schema = _parse_canonical_guard(rel_bytes; limits=limits)
+    dom_decl = lookup(parent_theory, dom_ref)
+    cod_decl = lookup(parent_theory, cod_ref)
+    spec = _build_functional_relation_map_spec(
+        parent_theory, dom_decl, cod_decl, rel_schema, tot_ref, fn_ref, rsp_ref)
+
+    replayed = _admit_functional_relation_map(
+        parent_theory, spec, cap_registry, issuer_registry, cap_id, map_key;
+        display_name=disp_name,
+        product_key=prod_key, product_name=prod_name,
+        graph_key=graph_key, graph_name=graph_name)
+
+    replayed.map_decl.semantic_id == expected_map_id || throw(ReplayVerificationError(
+        "Tag 11 replayed map semantic_id mismatch"))
+    replayed.map_decl.digest.hex == expected_map_hex || throw(ReplayVerificationError(
+        "Tag 11 replayed map digest mismatch"))
+    replayed.graph_result.carrier.semantic_id == expected_graph_id || throw(ReplayVerificationError(
+        "Tag 11 replayed graph carrier semantic_id mismatch"))
+    replayed.graph_result.carrier.digest.hex == expected_graph_hex || throw(ReplayVerificationError(
+        "Tag 11 replayed graph carrier digest mismatch"))
+    return replayed
+end

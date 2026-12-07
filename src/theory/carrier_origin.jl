@@ -679,6 +679,7 @@ const _ALLOWED_FOUNDATION_AXIOM_RULES = (
     :Extensionality,
     :BoundedSeparation,
     :Pairing,
+    :UniqueChoice,
 )
 const _ALLOWED_FOUNDATION_CONSTRUCTION_KINDS = (
     :FunctionalReplacement,
@@ -686,12 +687,14 @@ const _ALLOWED_FOUNDATION_CONSTRUCTION_KINDS = (
     :FunctionalFamilySupport,
     :BoundedSeparation,
     :CartesianProduct,
+    :FunctionalRelationMap,
 )
 const _ALLOWED_FOUNDATION_CONTRACT_MODES = (
     :EXACT_IMAGE,
     :EXACT_UNION,
     :EXACT_SEPARATION,
     :EXACT_PRODUCT,
+    :STRICT_UNIQUE_EXISTENCE,
 )
 
 function _foundation_existence_basis_digest(origin_id::SemanticDigest,

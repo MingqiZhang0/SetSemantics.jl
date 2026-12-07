@@ -37,8 +37,8 @@ function _bounded_separation_compatibility_formula(
         A_sym::FormalTerm, el_kind::FormalKind, pred::FormalFormula)
     return forall_in(A_sym; name=:x, kind=el_kind) do x, ctx_x
         forall_in(A_sym; name=:y, kind=el_kind, context=ctx_x) do y, ctx_xy
-            px = substitute_bound(pred, x; index=0)
-            py = substitute_bound(pred, y; index=0)
+            px = _st2_subst_formula(pred, FormalTerm[x], 0)
+            py = _st2_subst_formula(pred, FormalTerm[y], 0)
             eq_xy = element_equality_formula(A_sym, x, y; formation_context=ctx_xy)
             implies_formula(and_formula(px, eq_xy), py)
         end
@@ -52,7 +52,7 @@ function _bounded_separation_soundness_formula(
         B_sym::FormalTerm, el_kind::FormalKind, iota_sym::FormalTerm, pred::FormalFormula)
     return forall_in(B_sym; name=:b, kind=el_kind) do b, ctx_b
         ib = apply_term(iota_sym, b; context=ctx_b)
-        substitute_bound(pred, ib; index=0)
+        _st2_subst_formula(pred, FormalTerm[ib], 0)
     end
 end
 
@@ -63,7 +63,7 @@ function _bounded_separation_completeness_formula(
         A_sym::FormalTerm, B_sym::FormalTerm, el_kind::FormalKind,
         iota_sym::FormalTerm, pred::FormalFormula)
     return forall_in(A_sym; name=:a, kind=el_kind) do a, ctx_a
-        pa = substitute_bound(pred, a; index=0)
+        pa = _st2_subst_formula(pred, FormalTerm[a], 0)
         ex_b = exists_in(B_sym; name=:b, kind=el_kind, context=ctx_a) do b, ctx_ab
             ib = apply_term(iota_sym, b; context=ctx_ab)
             element_equality_formula(A_sym, ib, a; formation_context=ctx_ab)

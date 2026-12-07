@@ -79,6 +79,13 @@ function _validate_capability_contract_correspondence(
             req in axiom_rules || throw(ArgumentError(
                 "CartesianProduct requires axiom rule $req"))
         end
+    elseif construction_kind === :FunctionalRelationMap
+        contract_mode === :STRICT_UNIQUE_EXISTENCE || throw(ArgumentError(
+            "FunctionalRelationMap requires :STRICT_UNIQUE_EXISTENCE contract mode; got $contract_mode"))
+        for req in (:Pairing, :ExactUnion, :BoundedSeparation, :Extensionality, :UniqueChoice)
+            req in axiom_rules || throw(ArgumentError(
+                "FunctionalRelationMap requires axiom rule $req"))
+        end
     else
         throw(ArgumentError("unsupported construction kind: $construction_kind"))
     end
