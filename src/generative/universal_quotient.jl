@@ -569,7 +569,8 @@ function inherit_quotient_equational_identity(
         qalg::QualifiedQuotientAlgebra,
         parent_law::EquationalLaw;
         key::String = "st3.qinherit.$(parent_law.name)",
-        name::String = "Quotient inherited identity $(parent_law.name)")
+        name::String = "Quotient inherited identity $(parent_law.name)",
+        proj_pres_thms::AbstractDict{String, Theorem} = Dict{String, Theorem}())
     isempty(parent_law.conditions) || throw(ArgumentError(
         "ST3-I soundness boundary: conditional/quasi-identity '$(parent_law.name)' " *
         "cannot be unconditionally inherited by a quotient algebra (quotients preserve " *
@@ -616,6 +617,7 @@ function inherit_quotient_equational_identity(
 
     p_tot_idx  = Dict{String, Int}()
     q_resp_idx = Dict{String, Int}()
+    proj_pres_idx = Dict{String, Int}()
     for op in p_ops
         ok = operation_key(op)
         q_op = qalg.op_map[ok]
@@ -626,6 +628,10 @@ function inherit_quotient_equational_identity(
             p_tot_idx[ok] = length(prems)
         else
             error("inherit_quotient_equational_identity: parent operation $ok must be RelationalOperation")
+        end
+        if haskey(proj_pres_thms, ok)
+            push!(prems, TheoremPremise(declaration_ref(proj_pres_thms[ok])))
+            proj_pres_idx[ok] = length(prems)
         end
     end
 
@@ -781,7 +787,18 @@ function inherit_quotient_equational_identity(
         a_vals = FormalTerm[_get_p_val(ch) for ch in nd.children]
         a_eqs  = Int[eq_of[ch] for ch in nd.children]
         vp = p_val_of[nd]
-        h_mq_piv, pi_as, pi_v = _build_mq_from_ma(op, a_vals, vp, _hyp!(b, ma_h_of[nd]), ctx)
+        if haskey(proj_pres_idx, ok)
+            sig = operation_signature(op)
+            T = output_sort(sig)
+            pi_as = FormalTerm[apply_term(qalg.projections[sig.input_sorts[i].decl.semantic_key].proj_op.op_sym,
+                a_vals[i]; context=ctx) for i in 1:length(a_vals)]
+            pi_v = apply_term(qalg.projections[T.decl.semantic_key].proj_op.op_sym, vp; context=ctx)
+            pn = _hyp!(b, proj_pres_idx[ok])
+            for a in a_vals; pn = _fa_e!(b, pn, a); end
+            h_mq_piv = _imp_e!(b, _fa_e!(b, pn, vp), _hyp!(b, ma_h_of[nd]))
+        else
+            h_mq_piv, pi_as, pi_v = _build_mq_from_ma(op, a_vals, vp, _hyp!(b, ma_h_of[nd]), ctx)
+        end
         h_mq_g = g_nodes[nd.m_slot]
         if isempty(nd.children)
             eq_of[nd] = _imp_e!(b, _fa_e!(b, _fa_e!(b, _hyp!(b, q_resp_idx[ok]), pi_v), nd.q_val),
@@ -918,6 +935,18 @@ function construct_quotient_algebra(
     tmp_qalg = QualifiedQuotientAlgebra(spec, tmp_spec, projections, op_map, ss_results,
         EquationalLaw[], EquationalLaw[])
 
+    # Pre-prove universal projection preservation lemma once per operation (lemma decomposition)
+    proj_pres_thms = Dict{String, Theorem}()
+    for op in spec.operations
+        ok = operation_key(op)
+        rel_op = op isa RelationalOperation ? op : nothing
+        if rel_op !== nothing
+            t, pthm = prove_quotient_projection_preservation(t, tmp_qalg, rel_op;
+                key="$(key_prefix).proj_pres.$(ok)", name="$(name) ProjPres $(ok)")
+            proj_pres_thms[ok] = pthm
+        end
+    end
+
     # 3. Inherit pure equational laws; separate conditional/quasi-identities
     inherited = EquationalLaw[]
     skipped = EquationalLaw[]
@@ -926,7 +955,8 @@ function construct_quotient_algebra(
             t, inh_thm = inherit_quotient_equational_identity(
                 t, tmp_qalg, law;
                 key="$(key_prefix).law.$(law.name)",
-                name="$(name) $(law.name)")
+                name="$(name) $(law.name)",
+                proj_pres_thms=proj_pres_thms)
             t_q = lift_term_to_quotient(tmp_qalg, law.lhs)
             u_q = lift_term_to_quotient(tmp_qalg, law.rhs)
             push!(inherited, register_equational_law(t, law.name, inh_thm, t_q, u_q))

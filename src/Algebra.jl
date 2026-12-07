@@ -38,6 +38,11 @@ include("generative/bounded_separation_integration.jl")
 include("generative/cartesian_product_integration.jl")
 include("generative/compositional_morphisms.jl")
 include("generative/universal_quotient.jl")
+include("phase2b/theory_bridge.jl")
+include("phase2b/ideals_and_quotient_rings.jl")
+include("phase2b/kernels_and_isomorphism.jl")
+include("phase2b/normal_subgroups_and_quotient_groups.jl")
+include("phase2b/submodules_and_quotient_modules.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -210,6 +215,37 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        QualifiedQuotientAlgebra,
        lift_term_to_quotient,
        inherit_quotient_equational_identity,
-       construct_quotient_algebra
+       construct_quotient_algebra,
+       # Algebra Phase 2B: Definition-Driven Ideals, Congruences, Quotient Structures & Algebraic Isomorphism
+       group_to_generative_spec,
+       abelian_group_to_generative_spec,
+       ring_to_generative_spec,
+       left_module_to_generative_spec,
+       quotient_projection_preservation_formula,
+       prove_quotient_projection_preservation,
+       ideal_left_absorption_formula,
+       ideal_right_absorption_formula,
+       LeftIdeal, RightIdeal, TwoSidedIdeal,
+       left_ideal, right_ideal, two_sided_ideal,
+       ideal_congruence_schema,
+       QualifiedQuotientRing,
+       quotient_ring,
+       kernel_congruence_schema,
+       prove_kernel_congruence_equiv,
+       relational_homomorphism_preservation_formula,
+       prove_kernel_congruence_op,
+       construct_homomorphism_kernel,
+       AlgebraicIsomorphism,
+       prove_first_isomorphism_theorem,
+       normal_subgroup_formula,
+       NormalSubgroup, normal_subgroup,
+       normal_subgroup_congruence_schema,
+       QualifiedQuotientGroup,
+       quotient_group,
+       submodule_scalar_closure_formula,
+       Submodule, submodule,
+       identity_equivalence_data,
+       QualifiedQuotientModule,
+       quotient_module
 
 end # module Algebra

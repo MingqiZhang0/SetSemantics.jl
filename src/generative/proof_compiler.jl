@@ -491,6 +491,19 @@ function _compile_step!(st::_CompilerState, step::ProofStep, path::Vector{Int},
         ant = _and_intro!(st.b, p_eqs[1], _and_intro!(st.b, p_eqs[2], p_eqs[3]))
         p_eq_q = _imp_elim!(st.b, _forall_elim!(st.b, _forall_elim!(st.b, _hyp!(st.b, st.op_uniq_idx[k]), ev_from.witness), ev_to.witness), ant)
         return _map_resp!(st.b, h_resp, ev_from.witness, ev_to.witness, p_eq_q)
+    elseif op isa RelationalOperation
+        n = length(ev_from.children)
+        c_eqs = Int[
+            i == idx ?
+                _compile_step!(st, step, rest, ev_from.children[i], ev_to.children[i], env, given_cond_evals) :
+                _eval_equal!(st, ev_from.children[i], ev_to.children[i])
+            for i in 1:n
+        ]
+        rn = _hyp!(st.b, st.op_resp_idx[k])
+        for ch in ev_from.children; rn = _forall_elim!(st.b, rn, ch.val); end
+        for ch in ev_to.children; rn = _forall_elim!(st.b, rn, ch.val); end
+        rn = _forall_elim!(st.b, _forall_elim!(st.b, rn, ev_from.val), ev_to.val)
+        return _imp_elim!(st.b, rn, _and_intro!(st.b, _pack_left_and!(st.b, c_eqs), _and_intro!(st.b, ev_from.proj_eqs[1], ev_to.proj_eqs[1])))
     end
     error("Unsupported operation in _compile_step!: $(typeof(op))")
 end
