@@ -47,6 +47,7 @@ include("foundation/parameterized_construction.jl")
 include("foundation/bounded_separation.jl")
 include("foundation/cartesian_product.jl")
 include("foundation/functional_relation_map.jl")
+include("foundation/quotient_carrier.jl")
 include("foundation/constructed_carrier_persistence.jl")
 include("foundation/mathematical_completion.jl")
 

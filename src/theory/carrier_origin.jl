@@ -678,6 +678,7 @@ const _ALLOWED_FOUNDATION_AXIOM_RULES = (
     :ExactUnion,
     :Extensionality,
     :BoundedSeparation,
+    :ParameterizedSeparation,
     :Pairing,
     :UniqueChoice,
 )
@@ -688,6 +689,7 @@ const _ALLOWED_FOUNDATION_CONSTRUCTION_KINDS = (
     :BoundedSeparation,
     :CartesianProduct,
     :FunctionalRelationMap,
+    :QuotientCarrier,
 )
 const _ALLOWED_FOUNDATION_CONTRACT_MODES = (
     :EXACT_IMAGE,

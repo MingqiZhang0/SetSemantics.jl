@@ -34,6 +34,8 @@ function _encode_tag10_constructed_carrier_entry(res;
     elseif cap_id == "settheory.cartesian_product.v1"
         ((res.proj1.semantic_key, res.proj1.display_name),
          (res.proj2.semantic_key, res.proj2.display_name))
+    elseif cap_id == "settheory.quotient_carrier.v1"
+        ((res.proj_map.semantic_key, res.proj_map.display_name),)
     else
         throw(ArgumentError("unsupported capability for Tag 10 encoding: $cap_id"))
     end
@@ -161,6 +163,46 @@ function _replay_tag10_constructed_carrier_entry(
             display_name=disp_name,
             proj1_key=map_specs[1][1], proj1_name=map_specs[1][2],
             proj2_key=map_specs[2][1], proj2_name=map_specs[2][2])
+    elseif cap_id == "settheory.quotient_carrier.v1"
+        length(map_specs) == 1 || throw(PortableArtifactParseError(
+            "quotient carrier Tag 10 entry requires exactly 1 canonical projection map"))
+        preader = _reader(payload, limits)
+        _rstr(preader) == _QUOTIENT_CARRIER_PARAM_SCHEMA || throw(PortableArtifactParseError("bad param schema"))
+        _rbyte(preader) == _QUOTIENT_CARRIER_PARAM_VERSION || throw(PortableArtifactParseError("bad param version"))
+        sup_id = _rstr(preader)
+        sup_hex = _rstr(preader)
+        el_kind = _rkind(preader)
+        rel_len = _ru32(preader)
+        length(preader.bytes) - preader.position + 1 >= rel_len || throw(
+            PortableArtifactParseError("truncated relation schema in quotient Tag 10 entry"))
+        rel_bytes = preader.bytes[preader.position:(preader.position + rel_len - 1)]
+        preader.position += rel_len
+        refl_id = _rstr(preader); refl_hex = _rstr(preader)
+        sym_id = _rstr(preader); sym_hex = _rstr(preader)
+        trans_id = _rstr(preader); trans_hex = _rstr(preader)
+        compat_id = _rstr(preader); compat_hex = _rstr(preader)
+        eq_id = _rstr(preader)
+        _rif_require_exhausted(preader)
+
+        rel_schema = _parse_canonical_guard(rel_bytes; limits=limits)
+        for (lbl, id, hex) in (("support carrier", sup_id, sup_hex),
+                               ("reflexivity evidence", refl_id, refl_hex),
+                               ("symmetry evidence", sym_id, sym_hex),
+                               ("transitivity evidence", trans_id, trans_hex),
+                               ("eq_compat evidence", compat_id, compat_hex))
+            haskey(core_map, id) && core_map[id].digest.hex == hex ||
+                throw(ReplayVerificationError("$lbl ref missing or mismatched"))
+        end
+
+        spec = _QuotientCarrierSpec(
+            parent_theory.digest, parent_theory.profile.digest,
+            core_map[sup_id], el_kind, rel_schema,
+            core_map[refl_id], core_map[sym_id], core_map[trans_id], core_map[compat_id],
+            _RIFEqualityInterpretationID(eq_id), desc.parameter.core_refs)
+        _admit_quotient_carrier(
+            parent_theory, spec, cap_registry, issuer_registry, cap_id, desc.declaration_key;
+            display_name=disp_name,
+            proj_key=map_specs[1][1], proj_name=map_specs[1][2])
     else
         throw(ReplayVerificationError("unsupported capability in Tag 10 replay: $cap_id"))
     end

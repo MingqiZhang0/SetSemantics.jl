@@ -86,6 +86,13 @@ function _validate_capability_contract_correspondence(
             req in axiom_rules || throw(ArgumentError(
                 "FunctionalRelationMap requires axiom rule $req"))
         end
+    elseif construction_kind === :QuotientCarrier
+        contract_mode === :STRICT_UNIQUE_EXISTENCE || throw(ArgumentError(
+            "QuotientCarrier requires :STRICT_UNIQUE_EXISTENCE contract mode; got $contract_mode"))
+        for req in (:BoundedSeparation, :ParameterizedSeparation, :FunctionalReplacement, :Extensionality)
+            req in axiom_rules || throw(ArgumentError(
+                "QuotientCarrier requires axiom rule $req"))
+        end
     else
         throw(ArgumentError("unsupported construction kind: $construction_kind"))
     end
