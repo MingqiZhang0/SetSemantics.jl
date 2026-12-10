@@ -18,5 +18,6 @@ using Algebra
     include("test_phase2b_quotients_and_isomorphism.jl")
     include("test_gen3a_binder_correctness.jl")
     include("test_gen3a_definitional_and_reflection.jl")
+    include("test_gen4a_computation.jl")
     include("oracle_and_replay.jl")
 end

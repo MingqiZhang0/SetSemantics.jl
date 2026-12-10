@@ -45,6 +45,15 @@ include("phase2b/normal_subgroups_and_quotient_groups.jl")
 include("phase2b/submodules_and_quotient_modules.jl")
 include("generative/equational_reflection.jl")
 include("generative/definitional_relations.jl")
+include("computation/computation_results.jl")
+include("computation/effective_representations.jl")
+include("computation/finite_models.jl")
+include("computation/computational_properties.jl")
+include("computation/strategy_selection.jl")
+include("computation/term_evaluation.jl")
+include("computation/finite_quotient.jl")
+include("computation/symbolic_computation.jl")
+include("computation/computation_registry.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -267,6 +276,30 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        verify_definitional_relation_contract,
        transfer_relational_injectivity,
        transfer_relational_preservation,
-       transport_equational_law_along_definitions
+       transport_equational_law_along_definitions,
+       # JMC-GEN4A: Definition-Driven Mathematical Computation
+       VALID_COMPUTATION_STATUSES, VALID_EVIDENCE_TIERS,
+       ComputationalEvidence, ComputationResult, is_success, is_kernel_checked,
+       VALID_EQUALITY_DECISIONS, EffectiveCarrier, decide_equality,
+       finite_carrier_representation, general_carrier_representation,
+       EffectiveOperation, finite_operation_table, freeze_operation_callback,
+       callback_operation_realization, apply_effective_op, reset_op_count!,
+       EffectiveRepresentation, effective_representation,
+       has_effective_carrier, get_effective_carrier,
+       has_effective_operation, get_effective_operation,
+       reset_all_op_counts!, total_op_count,
+       evaluate_formula, verify_finite_model,
+       PropertyEvidence, resolve_property_evidence, resolve_carrier_capability,
+       ComputationTask, ComputationStrategy, StrategyRegistry,
+       register_strategy!, select_and_execute, default_strategy_registry,
+       STRATEGY_GENERIC_TERM_EVAL, evaluate_term,
+       STRATEGY_ASSOCIATIVE_BINARY_POWER, STRATEGY_LINEAR_REPEATED_POWER, compute_power,
+       EquivalenceClass, STRATEGY_FINITE_EQUIV_CLASSES, compute_equivalence_classes,
+       EffectiveQuotientAlgebra, STRATEGY_FINITE_QUOTIENT, construct_finite_quotient,
+       verify_finite_isomorphism,
+       ScalarPoly, scalar_zero, scalar_const, scalar_var,
+       NCPoly, nc_zero, nc_one, nc_gen, nc_term,
+       NCRewriteRule, AlgebraicRoleBindings,
+       STRATEGY_SYMBOLIC_REDUCTION, reduce_symbolic_expression
 
 end # module Algebra
