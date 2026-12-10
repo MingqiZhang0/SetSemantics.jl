@@ -235,12 +235,12 @@ function _canonicalize_term(term::FormalTerm, binders, context,
     elseif term isa _PhaseFSetTerm
         return _phase_f_rebuild(term,
             (child, depth) -> canonicalize_term(child,
-                (ntuple(_ -> nothing, depth)..., binders...),
+                Any[fill(nothing, depth)..., binders...],
                 _canonicalization_context_for_phase_f_child(context, term, depth),
                 _phase_f_reduction_environment(environment, term, depth,
                     _canonicalization_context_for_phase_f_child(context, term, depth))),
             (child, depth) -> canonicalize_formula(child,
-                (ntuple(_ -> nothing, depth)..., binders...),
+                Any[fill(nothing, depth)..., binders...],
                 _canonicalization_context_for_phase_f_child(context, term, depth),
                 _phase_f_reduction_environment(environment, term, depth,
                     _canonicalization_context_for_phase_f_child(context, term, depth))), 0)
@@ -301,7 +301,7 @@ function _canonicalize_formula(formula::FormalFormula, binders, context,
             _reduction_environment_context(environment, body_context),
             formula.variable.identity, formula.variable.kind, body_context)
         body = canonicalize_formula(formula.body,
-            (formula.variable.identity, binders...), body_context, body_environment)
+            Any[formula.variable.identity, binders...], body_context, body_environment)
         return _make_forall_in(domain, formula.variable.kind, body)
     elseif formula isa _SurfaceExistsInFormula
         domain = canonicalize_term(formula.domain)
@@ -311,7 +311,7 @@ function _canonicalize_formula(formula::FormalFormula, binders, context,
             _reduction_environment_context(environment, body_context),
             formula.variable.identity, formula.variable.kind, body_context)
         body = canonicalize_formula(formula.body,
-            (formula.variable.identity, binders...), body_context, body_environment)
+            Any[formula.variable.identity, binders...], body_context, body_environment)
         return _make_exists_in(domain, formula.variable.kind, body)
     elseif formula isa ForAllInFormula
         domain = canonicalize_term(formula.domain)
@@ -322,7 +322,7 @@ function _canonicalize_formula(formula::FormalFormula, binders, context,
             _reduction_environment_context(environment, body_context), nothing,
             formula.binder_kind, body_context)
         return _make_forall_in(domain, formula.binder_kind,
-            canonicalize_formula(formula.body, (nothing, binders...), body_context,
+            canonicalize_formula(formula.body, Any[nothing, binders...], body_context,
                 body_environment))
     elseif formula isa ExistsInFormula
         domain = canonicalize_term(formula.domain)
@@ -333,7 +333,7 @@ function _canonicalize_formula(formula::FormalFormula, binders, context,
             _reduction_environment_context(environment, body_context), nothing,
             formula.binder_kind, body_context)
         return _make_exists_in(domain, formula.binder_kind,
-            canonicalize_formula(formula.body, (nothing, binders...), body_context,
+            canonicalize_formula(formula.body, Any[nothing, binders...], body_context,
                 body_environment))
     end
     return formula
@@ -343,13 +343,13 @@ end
 function canonicalize(formula::FormalFormula; context=nothing)
     _has_free_surface_variables(formula) && throw(ArgumentError(
         "cannot canonicalize a formula with an unbound surface variable"))
-    core = _canonicalize_formula(formula, (), context,
+    core = _canonicalize_formula(formula, Any[], context,
         _ReductionEnvironment((), context))
     return _validate_canonical_formations(core, context)
 end
 
 function canonicalize(term::FormalTerm; context=nothing)
-    core = _canonicalize_term(term, (), context,
+    core = _canonicalize_term(term, Any[], context,
         _ReductionEnvironment((), context))
     return _validate_canonical_formations(core, context)
 end
