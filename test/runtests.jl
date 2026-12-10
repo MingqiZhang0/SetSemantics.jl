@@ -19,5 +19,6 @@ using Algebra
     include("test_gen3a_binder_correctness.jl")
     include("test_gen3a_definitional_and_reflection.jl")
     include("test_gen4a_computation.jl")
+    include("test_gen4b_noncommutative_symbolics.jl")
     include("oracle_and_replay.jl")
 end

@@ -53,6 +53,9 @@ include("computation/strategy_selection.jl")
 include("computation/term_evaluation.jl")
 include("computation/finite_quotient.jl")
 include("computation/symbolic_computation.jl")
+include("computation/nc_polynomials.jl")
+include("computation/nc_rewriting.jl")
+include("computation/nc_completion.jl")
 include("computation/computation_registry.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
@@ -300,6 +303,29 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        ScalarPoly, scalar_zero, scalar_const, scalar_var,
        NCPoly, nc_zero, nc_one, nc_gen, nc_term,
        NCRewriteRule, AlgebraicRoleBindings,
-       STRATEGY_SYMBOLIC_REDUCTION, reduce_symbolic_expression
+       STRATEGY_SYMBOLIC_REDUCTION, reduce_symbolic_expression,
+       # JMC-GEN4B: General Noncommutative Symbolic Computation, Certified Rewriting & Normal Forms
+       CoefficientDomain, RationalDomain, IntegerDomain, ScalarPolyDomain, FiniteFieldPrimeDomain,
+       coeff_type, coeff_characteristic, coeff_is_field, coeff_domain_name,
+       coeff_zero, coeff_one, coeff_from_int, coeff_coerce,
+       coeff_add, coeff_sub, coeff_neg, coeff_mul, coeff_iszero, coeff_isunit, coeff_inv, coeff_format,
+       NCGenerator, nc_generator, nc_generator_from_op, NCGenWord, word_string,
+       GeneralNCPoly, gnc_zero, gnc_one, gnc_const, gnc_gen, gnc_term, gnc_smul,
+       nc_commutator, nc_anticommutator,
+       MonomialOrder, DegLexOrder, compare_words, word_lt, word_gt, sort_words_desc,
+       leading_word, leading_coeff,
+       VALID_RELATION_SOURCES, NCRelation, nc_relation, nc_relation_eq,
+       PresentedNCAlgebra, presented_nc_algebra,
+       DirectedNCRule, orient_relation, make_manual_rule,
+       NCRewriteSystem, build_rewrite_system,
+       NCRewriteStep, NCRewriteTrace, TraceVerificationResult, verify_rewrite_trace,
+       NCReductionResult, reduce_nc_poly,
+       NCCriticalPair, CriticalPairResolution, find_critical_pairs, resolve_critical_pair,
+       ConfluenceCertificate, check_confluence,
+       CompletionResult, complete_rewrite_system,
+       NormalFormResult, normal_form,
+       NCEqualityResult, decide_nc_equality,
+       enumerate_irreducible_words,
+       presentation_from_theory_spec, nc_poly_to_alg_term
 
 end # module Algebra
