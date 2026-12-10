@@ -16,5 +16,7 @@ using Algebra
     include("test_st2_compositional_morphisms.jl")
     include("test_st3_universal_quotient.jl")
     include("test_phase2b_quotients_and_isomorphism.jl")
+    include("test_gen3a_binder_correctness.jl")
+    include("test_gen3a_definitional_and_reflection.jl")
     include("oracle_and_replay.jl")
 end

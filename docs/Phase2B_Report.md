@@ -89,3 +89,10 @@
 
 Environment: Julia `1.13.1`, `JULIA_NUM_THREADS=1`, `JULIA_NUM_PRECOMPILE_TASKS=1`, `OPENBLAS_NUM_THREADS=1`.
 SetSemantics: unmodified at `ea4a481cf1e62ded10503685c35dcb7eebe339d5`.
+
+---
+
+## 8. GEN3A Update: 12/12 Quotient Ring Closure
+
+In **JMC-GEN3A** (see `docs/GEN3A_Report.md`), the 4 ring axioms previously deferred in Phase 2B (`associativity`, `mul_associativity`, `left_distributivity`, `right_distributivity`) are now **`KernelChecked`** on `Q = ℤ₄/(2)` via definitional relation abbreviations (`:definitional_axiom_candidate`) and equational reflection along `Q ≅ ℤ₂`, and unified with the 8 directly inherited axioms under a single consistent operation signature (**12/12 unified `KernelChecked` ring axioms**).
+

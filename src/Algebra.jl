@@ -43,6 +43,8 @@ include("phase2b/ideals_and_quotient_rings.jl")
 include("phase2b/kernels_and_isomorphism.jl")
 include("phase2b/normal_subgroups_and_quotient_groups.jl")
 include("phase2b/submodules_and_quotient_modules.jl")
+include("generative/equational_reflection.jl")
+include("generative/definitional_relations.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -246,6 +248,25 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        Submodule, submodule,
        identity_equivalence_data,
        QualifiedQuotientModule,
-       quotient_module
+       quotient_module,
+       # JMC-GEN3A: Generic Equational Reflection
+       relational_injective_formula,
+       relational_embedding_preservation_formula,
+       SortEmbedding, sort_embedding,
+       AlgebraicEmbedding, algebraic_embedding,
+       algebraic_embedding_from_isomorphism,
+       translate_term_along_embedding,
+       reflect_equational_identity,
+       reflect_equational_laws,
+       # JMC-GEN3A: Definitional Relation Abbreviations
+       DefinitionalRelation,
+       definitional_biconditional_formula,
+       define_relation_abbreviation,
+       abbreviate_relational_operation,
+       definitional_authority_status,
+       verify_definitional_relation_contract,
+       transfer_relational_injectivity,
+       transfer_relational_preservation,
+       transport_equational_law_along_definitions
 
 end # module Algebra

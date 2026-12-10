@@ -214,8 +214,10 @@ function _eval_equal!(st::_CompilerState, n1::_EvalNode, n2::_EvalNode)
             return _map_resp!(st.b, h_resp, n1.witness, n2.witness, p_eq_q)
         elseif op isa RelationalOperation
             n = length(n1.children)
-            if n == 0
-                fn_n = _forall_elim!(st.b, _forall_elim!(st.b, _hyp!(st.b, st.op_uniq_idx[k]), n1.val), n2.val)
+            if n == 0 || all(i -> n1.children[i].val == n2.children[i].val, 1:n)
+                fn_n = _hyp!(st.b, st.op_uniq_idx[k])
+                for c in n1.children; fn_n = _forall_elim!(st.b, fn_n, c.val); end
+                fn_n = _forall_elim!(st.b, _forall_elim!(st.b, fn_n, n1.val), n2.val)
                 return _imp_elim!(st.b, fn_n, _and_intro!(st.b, n1.proj_eqs[1], n2.proj_eqs[1]))
             end
             eqs = Int[_eval_equal!(st, n1.children[i], n2.children[i]) for i in 1:n]
@@ -236,7 +238,8 @@ end
 # Collect witnesses and guard proof nodes for instantiating a law pattern against an _EvalNode
 function _collect_law_inst!(st::_CompilerState, pat::AlgTerm, ev::_EvalNode,
         subst_evals::Dict{String, _EvalNode},
-        witnesses::Vector{FormalTerm}, guards::Vector{Int})
+        witnesses::Vector{FormalTerm}, guards::Vector{Int},
+        close_fns::Vector{Function} = Function[])
     if pat isa AlgVar
         sv = subst_evals[pat.name]
         eq_node = _eval_equal!(st, ev, sv)
@@ -248,14 +251,14 @@ function _collect_law_inst!(st::_CompilerState, pat::AlgTerm, ev::_EvalNode,
             c_key = term_carrier(pat).decl.semantic_key
             return ev.val, _eq_refl!(st.b, _hyp!(st.b, st.refl_idx[c_key]), ev.val)
         elseif op isa UnaryOperation
-            v1, eq1 = _collect_law_inst!(st, pat.args[1], ev.children[1], subst_evals, witnesses, guards)
+            v1, eq1 = _collect_law_inst!(st, pat.args[1], ev.children[1], subst_evals, witnesses, guards, close_fns)
             ctx = _cur_ctx(st)
             res_val = apply_term(op.op_sym, v1; context=ctx)
             eq_res = _map_resp!(st.b, _hyp!(st.b, st.op_resp_idx[operation_key(op)]), ev.children[1].val, v1, eq1)
             return res_val, eq_res
         elseif op isa BinaryOperation || op isa HeterogeneousBinaryOperation
-            v1, eq1 = _collect_law_inst!(st, pat.args[1], ev.children[1], subst_evals, witnesses, guards)
-            v2, eq2 = _collect_law_inst!(st, pat.args[2], ev.children[2], subst_evals, witnesses, guards)
+            v1, eq1 = _collect_law_inst!(st, pat.args[1], ev.children[1], subst_evals, witnesses, guards, close_fns)
+            v2, eq2 = _collect_law_inst!(st, pat.args[2], ev.children[2], subst_evals, witnesses, guards, close_fns)
             push!(witnesses, ev.witness)
             ctx = _cur_ctx(st)
             A_key = (op isa BinaryOperation ? op.carrier : op.presentation.left_carrier).decl.semantic_key
@@ -271,9 +274,9 @@ function _collect_law_inst!(st::_CompilerState, pat::AlgTerm, ev::_EvalNode,
             c_key = term_carrier(pat).decl.semantic_key
             return ev.val, _eq_refl!(st.b, _hyp!(st.b, st.refl_idx[c_key]), ev.val)
         elseif op isa TernaryOperation
-            v1, eq1 = _collect_law_inst!(st, pat.args[1], ev.children[1], subst_evals, witnesses, guards)
-            v2, eq2 = _collect_law_inst!(st, pat.args[2], ev.children[2], subst_evals, witnesses, guards)
-            v3, eq3 = _collect_law_inst!(st, pat.args[3], ev.children[3], subst_evals, witnesses, guards)
+            v1, eq1 = _collect_law_inst!(st, pat.args[1], ev.children[1], subst_evals, witnesses, guards, close_fns)
+            v2, eq2 = _collect_law_inst!(st, pat.args[2], ev.children[2], subst_evals, witnesses, guards, close_fns)
+            v3, eq3 = _collect_law_inst!(st, pat.args[3], ev.children[3], subst_evals, witnesses, guards, close_fns)
             push!(witnesses, ev.witness)
             ctx = _cur_ctx(st)
             p_syms = op.presentation.proj_syms
@@ -287,13 +290,39 @@ function _collect_law_inst!(st::_CompilerState, pat::AlgTerm, ev::_EvalNode,
             c_key = term_carrier(pat).decl.semantic_key
             return ev.val, _eq_refl!(st.b, _hyp!(st.b, st.refl_idx[c_key]), ev.val)
         elseif op isa RelationalOperation
-            for i in 1:length(pat.args)
-                _collect_law_inst!(st, pat.args[i], ev.children[i], subst_evals, witnesses, guards)
+            n = length(pat.args)
+            vs = FormalTerm[]
+            eqs = Int[]
+            for i in 1:n
+                vi, eqi = _collect_law_inst!(st, pat.args[i], ev.children[i], subst_evals, witnesses, guards, close_fns)
+                push!(vs, vi); push!(eqs, eqi)
             end
-            push!(witnesses, ev.val)
-            push!(guards, ev.proj_eqs[1])
-            c_key = term_carrier(pat).decl.semantic_key
-            return ev.val, _eq_refl!(st.b, _hyp!(st.b, st.refl_idx[c_key]), ev.val)
+            if all(i -> ev.children[i].val == vs[i], 1:n)
+                push!(witnesses, ev.val)
+                push!(guards, ev.proj_eqs[1])
+                c_key = term_carrier(pat).decl.semantic_key
+                return ev.val, _eq_refl!(st.b, _hyp!(st.b, st.refl_idx[c_key]), ev.val)
+            else
+                ok = operation_key(op)
+                tot_n = _hyp!(st.b, st.op_ex_idx[ok])
+                for vi in vs; tot_n = _forall_elim!(st.b, tot_n, vi); end
+                w_new = _fresh_param!(st, "cl_rw")
+                push!(st.ctx_mems, membership_formula(w_new, op.signature.output_sort.symbol))
+                bh = st.next_hyp + 1; st.next_hyp += 2
+                let exn = tot_n, ww = w_new
+                    push!(close_fns, body -> _exists_elim!(st.b, exn, ww, body))
+                end
+                g_new = _hyp!(st.b, bh)
+                rn = _hyp!(st.b, st.op_resp_idx[ok])
+                for ch in ev.children; rn = _forall_elim!(st.b, rn, ch.val); end
+                for vi in vs; rn = _forall_elim!(st.b, rn, vi); end
+                rn = _forall_elim!(st.b, _forall_elim!(st.b, rn, ev.val), w_new)
+                eq_w = _imp_elim!(st.b, rn, _and_intro!(st.b,
+                    _pack_left_and!(st.b, eqs), _and_intro!(st.b, ev.proj_eqs[1], g_new)))
+                push!(witnesses, w_new)
+                push!(guards, g_new)
+                return w_new, eq_w
+            end
         end
     end
     error("Unsupported AlgTerm in _collect_law_inst!: $(typeof(pat))")
@@ -321,9 +350,18 @@ function _apply_law_root!(st::_CompilerState, step::ProofStep,
             end
         end
     end
+    function _term_op_count(t::AlgTerm)::Int
+        t isa AlgVar && return 0
+        return 1 + sum(_term_op_count, t.args; init=0)
+    end
     existing_evals = Dict{String, _EvalNode}()
-    _find_existing_eval(law.lhs, ev_lhs, existing_evals)
-    _find_existing_eval(law.rhs, ev_rhs, existing_evals)
+    if _term_op_count(law.rhs) > _term_op_count(law.lhs)
+        _find_existing_eval(law.rhs, ev_rhs, existing_evals)
+        _find_existing_eval(law.lhs, ev_lhs, existing_evals)
+    else
+        _find_existing_eval(law.lhs, ev_lhs, existing_evals)
+        _find_existing_eval(law.rhs, ev_rhs, existing_evals)
+    end
 
     # Materialize substitution values (save/restore hypothesis & context scope)
     saved_hyp = st.next_hyp
@@ -358,8 +396,8 @@ function _apply_law_root!(st::_CompilerState, step::ProofStep,
         cr_inst = alg_term_substitute(cr_pat, step.substitution)
         ev_cl, cfn_l = _materialize_term!(st, cl_inst, env); push!(close_fns, cfn_l)
         ev_cr, cfn_r = _materialize_term!(st, cr_inst, env); push!(close_fns, cfn_r)
-        vl, eq_cl_vl = _collect_law_inst!(st, cl_pat, ev_cl, subst_evals, witnesses, cond_guards)
-        vr, eq_cr_vr = _collect_law_inst!(st, cr_pat, ev_cr, subst_evals, witnesses, cond_guards)
+        vl, eq_cl_vl = _collect_law_inst!(st, cl_pat, ev_cl, subst_evals, witnesses, cond_guards, close_fns)
+        vr, eq_cr_vr = _collect_law_inst!(st, cr_pat, ev_cr, subst_evals, witnesses, cond_guards, close_fns)
         ck = term_carrier(cl_pat).decl.semantic_key
         h_tr = _hyp!(st.b, st.trans_idx[ck]); h_sy = _hyp!(st.b, st.sym_idx[ck])
         if cidx == 0
@@ -398,8 +436,8 @@ function _apply_law_root!(st::_CompilerState, step::ProofStep,
 
     lhs_guards = Int[]
     rhs_guards = Int[]
-    vl_lhs, eq_lhs_vl = _collect_law_inst!(st, law.lhs, ev_lhs, subst_evals, witnesses, lhs_guards)
-    vr_rhs, eq_rhs_vr = _collect_law_inst!(st, law.rhs, ev_rhs, subst_evals, witnesses, rhs_guards)
+    vl_lhs, eq_lhs_vl = _collect_law_inst!(st, law.lhs, ev_lhs, subst_evals, witnesses, lhs_guards, close_fns)
+    vr_rhs, eq_rhs_vr = _collect_law_inst!(st, law.rhs, ev_rhs, subst_evals, witnesses, rhs_guards, close_fns)
 
     # Instantiate all inner ForAlls (witnesses)
     for w in witnesses
@@ -748,10 +786,21 @@ function compile_equational_proof(spec::GenerativeTheorySpec, trace::EquationalP
     root_eq = if isempty(trace.steps)
         _eval_equal!(st, ev_lhs, ev_rhs)
     else
-        # Materialize intermediate terms t_1 .. t_{m-1}
+        # Materialize intermediate terms t_1 .. t_{m-1}, reusing subterm evaluations
+        reuse_map = Dict{String, _EvalNode}()
+        function _register_reuse!(n::_EvalNode)
+            for c in n.children; _register_reuse!(c); end
+            ts = _canon_term_key(n.term)
+            if !haskey(reuse_map, ts)
+                reuse_map[ts] = n
+            end
+        end
+        _register_reuse!(ev_lhs)
+        _register_reuse!(ev_rhs)
         evals = _EvalNode[ev_lhs]
         for i in 1:(length(trace.steps) - 1)
-            ev_mid, cfn = _materialize_term!(st, trace.steps[i].to_term, env)
+            ev_mid, cfn = _materialize_term!(st, trace.steps[i].to_term, env; reuse=reuse_map)
+            _register_reuse!(ev_mid)
             push!(evals, ev_mid)
             push!(chain_close_fns, cfn)
         end
@@ -849,6 +898,12 @@ function _collect_eval_wg!(ev::_EvalNode, witnesses::Vector{FormalTerm}, guards:
             _collect_eval_wg!(ev.children[3], witnesses, guards, b)
             push!(witnesses, ev.witness)
             push!(guards, _and_intro!(b, ev.proj_eqs[1], _and_intro!(b, ev.proj_eqs[2], ev.proj_eqs[3])))
+        elseif op isa RelationalOperation
+            for c in ev.children
+                _collect_eval_wg!(c, witnesses, guards, b)
+            end
+            push!(witnesses, ev.witness)
+            push!(guards, ev.proj_eqs[1])
         end
     end
     return nothing
@@ -974,7 +1029,7 @@ function compose_equational_theorems(theory::TheorySnapshot,
             elseif op isa RelationalOperation
                 children = _EvalNode[]
                 for a in t.args
-                    ci, _ = intro_term_witnesses!(a)
+                    ci, _ = intro_w!(a)
                     push!(children, ci)
                 end
                 yw = _fresh_param!(st, "gw_ry")
@@ -1018,6 +1073,8 @@ function compose_equational_theorems(theory::TheorySnapshot,
         if n.term.op isa TernaryOperation
             e1 = _and_l!(st.b, gn); e23 = _and_r!(st.b, gn)
             return _EvalNode(n.term, n.val, n.witness, Int[e1, _and_l!(st.b, e23), _and_r!(st.b, e23)], nc)
+        elseif n.term.op isa RelationalOperation
+            return _EvalNode(n.term, n.val, n.witness, Int[gn], nc)
         else
             return _EvalNode(n.term, n.val, n.witness, Int[_and_l!(st.b, gn), _and_r!(st.b, gn)], nc)
         end
@@ -1287,6 +1344,8 @@ function discharge_conditional_theorem(theory::TheorySnapshot,
         if n.term.op isa TernaryOperation
             e1 = _and_l!(st.b, gn); e23 = _and_r!(st.b, gn)
             return _EvalNode(n.term, n.val, n.witness, Int[e1, _and_l!(st.b, e23), _and_r!(st.b, e23)], nc)
+        elseif n.term.op isa RelationalOperation
+            return _EvalNode(n.term, n.val, n.witness, Int[gn], nc)
         else
             return _EvalNode(n.term, n.val, n.witness, Int[_and_l!(st.b, gn), _and_r!(st.b, gn)], nc)
         end
