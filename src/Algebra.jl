@@ -56,6 +56,10 @@ include("computation/symbolic_computation.jl")
 include("computation/nc_polynomials.jl")
 include("computation/nc_rewriting.jl")
 include("computation/nc_completion.jl")
+include("computation/equation_representation.jl")
+include("computation/constraint_extraction.jl")
+include("computation/exact_linear_solver.jl")
+include("computation/operator_solving.jl")
 include("computation/computation_registry.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
@@ -326,6 +330,26 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        NormalFormResult, normal_form,
        NCEqualityResult, decide_nc_equality,
        enumerate_irreducible_words,
-       presentation_from_theory_spec, nc_poly_to_alg_term
+       presentation_from_theory_spec, nc_poly_to_alg_term,
+       # JMC-GEN4C: Definition-Driven Equation Solving, Constraint Extraction & Exact Linear Algebra
+       ScalarUnknown, scalar_unknown, ScalarParameter, scalar_parameter,
+       unknown_poly_key, param_poly_key, unknown_scalar_poly, param_scalar_poly,
+       lift_nc_poly_to_scalar_poly, lift_rewrite_system_to_scalar_poly,
+       VALID_BASIS_STATUSES, LinearAnsatz, linear_ansatz,
+       VALID_EQUATION_KINDS, AlgebraicEquation, nc_equation, scalar_equation,
+       EquationSystem, VALID_SOLVE_GOALS, VALID_SOLVE_STATUSES, SolveTask,
+       ConfluenceVerificationResult, verify_confluence_certificate,
+       ScalarConstraint, ConstraintExtractionEvidence, extract_constraints,
+       ExactLinearSystem, LinearClassificationResult, classify_and_extract_linear_system,
+       RowOperation, EliminationTrace, InconsistencyCertificate,
+       LinearSolutionSpace, LinearSolveResult, solve_exact_linear_system,
+       LinearVerificationResult, replay_elimination_trace,
+       verify_linear_solution, verify_linear_solution_space, verify_inconsistency_certificate,
+       ConditionalBranch, ConditionalLinearResult, solve_conditional_scalar_linear,
+       AnsatzSolutionSpace, reconstruct_ansatz_solutions, substitute_scalar_solution,
+       SolveResult, solve_equation_task,
+       CoordinateSolveResult, solve_coordinates,
+       LinearIndependenceResult, check_linear_independence, extract_linear_basis,
+       OperatorRepresentationResult, linear_operator_representation
 
 end # module Algebra
