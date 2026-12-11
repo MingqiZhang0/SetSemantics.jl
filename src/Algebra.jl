@@ -70,6 +70,13 @@ include("phase2c/finite_generation.jl")
 include("phase2c/finite_congruence_generation.jl")
 include("phase2c/free_structures.jl")
 include("phase2c/presentations_and_bridge.jl")
+include("phase3a/ring_properties.jl")
+include("phase3a/units_and_unit_groups.jl")
+include("phase3a/zero_divisors.jl")
+include("phase3a/ring_centers.jl")
+include("phase3a/integral_domains.jl")
+include("phase3a/finite_ring_analysis.jl")
+include("phase3a/field_computation_bridge.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -408,6 +415,30 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        FreeAlgebraExtension, extend_free_algebra_map, evaluate_free_algebra_extension,
        verify_presentation_ideal_consistency,
        PresentationHomomorphism, induce_presentation_homomorphism,
-       evaluate_presentation_hom, check_matrix_representation_faithfulness
+       evaluate_presentation_hom, check_matrix_representation_faithfulness,
+       # Algebra Phase 3A: Ring-Theoretic Properties, Units, Zero Divisors, Integral Domains, Division Rings & Fields
+       VALID_RING_PROPERTY_STATUSES, VALID_RING_EVIDENCE_SOURCES,
+       RingPropertyEvidence, verify_evidence_binding,
+       RingRoleBindings, ring_role_bindings,
+       CONSTRUCTIVE_LOGIC_IMPLICATIONS,
+       nonzero_right_cancellation_formula, is_unit_formula, central_element_formula,
+       one_is_unit_formula, prove_one_is_unit,
+       unit_inverse_uniqueness_formula, prove_unit_inverse_uniqueness,
+       prove_unit_predicate_compatibility, construct_formal_unit_carrier,
+       UnitWitness, check_unit,
+       EffectiveUnitGroup, construct_unit_group, verify_unit_group,
+       ZeroDivisorWitness, check_left_zero_divisor, check_right_zero_divisor, find_zero_divisors,
+       NilpotentResult, check_nilpotent, find_nilpotents,
+       IdempotentResult, check_idempotent, find_idempotents,
+       prove_center_predicate_compatibility, construct_formal_center_carrier,
+       CenterCheckResult, check_central_element,
+       EffectiveRingCenter, compute_ring_center,
+       prove_disjunctive_nzd_implies_negated,
+       prove_division_ring_nonzero_right_cancellation,
+       unital_hom_preserves_units_formula, prove_unital_hom_preserves_units,
+       prove_commutative_division_ring_is_field,
+       verify_finite_ring_axioms, RingPropertyReport, inspect_ring_properties,
+       finite_integral_domain_to_field, analyze_quotient_ring,
+       VerifiedFiniteFieldDomain, effective_coefficient_domain, solve_linear_system_over_ring
 
 end # module Algebra

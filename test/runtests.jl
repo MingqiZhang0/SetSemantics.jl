@@ -23,5 +23,6 @@ using Algebra
     include("test_gen4c_equation_solving.jl")
     include("test_gen4d_spectral_computation.jl")
     include("test_phase2c.jl")
+    include("test_phase3a.jl")
     include("oracle_and_replay.jl")
 end
