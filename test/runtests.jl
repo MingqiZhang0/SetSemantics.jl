@@ -21,5 +21,6 @@ using Algebra
     include("test_gen4a_computation.jl")
     include("test_gen4b_noncommutative_symbolics.jl")
     include("test_gen4c_equation_solving.jl")
+    include("test_gen4d_spectral_computation.jl")
     include("oracle_and_replay.jl")
 end

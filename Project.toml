@@ -4,6 +4,7 @@ version = "0.1.0-DEV"
 authors = ["MingqiZhang0 <a1350819685@gmail.com>"]
 
 [deps]
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 SetSemantics = "08f2b84e-2e08-4bd2-8d18-e5cbc16d18c6"
 
 [sources]

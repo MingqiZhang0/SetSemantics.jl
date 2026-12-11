@@ -60,6 +60,11 @@ include("computation/equation_representation.jl")
 include("computation/constraint_extraction.jl")
 include("computation/exact_linear_solver.jl")
 include("computation/operator_solving.jl")
+include("computation/effective_linear_spaces.jl")
+include("computation/matrix_properties.jl")
+include("computation/exact_matrix_polynomials.jl")
+include("computation/invariant_subspaces.jl")
+include("computation/spectral_computation.jl")
 include("computation/computation_registry.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
@@ -350,6 +355,34 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        SolveResult, solve_equation_task,
        CoordinateSolveResult, solve_coordinates,
        LinearIndependenceResult, check_linear_independence, extract_linear_basis,
-       OperatorRepresentationResult, linear_operator_representation
+       OperatorRepresentationResult, linear_operator_representation,
+       # JMC-GEN4D: Definition-Driven Linear Operators, Matrix Realizations, Invariant Subspaces & Spectral Computation
+       VALID_SPACE_BASIS_QUALIFICATIONS, EffectiveLinearSpace,
+       free_coordinate_space, effective_nc_linear_space, space_coordinates, reconstruct_element,
+       VALID_LINEARITY_QUALIFICATIONS, VALID_MATRIX_CONVENTIONS,
+       EffectiveLinearOperator, is_endomorphism,
+       matrix_linear_operator, commutator_linear_operator,
+       left_mul_linear_operator, right_mul_linear_operator,
+       linear_extension_from_callback, declare_linear_operator,
+       MatrixRealization, to_column_convention, to_row_convention, matrix_realization,
+       compose_realizations, exact_matrix_inverse,
+       BasisTransformation, basis_transformation, similarity_transform,
+       exact_trace, exact_determinant,
+       InnerProductRealization, inner_product_realization,
+       MatrixPropertyReport, inspect_matrix_properties,
+       ExactUnivariatePoly, exact_univariate_poly, poly_iszero, poly_degree,
+       poly_leading_coeff, poly_is_monic, poly_add, poly_sub, poly_mul,
+       poly_divrem, poly_divides, poly_eval, eval_matrix_poly,
+       CharacteristicPolyResult, characteristic_polynomial,
+       MinimalPolyResult, minimal_polynomial,
+       rational_roots, QuadraticFieldElement,
+       AnnihilatorSpectralConstraint, annihilator_spectral_constraints,
+       ExactEigenspaceResult, exact_eigenspace, spectral_projectors_two_eigenvalues,
+       InvariantSubspace, check_invariant_subspace,
+       SymmetryDecompositionResult, symmetry_invariant_decomposition,
+       EigenpairVerification, SpectralVerificationResult, verify_numerical_spectrum,
+       SpectralResult, compute_spectrum,
+       GeneralizedSpectrumResult, solve_generalized_eigenproblem,
+       reconstruct_eigenoperator
 
 end # module Algebra
