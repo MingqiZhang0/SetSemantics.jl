@@ -66,6 +66,10 @@ include("computation/exact_matrix_polynomials.jl")
 include("computation/invariant_subspaces.jl")
 include("computation/spectral_computation.jl")
 include("computation/computation_registry.jl")
+include("phase2c/finite_generation.jl")
+include("phase2c/finite_congruence_generation.jl")
+include("phase2c/free_structures.jl")
+include("phase2c/presentations_and_bridge.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -383,6 +387,27 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        EigenpairVerification, SpectralVerificationResult, verify_numerical_spectrum,
        SpectralResult, compute_spectrum,
        GeneralizedSpectrumResult, solve_generalized_eigenproblem,
-       reconstruct_eigenoperator
+       reconstruct_eigenoperator,
+       # Algebra Phase 2C: Generated Structures, Free Algebras, Generated Congruences & Universal Properties
+       GenerationStep, GeneratedSubalgebra,
+       generate_subalgebra, verify_generated_subalgebra,
+       generate_subgroup, generate_subring, generate_submodule, generate_ideal,
+       CongruenceMergeStep, GeneratedCongruence,
+       generate_congruence, verify_generated_congruence, realize_generated_quotient,
+       ideal_to_ring_congruence, congruence_to_ideal_elements,
+       FreeMonoidSpec, FreeMonoidWord, free_monoid, empty_word, free_word,
+       generator_insertion, concat_words, bounded_enumerate_words,
+       FreeMonoidExtension, extend_free_monoid_map, evaluate_free_extension,
+       FreeGenerator, FreeTermAlgebraSpec, free_gen_var_name,
+       free_term_algebra, free_gen_term, free_app_term,
+       FreeTermExtension, extend_free_term_map, evaluate_free_term_extension,
+       FiniteFreeInvolution, finite_free_involution, extend_involution_map,
+       FiniteFreeSemilattice, finite_free_semilattice, extend_semilattice_map,
+       construct_universal_product_with_pairing,
+       FreeAssociativeAlgebra, free_associative_algebra,
+       FreeAlgebraExtension, extend_free_algebra_map, evaluate_free_algebra_extension,
+       verify_presentation_ideal_consistency,
+       PresentationHomomorphism, induce_presentation_homomorphism,
+       evaluate_presentation_hom, check_matrix_representation_faithfulness
 
 end # module Algebra
