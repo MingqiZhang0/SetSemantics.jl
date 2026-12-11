@@ -39,10 +39,29 @@ All new production code is organized under `src/phase2c/` and exported from `src
 ## 4. Post-Freeze Generativity Experiment
 After freezing `src/phase2c/`, a brand-new 2-sort finite algebra (`SignalStateMachine`: `Signal = {0,1}`, `State = {0,1,2,3}`, `step : State → State`, `trigger : Signal × State → State`) was defined purely in test/example code with **zero production code edits**. Generic `generate_subalgebra`, `generate_congruence` (propagating `Signal` merge `0 ~ 1` into `State`), and `realize_generated_quotient` all succeeded out of the box.
 
-## 5. Foundation Boundaries & ADR
-Infinite free carriers (`X*` for `X ≠ ∅`, `T_Σ(X)`, `K⟨X⟩`) remain at **Layer C (Effective Generated Structures)** because `SetSemantics` (`2b937edc3feb7c83c0e4e1db8bacb1daf4cba946`) does not yet include an NNO / inductive W-type / finite-sequence carrier constructor. Documented in `docs/adr/ADR-001-infinite-free-objects-foundation-boundary.md`.
+## 5. Mathematical Qualification & Evidence Stratification
 
-## 6. Test & Example Results
-- **Phase 2C Dedicated Suite (`test/test_phase2c.jl`)**: **89/89 PASS** (45.5s, exit code 0).
-- **Runnable User Examples (`examples/phase2c/`)**: 3 independent-process scripts (`generated_structures_and_ideals.jl`, `free_and_presented_algebras.jl`, `unknown_algebra_template.jl`).
-- **Ready for Phase 3 (Rings, Fields & Commutative Algebra)**: Yes.
+### 5.1 Formal ST1+ST2 Universal Product Pairing (`KernelChecked`)
+`construct_universal_product_with_pairing` composes ST1 (`construct_direct_product_unary_algebra`) and ST2 (`construct_product_pairing_map`) to produce genuine `SetSemantics.Theorem` (`KernelChecked`) proofs:
+- `product_algebra.totality_theorem`: $\forall p \in A \times B,\; \exists q \in A \times B,\; \pi_1(q) =_A f_A(\pi_1(p)) \wedge \pi_2(q) =_B f_B(\pi_2(p))$.
+- `product_algebra.functionality_theorem`: $\forall p, q_1, q_2 \in A \times B,\; R_f(p, q_1) \wedge R_f(p, q_2) \Rightarrow q_1 =_{A \times B} q_2$.
+- `pairing.relational_op.totality`: $\forall c \in C,\; \exists p \in A \times B,\; \pi_1(p) =_A g_{CA}(c) \wedge \pi_2(p) =_B g_{CB}(c)$.
+- `pairing.relational_op.functionality`: $\forall c \in C,\; \forall p_1, p_2 \in A \times B,\; R_{\langle g_{CA}, g_{CB} \rangle}(c, p_1) \wedge R_{\langle g_{CA}, g_{CB} \rangle}(c, p_2) \Rightarrow p_1 =_{A \times B} p_2$.
+- `pairing.relational_op.respectfulness`: setoid equality compatibility of the pairing relation, backed by ST2 functional-relation map formation (`pairing.map_result`) yielding $\langle g_{CA}, g_{CB} \rangle : C \to A \times B$.
+
+### 5.2 Stratification Across Layers B, C, and D
+- **Layer B (Formal Constructed Structures)**: ST1+ST2 direct product & pairing (`KernelChecked` over `SetSemantics` carriers).
+- **Layer C (Effective Generated Structures)**:
+  - Finite generated subalgebras, subgroups, subrings, submodules, ideals, and congruences: exact finite computation with independent acyclic trace/minimality verification (`verify_generated_subalgebra`, `verify_generated_congruence`). Not automatically ST0/ST3 formal carriers unless explicitly bridged.
+  - Infinite free objects (`X*` for `X ≠ ∅`, `T_Σ(X)`, `K⟨X⟩`): effective representations with exact universal extension algorithms and explicit `:bounded_enumeration` labels. Formal infinite inductive carrier construction is blocked by the SetSemantics foundation boundary documented in `docs/adr/ADR-001-infinite-free-objects-foundation-boundary.md` (no SetSemantics trusted authority expanded).
+  - Finite free objects (`FiniteFreeInvolution`, `FiniteFreeSemilattice`): universal property is **effective universal extension + external general mathematical uniqueness argument**, verified on concrete target algebras — **not** a universally quantified `KernelChecked` theorem over all abstract `SetSemantics` models.
+- **Layer D (Presentations & Computational Bridge)**:
+  - `induce_presentation_homomorphism` checks $\bar{f}(r) = 0$ for every defining relation $r \in R$ in the target unital $K$-algebra, certifying factorization through the computational presentation $K\langle X \rangle / (R)$ (not an ST3 quotient carrier).
+  - `check_matrix_representation_faithfulness(hom, basis_words)` verifies exact $\mathbb{Q}$-linear independence of the images of `basis_words`; full faithfulness holds when `basis_words` is known/certified to span $K\langle X \rangle / (R)$.
+
+## 6. Test, Example & Full Regression Results
+- **Phase 2C Dedicated Suite (`test/test_phase2c.jl`)**: **89/89 PASS** (`45.5s`, exit code `0`).
+- **Full `Algebra.jl` `Pkg.test()` Regression** (Julia `1.13.1`, F-drive depot/temp, single-threaded via `run_julia.ps1`): **958/958 PASS** (`9m29.8s`, exit code `0`; historical 869 + Phase 2C 89, zero regressions).
+- **Runnable User Examples (`examples/phase2c/`)**: 3 consolidated independent-process scripts (`generated_structures_and_ideals.jl`, `free_and_presented_algebras.jl`, `unknown_algebra_template.jl`), all exiting `0` and covering generated subgroups/ideals/congruences/quotients, free monoids, finite free objects, CAR presentation → Jordan–Wigner → GEN4D spectrum, and unknown 2-sort user algebra.
+- **Remaining Unfinished / Deferred Items**: Formal infinite inductive free carriers (`X*`, `T_Σ(X)`, `K⟨X⟩`) in `SetSemantics` (deferred per `ADR-001`); formal universally quantified `KernelChecked` free-object universal property theorems.
+- **Ready for Phase 3 (Rings, Fields & Commutative Algebra)**: **Yes**.
