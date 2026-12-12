@@ -80,19 +80,23 @@ end
         t, thm_u2 = prove_unit_inverse_uniqueness(t, ur)
         @test thm_u2 isa Theorem
 
-        # ST0 formal unit predicate compatibility (KernelChecked)
-        # Note: ST0 `bounded_separation.jl:105` in SetSemantics has a known bug on `ImpliesFormula`
-        # (accessing `.left` instead of `.antecedent`); recorded in ADR without modifying SetSemantics.
+        # ST0 formal unit carrier R× = {a ∈ R : Unit(a)} (recovered after ST0 ImpliesFormula fix)
         t_pre_u = t
-        t, u_compat = prove_unit_predicate_compatibility(t, ur)
+        t, u_car, u_inc, u_compat = construct_formal_unit_carrier(t_pre_u, ur)
         @test u_compat isa Theorem
-        @test_throws FieldError construct_formal_unit_carrier(t_pre_u, ur)
+        @test u_car isa AlgebraicCarrier
+        @test u_inc isa SubcarrierInclusion
+        @test u_inc.sub_carrier == u_car
+        @test u_inc.parent_carrier == algebra_carrier(ur)
 
-        # ST0 formal center predicate compatibility (KernelChecked)
+        # ST0 formal center carrier Z(R) = {a ∈ R : ∀r ∈ R, a·r = r·a} (recovered after ST0 ImpliesFormula fix)
         t_pre_z = t
-        t, z_compat = prove_center_predicate_compatibility(t, ur.ring)
+        t, z_car, z_inc, z_compat = construct_formal_center_carrier(t_pre_z, ur.ring)
         @test z_compat isa Theorem
-        @test_throws FieldError construct_formal_center_carrier(t_pre_z, ur.ring)
+        @test z_car isa AlgebraicCarrier
+        @test z_inc isa SubcarrierInclusion
+        @test z_inc.sub_carrier == z_car
+        @test z_inc.parent_carrier == algebra_carrier(ur.ring)
 
         # Constructive IntegralDomain: disjunctive NZD ⇒ negated NZD
         t, cr = declare_commutative_ring(t, ur, "p3a_thm.cr", "CR")

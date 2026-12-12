@@ -77,6 +77,14 @@ include("phase3a/ring_centers.jl")
 include("phase3a/integral_domains.jl")
 include("phase3a/finite_ring_analysis.jl")
 include("phase3a/field_computation_bridge.jl")
+include("phase3b/multiplicative_sets.jl")
+include("phase3b/localization_relations.jl")
+include("phase3b/localizations.jl")
+include("phase3b/localization_homomorphisms.jl")
+include("phase3b/fraction_fields.jl")
+include("phase3b/prime_and_maximal_ideals.jl")
+include("phase3b/residue_fields_and_bridge.jl")
+include("phase3b/formal_localization_proofs.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -439,6 +447,35 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        prove_commutative_division_ring_is_field,
        verify_finite_ring_axioms, RingPropertyReport, inspect_ring_properties,
        finite_integral_domain_to_field, analyze_quotient_ring,
-       VerifiedFiniteFieldDomain, effective_coefficient_domain, solve_linear_system_over_ring
+       VerifiedFiniteFieldDomain, effective_coefficient_domain, solve_linear_system_over_ring,
+       # Algebra Phase 3B: Localization, Fraction Fields, Prime & Maximal Ideals, Residue Fields
+       VALID_MSET_MEMBERSHIP, MultiplicativeSetEvidence, MultiplicativeSet,
+       is_in_multiplicative_set, verify_multiplicative_set, multiplicative_set,
+       generate_multiplicative_set, unit_multiplicative_set, nonzero_multiplicative_set,
+       FractionRepresentative, LocalizationEquivalenceWitness,
+       check_fraction_equivalence, verify_localization_equivalence_relation,
+       LocalizedRing, LocalizedElement, fraction, canonical_map, invert_denominator,
+       localized_equal, localize, verify_localization, verify_localization_isomorphism,
+       LocalizationHomomorphismEvidence, InducedLocalizationHomomorphism,
+       evaluate_localization_hom, induce_localization_homomorphism,
+       FractionFieldEvidence, EffectiveFractionField, ExactFractionElement,
+       frac_element, frac_zero, frac_one, frac_equal, frac_iszero, frac_inv,
+       integer_ring_bindings, construct_integer_fraction_field, construct_fraction_field,
+       to_rational_domain_value, from_rational_domain_value,
+       verify_rational_domain_correspondence, solve_linear_system_over_fraction_field,
+       ZLocalizedAtElement, ZLocElement, construct_z_localized_at_element, zloc_element, check_zloc_unit,
+       ZLocalizedAtPrime, ZLocalRingElement, construct_z_localized_at_prime, zlocal_element,
+       is_in_local_maximal_ideal, is_unit_in_zlocal, zlocal_inv, zlocal_residue_map,
+       EffectiveIdeal, is_in_ideal, verify_effective_ideal, construct_effective_ideal,
+       PrimeIdealEvidence, check_prime_ideal, prime_complement_multiplicative_set,
+       MaximalIdealEvidence, check_maximal_ideal, enumerate_finite_ideals,
+       EffectiveQuotientRingResult, construct_quotient_ring_bindings,
+       EffectiveResidueField, construct_residue_field,
+       inspect_localization_properties,
+       extend_ideal, contract_ideal, verify_prime_ideal_correspondence,
+       localization_equiv_formula, localization_equiv_reflexive_formula, prove_localization_equiv_reflexive,
+       localization_equiv_symmetric_formula, prove_localization_equiv_symmetric,
+       disjunctive_prime_ideal_formula, prime_complement_mul_closed_formula, prove_prime_complement_mul_closed,
+       construct_formal_localization_product_carrier
 
 end # module Algebra
