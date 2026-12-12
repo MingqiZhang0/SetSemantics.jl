@@ -94,6 +94,10 @@ include("phase3c/irreducibility_and_factorization.jl")
 include("phase3c/multivariate_polynomials.jl")
 include("phase3c/rational_function_fields.jl")
 include("phase3c/spectral_and_formal_proofs.jl")
+include("phase3d/field_extensions.jl")
+include("phase3d/embeddings_bases_towers.jl")
+include("phase3d/homomorphisms_frobenius_trace_norm.jl")
+include("phase3d/algebraic_spectral_bridge.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -523,6 +527,31 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        SpectralFactorAnalysis, analyze_characteristic_polynomial, verify_minpoly_divides_charpoly,
        divides_formula, divides_reflexive_formula, prove_divides_reflexive,
        divides_zero_formula, prove_divides_zero,
-       divides_sum_formula, prove_divides_sum
+       divides_sum_formula, prove_divides_sum,
+       # Algebra Phase 3D: Field Extensions, Algebraic Elements, Minimal Polynomials & Effective Algebraic Fields
+       verify_irreducibility_evidence,
+       AlgebraicExtension, algebraic_extension, verify_extension,
+       AlgebraicExtensionElement, ext_element, ext_zero, ext_one, ext_const, extension_generator,
+       ExtensionInverseEvidence, ext_inv_verified, verify_extension_inverse,
+       enumerate_extension_elements,
+       AlgebraicExtensionDomain,
+       FieldEmbedding, identity_embedding, canonical_embedding, compose_embeddings,
+       embed_element, embed_vector, embed_matrix, embed_polynomial, verify_field_embedding,
+       ExtensionBasis, power_basis, ext_coordinates, ext_reconstruct, verify_extension_basis,
+       ExtensionTower, extension_tower, tower_degree, tower_product_basis,
+       tower_coordinates, tower_hierarchical_coordinates, tower_reconstruct, verify_extension_tower,
+       AlgebraicMinimalPolyResult, algebraic_minimal_polynomial, verify_algebraic_minimal_polynomial,
+       ExtensionHomomorphism, apply_extension_hom, induce_extension_homomorphism,
+       as_field_embedding, verify_extension_homomorphism, verify_finite_field_isomorphism,
+       FrobeniusMap, frobenius_map, apply_frobenius, verify_frobenius_map, frobenius_orbit,
+       check_separability,
+       multiplication_matrix, field_trace, field_norm, verify_trace_and_norm,
+       quadratic_extension_from_radicand, from_quadratic_element, to_quadratic_element,
+       SelectedNumericEmbedding, selected_real_embedding, approx_value,
+       algebraic_extension_from_factor, AlgebraicEigenpairBranch, ExactDiagonalizationResult,
+       AlgebraicSpectrumResult, compute_algebraic_spectrum, verify_algebraic_spectrum,
+       field_hom_preserves_nonzero_formula, prove_field_hom_preserves_nonzero,
+       unital_hom_preserves_inverse_pair_formula, prove_unital_hom_preserves_inverse_pair,
+       unital_hom_preserves_square_formula, prove_unital_hom_preserves_square
 
 end # module Algebra
