@@ -101,9 +101,12 @@ function _verify_bounded_czf_predicate(pred::FormalFormula, el_kind::FormalKind)
         if f isa BottomFormula || f isa MembershipFormula || f isa SubsetFormula ||
                 f isa ElementEqualityFormula || f isa RelationFormula
             continue
-        elseif f isa AndFormula || f isa OrFormula || f isa ImpliesFormula
+        elseif f isa AndFormula || f isa OrFormula
             push!(stack, f.left)
             push!(stack, f.right)
+        elseif f isa ImpliesFormula
+            push!(stack, f.antecedent)
+            push!(stack, f.consequent)
         elseif f isa ForAllInFormula || f isa ExistsInFormula
             # All SS quantifiers are syntactically bounded by a SetKind term (Δ₀ in CZF).
             push!(stack, f.body)

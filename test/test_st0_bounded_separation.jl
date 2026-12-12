@@ -1,6 +1,11 @@
 using Test
 using SetSemantics
 
+struct _IllegalST0Formula <: SetSemantics.FormalFormula end
+SetSemantics.is_portable(::_IllegalST0Formula) = true
+SetSemantics._check_bound_kinds(::_IllegalST0Formula, ::Tuple) = nothing
+SetSemantics._check_only_bvs_free(::_IllegalST0Formula, ::Int, ::String) = nothing
+
 @testset "JMC-ST0: Standalone Bounded Separation (Research Candidate)" begin
     prov = SetSemantics._st0_set_theory_provider()
     base_prov = SetSemantics._default_set_theory_provider()
@@ -129,4 +134,103 @@ using SetSemantics
     tampered = copy(encoded)
     tampered[end] = xor(tampered[end], 0xFF)
     @test_throws Exception SetSemantics._replay_bounded_separation(t3, tampered, prov.capabilities, prov.issuers)
+
+    # 6. ImpliesFormula regression tests (bounded separation Δ₀ predicate check)
+    @testset "ImpliesFormula bounded separation regression" begin
+        # 6.1 Legal bounded implication: (f(x) =_A x) ⇒ (f(f(x)) =_A x)
+        imp_pred_fn = (x, ctx) -> implies_formula(
+            element_equality_formula(A_sym, apply_term(f_sym, x; context=ctx), x; formation_context=ctx),
+            element_equality_formula(A_sym, apply_term(f_sym, apply_term(f_sym, x; context=ctx); context=ctx), x; formation_context=ctx))
+        imp_compat_f = forall_in(A_sym) do x, ctx_x
+            forall_in(A_sym; context=ctx_x) do y, ctx_xy
+                implies_formula(
+                    and_formula(imp_pred_fn(x, ctx_xy), element_equality_formula(A_sym, x, y; formation_context=ctx_xy)),
+                    imp_pred_fn(y, ctx_xy))
+            end
+        end
+        t_imp, imp_compat_ax = declare_axiom(t2, "st0.imp_compat", "Implication P compatibility", imp_compat_f)
+        spec_imp = SetSemantics._build_bounded_separation_spec(t_imp, declA, imp_pred_fn, imp_compat_ax)
+        res_imp = SetSemantics._admit_bounded_separation(
+            t_imp, spec_imp, prov.capabilities, prov.issuers,
+            "settheory.bounded_separation.v1", "st0.B_imp";
+            display_name="ImpSub")
+        @test res_imp.carrier isa SetSemantics._ConstructedCarrierDeclaration
+        @test res_imp.inclusion_map isa MapDeclaration
+        enc_imp = SetSemantics._encode_bounded_separation_replay_artifact(res_imp)
+        rep_imp = SetSemantics._replay_bounded_separation(t_imp, enc_imp, prov.capabilities, prov.issuers)
+        @test rep_imp.carrier.digest == res_imp.carrier.digest
+
+        # 6.2 Nested implication: ((f(x) = x) ⇒ (x = x)) ⇒ (f(x) = x)
+        nested_pred_fn = (x, ctx) -> implies_formula(
+            implies_formula(
+                element_equality_formula(A_sym, apply_term(f_sym, x; context=ctx), x; formation_context=ctx),
+                element_equality_formula(A_sym, x, x; formation_context=ctx)),
+            element_equality_formula(A_sym, apply_term(f_sym, x; context=ctx), x; formation_context=ctx))
+        nested_compat_f = forall_in(A_sym) do x, ctx_x
+            forall_in(A_sym; context=ctx_x) do y, ctx_xy
+                implies_formula(
+                    and_formula(nested_pred_fn(x, ctx_xy), element_equality_formula(A_sym, x, y; formation_context=ctx_xy)),
+                    nested_pred_fn(y, ctx_xy))
+            end
+        end
+        t_nest, nest_compat_ax = declare_axiom(t2, "st0.nest_compat", "Nested imp compatibility", nested_compat_f)
+        spec_nest = SetSemantics._build_bounded_separation_spec(t_nest, declA, nested_pred_fn, nest_compat_ax)
+        res_nest = SetSemantics._admit_bounded_separation(
+            t_nest, spec_nest, prov.capabilities, prov.issuers,
+            "settheory.bounded_separation.v1", "st0.B_nest";
+            display_name="NestImpSub")
+        @test res_nest.carrier isa SetSemantics._ConstructedCarrierDeclaration
+
+        # 6.3 Implication combined with bounded quantifiers (∀y∈A and ∃y∈A)
+        quant_imp_fn = (x, ctx) -> forall_in(A_sym; context=ctx) do y, ctx_xy
+            implies_formula(
+                element_equality_formula(A_sym, apply_term(f_sym, y; context=ctx_xy), x; formation_context=ctx_xy),
+                exists_in(A_sym; context=ctx_xy) do z, ctx_xyz
+                    element_equality_formula(A_sym, apply_term(f_sym, z; context=ctx_xyz), y; formation_context=ctx_xyz)
+                end)
+        end
+        qimp_compat_f = forall_in(A_sym) do x, ctx_x
+            forall_in(A_sym; context=ctx_x) do y, ctx_xy
+                implies_formula(
+                    and_formula(quant_imp_fn(x, ctx_xy), element_equality_formula(A_sym, x, y; formation_context=ctx_xy)),
+                    quant_imp_fn(y, ctx_xy))
+            end
+        end
+        t_qimp, qimp_compat_ax = declare_axiom(t2, "st0.qimp_compat", "Quantified imp compatibility", qimp_compat_f)
+        spec_qimp = SetSemantics._build_bounded_separation_spec(t_qimp, declA, quant_imp_fn, qimp_compat_ax)
+        res_qimp = SetSemantics._admit_bounded_separation(
+            t_qimp, spec_qimp, prov.capabilities, prov.issuers,
+            "settheory.bounded_separation.v1", "st0.B_qimp";
+            display_name="QuantImpSub")
+        @test res_qimp.carrier isa SetSemantics._ConstructedCarrierDeclaration
+
+        # 6.4 Both antecedent and consequent are genuinely checked (illegal formula in either is rejected)
+        eq_bv0 = forall_in(A_sym, (x, ctx) -> element_equality_formula(A_sym, x, x; formation_context=ctx)).body
+        @test_throws ArgumentError SetSemantics._verify_bounded_czf_predicate(
+            ImpliesFormula(_IllegalST0Formula(), eq_bv0), ObjectKind)
+        @test_throws ArgumentError SetSemantics._verify_bounded_czf_predicate(
+            ImpliesFormula(eq_bv0, _IllegalST0Formula()), ObjectKind)
+
+        # 6.5 Unbound free variable inside implication antecedent or consequent is still rejected
+        @test_throws ArgumentError SetSemantics._build_bounded_separation_spec(
+            t_imp, declA,
+            (x, ctx) -> implies_formula(
+                element_equality_formula(A_sym, x, free_p; formation_context=ctx),
+                element_equality_formula(A_sym, x, x; formation_context=ctx)),
+            imp_compat_ax)
+        @test_throws ArgumentError SetSemantics._build_bounded_separation_spec(
+            t_imp, declA,
+            (x, ctx) -> implies_formula(
+                element_equality_formula(A_sym, x, x; formation_context=ctx),
+                element_equality_formula(A_sym, x, free_p; formation_context=ctx)),
+            imp_compat_ax)
+
+        # 6.6 Missing/mismatched compatibility evidence for implication predicate is still rejected
+        @test_throws ArgumentError SetSemantics._build_bounded_separation_spec(
+            t3_wrong, declA, imp_pred_fn, wrong_ax)
+
+        # 6.7 Mathematical sort/kind mismatch on implication predicate is still rejected
+        @test_throws ArgumentError SetSemantics._verify_bounded_czf_predicate(
+            ImpliesFormula(eq_bv0, eq_bv0), SetKind)
+    end
 end
