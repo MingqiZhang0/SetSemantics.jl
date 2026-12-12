@@ -85,6 +85,15 @@ include("phase3b/fraction_fields.jl")
 include("phase3b/prime_and_maximal_ideals.jl")
 include("phase3b/residue_fields_and_bridge.jl")
 include("phase3b/formal_localization_proofs.jl")
+include("phase3c/coefficient_domain_extensions.jl")
+include("phase3c/polynomial_rings.jl")
+include("phase3c/polynomial_division.jl")
+include("phase3c/euclidean_domains.jl")
+include("phase3c/principal_ideals_and_content.jl")
+include("phase3c/irreducibility_and_factorization.jl")
+include("phase3c/multivariate_polynomials.jl")
+include("phase3c/rational_function_fields.jl")
+include("phase3c/spectral_and_formal_proofs.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -476,6 +485,44 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        localization_equiv_formula, localization_equiv_reflexive_formula, prove_localization_equiv_reflexive,
        localization_equiv_symmetric_formula, prove_localization_equiv_symmetric,
        disjunctive_prime_ideal_formula, prime_complement_mul_closed_formula, prove_prime_complement_mul_closed,
-       construct_formal_localization_product_carrier
+       construct_formal_localization_product_carrier,
+       # Algebra Phase 3C: Polynomial Rings, Euclidean Domains, PID/UFD, Factorization & Rational Function Fields
+       coeff_equal, coeff_is_commutative, coeff_is_unital, coeff_is_integral_domain,
+       coeff_is_finite, coeff_order, coeff_elements, coeff_is_valid, coeff_zero_decidable,
+       VerifiedRingDomain, effective_ring_domain, EffectiveFractionFieldDomain,
+       PolynomialVariable, UnivariatePolynomialRing, UnivariatePolynomial,
+       univariate_polynomial_ring, polynomial_ring, univariate_poly, univariate_poly_from_terms,
+       poly_zero, poly_one, poly_const, generator,
+       poly_degree_or_neg_inf, poly_is_constant, poly_coeff, leading_coefficient, leading_term,
+       poly_make_monic, poly_neg, poly_smul, poly_pow, poly_eval_algebra,
+       poly_function_equal_on_finite_domain, poly_derivative,
+       to_exact_univariate_poly, from_exact_univariate_poly,
+       PolynomialDivisionEvidence, poly_divrem_verified, verify_polynomial_division,
+       PseudoDivisionEvidence, poly_pseudo_divrem, verify_pseudo_division,
+       EuclideanDomainContract, integer_euclidean_contract, polynomial_euclidean_contract,
+       EuclideanStep, ExtendedGCDEvidence, extended_gcd, poly_gcd, verify_gcd_evidence,
+       PrincipalIdeal, principal_ideal, is_in_principal_ideal,
+       PrincipalIdealEvidence, principalize_ideal, verify_principal_ideal_evidence,
+       RING_HIERARCHY_CONTRACTS, verify_zx_not_pid_counterexample,
+       PrimitivePartEvidence, poly_content, primitive_part, verify_primitive_part,
+       is_primitive_poly, verify_gauss_lemma_instance,
+       embed_zx_to_qx, clear_denominators_to_zx,
+       IrreducibilityEvidence, FactorizationResult, factorization_status,
+       poly_powmod, squarefree_factorization, check_irreducibility_finite_field,
+       check_eisenstein_criterion, factor_polynomial, check_irreducibility, verify_factorization,
+       PolynomialQuotientRing, poly_quotient_ring, poly_mod_reduce, poly_mod_add, poly_mod_mul, poly_mod_inv,
+       PolyMonomialOrder, PolyLexOrder, PolyGrLexOrder, compare_exponents,
+       MultivariatePolynomialRing, MultivariatePolynomial, multivariate_polynomial_ring,
+       mv_zero, mv_one, mv_const, mv_monomial, total_degree, partial_degree,
+       leading_monomial, partial_derivative, mv_eval, mv_eval_algebra,
+       to_scalar_poly, from_scalar_poly,
+       RationalFunctionField, RationalFunctionElement, fraction_field, rational_function,
+       rf_zero, rf_one, rf_iszero, rf_normalize, rf_equal, rf_inv, eval_rational_function,
+       RationalFunctionDomain, SymbolicLinearSolutionEvidence, solve_symbolic_linear_system,
+       ResolventResult, compute_resolvent, compute_parametric_resolvent, verify_resolvent,
+       SpectralFactorAnalysis, analyze_characteristic_polynomial, verify_minpoly_divides_charpoly,
+       divides_formula, divides_reflexive_formula, prove_divides_reflexive,
+       divides_zero_formula, prove_divides_zero,
+       divides_sum_formula, prove_divides_sum
 
 end # module Algebra
