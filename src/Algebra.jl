@@ -98,6 +98,13 @@ include("phase3d/field_extensions.jl")
 include("phase3d/embeddings_bases_towers.jl")
 include("phase3d/homomorphisms_frobenius_trace_norm.jl")
 include("phase3d/algebraic_spectral_bridge.jl")
+include("phase4a/effective_modules.jl")
+include("phase4a/module_homomorphisms.jl")
+include("phase4a/free_modules.jl")
+include("phase4a/submodules_and_quotients.jl")
+include("phase4a/direct_sums.jl")
+include("phase4a/matrices_solving_and_bridges.jl")
+include("phase4a/formal_module_proofs.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -552,6 +559,43 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        AlgebraicSpectrumResult, compute_algebraic_spectrum, verify_algebraic_spectrum,
        field_hom_preserves_nonzero_formula, prove_field_hom_preserves_nonzero,
        unital_hom_preserves_inverse_pair_formula, prove_unital_hom_preserves_inverse_pair,
-       unital_hom_preserves_square_formula, prove_unital_hom_preserves_square
+       unital_hom_preserves_square_formula, prove_unital_hom_preserves_square,
+       # Algebra Phase 4A: Modules, Free Modules, Submodules, Quotient Modules, Homomorphisms & Direct Sums
+       VALID_MODULE_SIDES, VALID_MODULE_EVIDENCE_STATUSES,
+       EffectiveScalarRing, scalar_eq, scalar_add, scalar_neg, scalar_sub, scalar_mul,
+       scalar_iszero, scalar_isone, verify_scalar_ring, effective_scalar_ring,
+       zmod_scalar_ring, matrix_ring_2x2_f2,
+       ModuleStructureEvidence, EffectiveModule, module_scalar_ring,
+       mod_eq, mod_iszero, mod_add, mod_neg, mod_sub, mod_smul_left, mod_smul_right, mod_smul,
+       verify_effective_module, effective_left_module, effective_right_module, effective_bimodule,
+       regular_left_module, regular_right_module, regular_bimodule, zero_module,
+       restrict_scalars, to_generative_module_spec,
+       VALID_HOM_QUALIFICATIONS, ModuleHomomorphismEvidence, EffectiveModuleHom,
+       evaluate_hom, verify_module_homomorphism, effective_module_hom,
+       identity_module_hom, zero_module_hom, compose_module_homs,
+       add_module_homs, neg_module_hom, sub_module_homs, scale_module_hom,
+       homs_equal_finite, check_injective, check_surjective, check_module_isomorphism,
+       FreeModuleBasisEvidence, FreeModuleExtensionEvidence,
+       free_module, free_left_module, free_right_module,
+       standard_basis, free_basis_length, module_element, coordinates, reconstruct_from_coordinates,
+       verify_basis, extend_generator_map, check_is_free_of_finite_rank,
+       effective_free_infinite_module,
+       EffectiveSubmodule, verify_submodule, generate_effective_submodule,
+       module_kernel, module_image, factorize_module_hom,
+       EffectiveQuotientModule, effective_quotient_module, induce_quotient_homomorphism,
+       effective_first_isomorphism_theorem, free_generating_map, module_presentation,
+       EffectiveDirectSum, external_direct_sum, direct_sum_product_pairing, direct_sum_coproduct_map,
+       verify_internal_direct_sum, check_short_exact_sequence, check_right_splitting,
+       check_torsion_elements,
+       VALID_MODULE_MATRIX_CONVENTIONS, ring_mat_mul, ring_rowvec_mat, ring_mat_colvec, ring_mat_equal,
+       ModuleMatrixRealization, matrix_realization, compose_matrix_realizations,
+       ModuleEquationSolution, solve_module_equation,
+       free_module_to_linear_space, extension_as_left_module, left_multiplication_hom,
+       prove_module_hom_preserves_zero, prove_module_hom_preserves_neg,
+       prove_module_hom_composition_scalar,
+       module_kernel_scalar_closed_formula, prove_module_kernel_scalar_closed,
+       module_kernel_add_closed_formula, prove_module_kernel_add_closed,
+       zero_ring_hypothesis_formula, trivial_module_formula, prove_zero_ring_module_trivial,
+       construct_formal_module_kernel, construct_formal_free_rank2_carrier
 
 end # module Algebra
