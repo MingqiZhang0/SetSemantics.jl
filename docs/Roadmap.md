@@ -70,3 +70,8 @@ Every mathematical module is tracked independently across 8 dimensions:
 2. **Quotient Setoid Carriers (`S / ~`)**: Needed for `QuotientGroup`, `QuotientRing`, `QuotientModule`, `TensorProduct`, and free term quotients.
 3. **Direct Product Carriers (`A × B` as `SetDeclaration`)**: Currently handled cleanly via explicit `ProductPresentation` / `HeterogeneousProductPresentation` axioms; native Cartesian product `SetDeclaration`s (e.g. Tag 10) will eventually eliminate presentation axioms.
 4. **Canonical Map Composition & Restriction Constructors**: Currently handled via explicit `map_composition_formula` and `SubgroupStructure` inclusion axioms.
+
+## Phase 4B — Vector Spaces, Bases, Dimension, Subspaces, Quotient Spaces & Linear Maps (COMPLETED)
+- Unified Phase 4A `EffectiveModule`/`EffectiveModuleHom` with GEN4C exact solving and GEN4D `EffectiveLinearSpace`/spectral bridges (`src/phase4b/`).
+- Delivered `EffectiveVectorSpace`, `FaithfulLinearRepresentation`, `VectorSpaceBasis`, `VectorSubspace`, `QuotientVectorSpace`, `EffectiveLinearMap`, basis extraction/extension, Steinitz exchange, Grassmann formula, Rank-Nullity & First Isomorphism longitudinal construction, general non-square basis changes, invariant subspaces, projections, non-standard spaces (polynomials, matrices, algebraic extensions, GEN4B Clifford algebra), 2 new `KernelChecked` theorems, strict post-freeze `𝔽₉` polynomial experiment (109/109 `src/` SHA-256 identical), and 1824/1824 full `Pkg.test()` PASS.
+- Next: **Phase 4C** — Finitely Generated Modules over PIDs, Smith Normal Form & Module Structure Theorems.

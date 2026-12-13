@@ -105,6 +105,11 @@ include("phase4a/submodules_and_quotients.jl")
 include("phase4a/direct_sums.jl")
 include("phase4a/matrices_solving_and_bridges.jl")
 include("phase4a/formal_module_proofs.jl")
+include("phase4b/vector_spaces.jl")
+include("phase4b/spans_bases_dimension.jl")
+include("phase4b/subspaces_and_quotients.jl")
+include("phase4b/linear_maps_and_operators.jl")
+include("phase4b/formal_vector_space_proofs.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -596,6 +601,40 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        module_kernel_scalar_closed_formula, prove_module_kernel_scalar_closed,
        module_kernel_add_closed_formula, prove_module_kernel_add_closed,
        zero_ring_hypothesis_formula, trivial_module_formula, prove_zero_ring_module_trivial,
-       construct_formal_module_kernel, construct_formal_free_rank2_carrier
+       construct_formal_module_kernel, construct_formal_free_rank2_carrier,
+       # Algebra Phase 4B: Vector Spaces, Bases, Dimension, Subspaces, Quotient Spaces & Linear Maps
+       VALID_LINEAR_REP_KINDS, FaithfulLinearRepresentation,
+       missing_linear_representation, unfaithful_linear_representation,
+       faithful_embedding_representation, global_basis_representation, finite_support_representation,
+       EffectiveVectorSpace, effective_vector_space,
+       vector_zero, vector_eq, vector_iszero, vector_add, vector_neg, vector_sub, vector_scale,
+       linear_combination, generating_map,
+       zero_vector_space, coordinate_vector_space, polynomial_vector_space,
+       matrix_vector_space, extension_vector_space, nc_algebra_vector_space,
+       to_effective_linear_space,
+       LinearRelationEvidence, solve_linear_relations, check_vectors_independent,
+       VectorSpaceBasis, canonical_basis, basis_coordinates, reconstruct_vector,
+       extract_basis, extend_basis, verify_vector_space_basis,
+       steinitz_exchange_step, verify_dimension_invariance, vector_space_dimension,
+       VectorSubspace, subspace_dimension, span_subspace, subspace_contains, in_span,
+       is_subspace_of, subspaces_equal, sum_subspaces, intersect_subspaces,
+       verify_grassmann_formula, complement_subspace, verify_direct_sum_decomposition,
+       QuotientVector, QuotientVectorSpace, quotient_dimension, quotient_coset, quotient_eq,
+       quotient_vector_space,
+       VALID_LINEAR_MAP_QUALIFICATIONS, EffectiveLinearMap, effective_linear_map,
+       linear_map_from_basis_images, linear_map_from_matrix,
+       identity_linear_map, zero_linear_map, compose_linear_maps, add_linear_maps, scale_linear_map,
+       linear_maps_equal, quotient_projection_map, induce_quotient_linear_map,
+       linear_map_matrix, kernel_space, image_space, linear_map_rank, linear_map_nullity,
+       solve_linear_map_equation, verify_rank_nullity_and_first_isomorphism,
+       change_of_basis_matrix, transform_linear_map_matrix, operator_similarity_transform,
+       check_operator_invariant_subspace, projection_operator, decompose_idempotent_operator,
+       operator_spectrum, symbolic_generic_rank, approximate_numerical_rank,
+       prove_linear_map_preserves_zero, prove_linear_map_preserves_neg,
+       prove_linear_map_kernel_add_closed, prove_linear_map_kernel_scalar_closed,
+       construct_formal_linear_map_kernel,
+       idempotent_map_formula, idempotent_image_kernel_zero_formula, prove_idempotent_image_kernel_zero,
+       binary_op_predicate_closed_formula, binary_op_intersection_closed_formula,
+       prove_subspace_intersection_add_closed
 
 end # module Algebra

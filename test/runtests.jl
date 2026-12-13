@@ -28,5 +28,6 @@ using Algebra
     include("test_phase3c.jl")
     include("test_phase3d.jl")
     include("test_phase4a.jl")
+    include("test_phase4b.jl")
     include("oracle_and_replay.jl")
 end
