@@ -110,6 +110,13 @@ include("phase4b/spans_bases_dimension.jl")
 include("phase4b/subspaces_and_quotients.jl")
 include("phase4b/linear_maps_and_operators.jl")
 include("phase4b/formal_vector_space_proofs.jl")
+include("phase4c/effective_pid_contracts.jl")
+include("phase4c/unimodular_matrix_operations.jl")
+include("phase4c/smith_normal_form.jl")
+include("phase4c/pid_submodules_and_solving.jl")
+include("phase4c/finitely_presented_modules.jl")
+include("phase4c/operator_rational_canonical_form.jl")
+include("phase4c/formal_pid_module_proofs.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -635,6 +642,40 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        construct_formal_linear_map_kernel,
        idempotent_map_formula, idempotent_image_kernel_zero_formula, prove_idempotent_image_kernel_zero,
        binary_op_predicate_closed_formula, binary_op_intersection_closed_formula,
-       prove_subspace_intersection_add_closed
+       prove_subspace_intersection_add_closed,
+       # Algebra Phase 4C: Finitely Generated Modules over PIDs, Smith Normal Form & Rational Canonical Form
+       EffectiveEuclideanDomain, effective_euclidean_domain,
+       integer_effective_pid, polynomial_effective_pid,
+       pid_zero, pid_one, pid_coerce, pid_iszero, pid_equal,
+       pid_add, pid_sub, pid_mul, pid_neg, pid_norm,
+       pid_is_unit, pid_unit_inv, pid_normalize, pid_are_associates,
+       pid_divrem, DivisibilityEvidence, pid_exact_div, pid_extended_gcd, pid_lcm,
+       RingMatrix, ring_matrix, ring_zero_matrix, ring_identity_matrix, ring_diag_matrix,
+       ring_mat_eq, ring_mat_is_zero, ring_mat_is_identity, ring_mat_is_diagonal,
+       ring_mat_mul_pid, ring_mat_vec_mul, ring_mat_add, ring_mat_sub,
+       VALID_ELEM_OP_KINDS, ElementaryMatrixOperation,
+       elem_row_swap, elem_col_swap, elem_row_add, elem_col_add,
+       elem_row_scale, elem_col_scale, elem_row_bezout, elem_col_bezout,
+       apply_elementary_op!, apply_inverse_right_to_Uinv!, apply_inverse_left_to_Vinv!,
+       replay_elementary_ops, verify_unimodular_matrix,
+       SmithNormalFormResult, smith_normal_form, verify_smith_normal_form,
+       PIDLinearSolution, solve_pid_linear_system, verify_pid_linear_solution,
+       PIDSubmodule, pid_image_submodule, pid_kernel_submodule,
+       pid_submodule_contains, pid_submodule_sum, pid_submodule_intersection,
+       ColumnHNFResult, column_hermite_normal_form, verify_column_hnf,
+       FinitelyPresentedModule, finitely_presented_module,
+       PIDModuleDecomposition, decompose_presented_module,
+       to_standard_coords, from_standard_coords, presented_mod_equal,
+       verify_module_decomposition,
+       element_annihilator, is_torsion_element, torsion_submodule_generators, module_annihilator,
+       check_induced_module_hom, crt_cyclic_isomorphism,
+       OperatorPolynomialModule, operator_polynomial_module,
+       operator_poly_action, eval_poly_vector_map,
+       companion_matrix, cyclic_subspace,
+       RationalCanonicalFormResult, rational_canonical_form,
+       verify_rational_canonical_form, check_operators_similar,
+       one_divides_all_formula, prove_one_divides_all,
+       left_inverse_pair_formula, map_fixes_zero_formula,
+       left_invertible_kernel_trivial_formula, prove_left_invertible_preserves_kernel
 
 end # module Algebra
