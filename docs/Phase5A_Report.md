@@ -34,7 +34,7 @@
   - Post-freeze `src/` hash (`135` files): `947333D70A63D7A3826EF3AEC20B0D925160324B8996A184237FF68214939166`
   - G (`postfreeze_custom_pid_tensor_product.jl`): `𝔽₂₅[t]/(t²-1) ⊗ 𝔽₂₅[t]/((t-1)²) ≅ 𝔽₂₅[t]/(t-1)` + non-trivial universal extension (`1 ↦ t+1`), 0 production edits.
   - H (`postfreeze_custom_multilinear_model.jl`): `𝔽₂₅` with Frobenius involution `x ↦ x⁵`, non-standard bases, trilinear extension, tensor Hermitian form, and `(A⊗B)† = A†⊗B†`, 0 production edits.
-- **Full `Pkg.test()` Regression**: Deferred per Section 21.3 Windows resource safety guard (`FreePhysGB = 1.05 GiB < 2.0 GiB` threshold at check time). Status marked `PENDING_FULL_REGRESSION` in `docs/Roadmap.md`.
+- **Full `Pkg.test()` Regression**: **2212/2212 PASS** (`57m07.8s` test time, `3439.8s` wall time, Exit code 0; Peak Julia WS `1563.3 MB`, Peak Julia Private `2040.2 MB`, Min Free Physical `0.348 GiB`, Min Free Commit `6.056 GiB`). Logs: `F:\MathConstructsWorkshop\.tmp\phase5a_logs\full_regression_*`.
 
 ## 4. Limitations & Phase 5B Readiness
 - **Limitations**: No infinite free modules, no noncommutative bimodule tensor products, no general non-PID ideal membership, no general higher-order tensor rank, and formal universal property quantification remains bounded by `SetSemantics` (see `docs/adr/ADR-Phase5A-Tensor-Universal-Property-Foundation-Boundary.md`).
