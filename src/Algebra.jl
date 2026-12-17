@@ -117,6 +117,14 @@ include("phase4c/pid_submodules_and_solving.jl")
 include("phase4c/finitely_presented_modules.jl")
 include("phase4c/operator_rational_canonical_form.jl")
 include("phase4c/formal_pid_module_proofs.jl")
+include("phase4d/dual_spaces.jl")
+include("phase4d/annihilators_and_module_duality.jl")
+include("phase4d/bilinear_forms.jl")
+include("phase4d/sesquilinear_forms.jl")
+include("phase4d/quadratic_forms.jl")
+include("phase4d/inner_products_and_orthogonality.jl")
+include("phase4d/adjoints_and_operator_properties.jl")
+include("phase4d/formal_duality_and_form_proofs.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -676,6 +684,34 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        verify_rational_canonical_form, check_operators_similar,
        one_divides_all_formula, prove_one_divides_all,
        left_inverse_pair_formula, map_fixes_zero_formula,
-       left_invertible_kernel_trivial_formula, prove_left_invertible_preserves_kernel
+       left_invertible_kernel_trivial_formula, prove_left_invertible_preserves_kernel,
+       # Algebra Phase 4D: Dual Spaces, Bilinear/Sesquilinear/Quadratic Forms,
+       # Inner Products, Orthogonality, Adjoints & Formal Proofs
+       EffectiveLinearFunctional, EffectiveDualSpace,
+       construct_dual_space, dual_basis, construct_linear_functional, reconstruct_functional,
+       functional_coordinates, evaluate_functional, verify_dual_basis, verify_linear_functional,
+       EffectiveDualMap, construct_dual_map, verify_dual_map, verify_dual_composition_reversal,
+       DoubleDualNaturalMap, construct_double_dual_natural_map, verify_double_dual_naturality,
+       SubspaceAnnihilator, construct_annihilator, verify_annihilator, verify_double_annihilator,
+       PIDModuleDual, construct_pid_module_dual, evaluate_pid_functional,
+       verify_pid_module_dual, pid_biduality_analysis,
+       BilinearPairing, bilinear_pairing, bilinear_form, evaluate_bilinear,
+       inspect_bilinear_properties, change_basis_bilinear, compute_radicals,
+       left_induced_dual_map, right_induced_dual_map,
+       CoefficientInvolution, identity_involution, coefficient_involution, involution_transpose,
+       SesquilinearForm, sesquilinear_form, as_sesquilinear, evaluate_sesquilinear,
+       inspect_sesquilinear_properties, change_basis_sesquilinear,
+       QuadraticForm, quadratic_form, quadratic_form_from_bilinear, evaluate_quadratic,
+       polarize_quadratic_form, recover_symmetric_bilinear,
+       is_isotropic_vector, find_isotropic_vector_finite, diagonalize_symmetric_form,
+       InnerProductSpace, qualify_inner_product_space,
+       are_orthogonal, subspaces_orthogonal,
+       left_orthogonal_complement, right_orthogonal_complement, orthogonal_complement,
+       gram_schmidt_orthogonalize, orthonormalize, orthogonal_projection,
+       AdjointMapResult, compute_adjoint, inspect_operator_adjoint_properties,
+       compute_form_operator_spectrum,
+       dual_pullback_composition_formula, prove_dual_pullback_composition,
+       orthogonality_symmetry_formula, prove_orthogonality_symmetry,
+       adjoint_uniqueness_formula, prove_adjoint_uniqueness
 
 end # module Algebra
