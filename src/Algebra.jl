@@ -125,6 +125,17 @@ include("phase4d/quadratic_forms.jl")
 include("phase4d/inner_products_and_orthogonality.jl")
 include("phase4d/adjoints_and_operator_properties.jl")
 include("phase4d/formal_duality_and_form_proofs.jl")
+include("phase5a/tensor_computation_evidence.jl")
+include("phase5a/bilinear_module_maps.jl")
+include("phase5a/tensor_product_representation.jl")
+include("phase5a/vector_space_tensor_products.jl")
+include("phase5a/finitely_presented_module_tensor_products.jl")
+include("phase5a/tensor_universal_property.jl")
+include("phase5a/tensor_map_functoriality.jl")
+include("phase5a/tensor_canonical_isomorphisms.jl")
+include("phase5a/multilinear_maps.jl")
+include("phase5a/tensor_forms_and_operator_bridge.jl")
+include("phase5a/formal_tensor_product_proofs.jl")
 
 export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        algebraic_carrier, binary_operation, operation_key,
@@ -712,6 +723,38 @@ export AlgebraicCarrier, ProductPresentation, BinaryOperation,
        compute_form_operator_spectrum,
        dual_pullback_composition_formula, prove_dual_pullback_composition,
        orthogonality_symmetry_formula, prove_orthogonality_symmetry,
-       adjoint_uniqueness_formula, prove_adjoint_uniqueness
+       adjoint_uniqueness_formula, prove_adjoint_uniqueness,
+       # Algebra Phase 5A: Tensor Products & Universal Multilinear Maps
+       TENSOR_COORD_ORDER_DEFAULT, TensorComputationBudget, default_tensor_budget,
+       TensorBudgetExceededError, tensor_pair_index, tensor_index_to_pair,
+       TensorVerificationResult, TensorProductEvidence,
+       VALID_BILINEAR_MAP_QUALIFICATIONS, BilinearModuleMap, EffectiveBilinearMap,
+       bilinear_map_from_generator_values, bilinear_map_from_coordinates,
+       bilinear_map_from_pairing, construct_bilinear_map,
+       evaluate_bilinear_map, is_balanced_map, verify_bilinear_map,
+       compose_bilinear_output, restrict_bilinear_map,
+       PureTensorMap, TensorProductPresentation, EffectiveTensorProduct, TensorProduct, TensorElement,
+       pure_tensor, zero_tensor, tensor_add, tensor_neg, tensor_sub, tensor_scale,
+       tensor_eq, tensor_iszero, tensor_coordinates, reconstruct_tensor, tensor_from_pure_sum,
+       tensor_coefficient_matrix, check_pure_tensor_decomposable,
+       vector_space_tensor_product, tensor_basis_change,
+       presented_module_tensor_product, verify_presented_tensor_product, tensor_product,
+       TensorLinearMap, evaluate_tensor_linear_map,
+       extend_bilinear_map, induce_tensor_linear_map, tensor_linear_map_from_lift,
+       tensor_linear_map_to_bilinear, compare_tensor_linear_maps,
+       verify_tensor_factorization, verify_tensor_universal_extension, verify_tensor_extension_uniqueness,
+       PresentedModuleHom, presented_module_hom, compose_presented_homs, identity_presented_hom,
+       tensor_linear_map, compose_tensor_linear_maps, is_zero_tensor_linear_map, tensor_isomorphism_inverse,
+       TensorCanonicalIsomorphism, tensor_commutativity_iso, tensor_associativity_iso,
+       tensor_left_unit_iso, tensor_right_unit_iso,
+       tensor_left_distributivity_iso, tensor_right_distributivity_iso,
+       verify_pentagon_coherence, verify_triangle_coherence, verify_hexagon_coherence,
+       IteratedTensorProduct, iterated_tensor_product, pure_multitensor,
+       MultilinearMap, multilinear_map_from_generator_values, evaluate_multilinear_map,
+       extend_multilinear_map, reassociate_iterated_tensor,
+       tensor_bilinear_form, tensor_sesquilinear_form, verify_tensor_adjoint, composite_sum_operator,
+       bilinear_balance_formula, prove_bilinear_balance,
+       postcompose_balance_formula, prove_postcompose_preserves_balance,
+       tensor_swap_involution_formula, prove_tensor_swap_involution
 
 end # module Algebra
