@@ -1,0 +1,57 @@
+id = "PC-004"
+tier0 = "PASS"
+tier1 = "PASS"
+authority = "KERNEL_CHECKED"
+replay = "PASS"
+replay_required = true
+gaps = []
+authority_path = ["paper statement", "admitted sets X, Y, A, B, A_cap_B and total map f : X -> Y", "explicit intersection defining axiom", "ProofCertificate", "kernel", "CheckedProofArtifact", "admitted Lemma (monotonicity)", "admitted Theorem (preimage of intersection)", "TheoryBundle", "fresh-process replay"]
+formal_definitions = ["X, Y, A, B, A_cap_B admitted sets", "f : X -> Y admitted total map", "preimage membership x in f^{-1}(S) represented as f(x) in S"]
+proof_obligations = ["Lemma: preimage monotonicity", "Theorem: preimage preserves binary intersection", "Chain: preimage of intersection is subset of left preimage via monotonicity lemma"]
+source_assumptions = ["f : X -> Y is a total function", "A_cap_B satisfies forall y in Y, y in A_cap_B <-> (y in A and y in B)"]
+imported_assumptions = []
+declaration_assumptions = "Three carrier setoid laws per set and one respectfulness obligation for map f; all explicitly assumed and tracked."
+disposition = "Bounded preimage membership predicate equivalence and monotonicity dependency chain for total functions (SOURCE_IMPLICIT_RECONSTRUCTION over Paulson 1993 Sec. 7.5); KernelChecked with fresh-process replay. Does not claim constructed preimage sets or global extensional set equality."
+
+[proof_evidence]
+file = "test/papers/cases/PC-004/proof_probe.jl"
+testset = "PC-004 preimage intersection kernel admission proof chain and fresh replay"
+[admission_evidence]
+file = "test/papers/cases/PC-004/proof_probe.jl"
+testset = "PC-004 preimage intersection kernel admission proof chain and fresh replay"
+[replay_evidence]
+file = "test/papers/cases/PC-004/proof_probe.jl"
+testset = "PC-004 preimage intersection kernel admission proof chain and fresh replay"
+
+[[step]]
+id = "S01"
+operation = "Form preimage membership predicates f(x) in A, f(x) in B, f(x) in A_cap_B under bounded forall_in(X)"
+status = "KERNEL_CHECKED"
+previous_status = "STATEMENT_ONLY"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
+assumption_dependencies = ["formation of X, Y, A, B, A_cap_B, f"]
+gap_status = "none"
+[[step]]
+id = "S02"
+operation = "Prove Lemma (preimage monotonicity): (forall y in Y, y in A -> y in B) -> (forall x in X, f(x) in A -> f(x) in B)"
+status = "KERNEL_CHECKED"
+previous_status = "STATEMENT_ONLY"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
+assumption_dependencies = ["map f : X -> Y totality"]
+gap_status = "none"
+[[step]]
+id = "S03"
+operation = "Prove Theorem (preimage preserves binary intersection): forall x in X, f(x) in A_cap_B <-> (f(x) in A and f(x) in B)"
+status = "KERNEL_CHECKED"
+previous_status = "STATEMENT_ONLY"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
+assumption_dependencies = ["A_cap_B intersection defining axiom", "map f : X -> Y totality"]
+gap_status = "none"
+[[step]]
+id = "S04"
+operation = "Compose Tier 2 proof chain: derive forall x in X, f(x) in A_cap_B -> f(x) in A using admitted monotonicity lemma and replay"
+status = "KERNEL_CHECKED"
+previous_status = "STATEMENT_ONLY"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
+assumption_dependencies = ["PC004.preimage_monotonicity", "A_cap_B intersection defining axiom"]
+gap_status = "none"

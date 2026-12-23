@@ -1,0 +1,57 @@
+id = "PC-002"
+tier0 = "PASS"
+tier1 = "PASS"
+authority = "KERNEL_CHECKED"
+replay = "PASS"
+replay_required = true
+gaps = ["GAP-PC002-001", "GAP-PC002-002"]
+authority_path = ["paper statement", "admitted respectful relations", "explicit relation-specific classical premise", "ProofCertificate", "kernel", "CheckedProofArtifact", "admitted theorem", "TheoryBundle", "fresh-process replay"]
+formal_definitions = ["I admitted core domain", "R,S admitted endorelations", "X predicate inlined as equality or S and not R"]
+proof_obligations = ["both directions of pointwise relation equivalence"]
+source_assumptions = ["R subset S", "R reflexive", "S transitive"]
+imported_assumptions = ["EXPLICIT_ASSUMPTION: forall a,b in I, R(a,b) or not R(a,b); logical specialization of source classical reasoning"]
+declaration_assumptions = "Three carrier setoid laws and one respectfulness obligation for each relation; all explicitly assumed, separately counted."
+disposition = "Source-faithful proof in explicitly recorded classical relation-membership theory; default intuitionistic kernel unchanged"
+
+[proof_evidence]
+file = "test/papers/cases/PC-002/proof_probe.jl"
+testset = "PC-002 kernel admission classical provenance and fresh replay"
+[admission_evidence]
+file = "test/papers/cases/PC-002/proof_probe.jl"
+testset = "PC-002 kernel admission classical provenance and fresh replay"
+[replay_evidence]
+file = "test/papers/cases/PC-002/proof_probe.jl"
+testset = "PC-002 kernel admission classical provenance and fresh replay"
+
+[[step]]
+id = "S01"
+operation = "Expand composition and candidate relation predicate"
+status = "KERNEL_CHECKED"
+previous_status = "STATEMENT_ONLY"
+source_role = "SOURCE_EXPLICIT"
+assumption_dependencies = ["formation of I,R,S"]
+gap_status = "none"
+[[step]]
+id = "S02"
+operation = "Instantiate R respectfulness at a,a,c,b; combine a=a with c=b; eliminate forward iff direction"
+status = "KERNEL_CHECKED"
+previous_status = "UNSUPPORTED"
+source_role = "SOURCE_EXPLICIT"
+assumption_dependencies = ["setoid.reflexivity", "R relation.respectfulness", "R(a,c)", "c=b"]
+gap_status = "GAP-PC002-001 RESOLVED"
+[[step]]
+id = "S03"
+operation = "Use inclusion and S transitivity in difference branch"
+status = "KERNEL_CHECKED"
+previous_status = "DEFERRED"
+source_role = "SOURCE_EXPLICIT"
+assumption_dependencies = ["R subset S", "S transitive"]
+gap_status = "none"
+[[step]]
+id = "S04"
+operation = "Instantiate explicit membership split, Or elimination, witnesses b and a; discharge, generalize, admit, replay"
+status = "KERNEL_CHECKED"
+previous_status = "UNSUPPORTED"
+source_role = "SOURCE_EXPLICIT"
+assumption_dependencies = ["EXPLICIT_ASSUMPTION local_classical_R", "R reflexive", "S(a,b)", "setoid.reflexivity"]
+gap_status = "GAP-PC002-002 FOUNDATION_REQUIREMENT"

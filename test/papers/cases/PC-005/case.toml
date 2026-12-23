@@ -1,0 +1,57 @@
+id = "PC-005"
+tier0 = "PASS"
+tier1 = "PASS"
+authority = "KERNEL_CHECKED"
+replay = "PASS"
+replay_required = true
+gaps = ["GAP-PC005-001"]
+authority_path = ["paper statement", "admitted sets A, Q, B", "admitted equivalence relation R on A", "admitted maps f, pi, g1, g2", "surjectivity and factoring axioms", "ProofCertificate", "kernel", "CheckedProofArtifact", "admitted theorems", "TheoryBundle", "fresh-process replay"]
+formal_definitions = ["A, Q, B admitted sets", "R admitted binary relation on A (symmetric and transitive)", "f : A -> B, pi : A -> Q, g1, g2 : Q -> B admitted total maps"]
+proof_obligations = ["Representative independence: x ~ y -> (forall z in A, z ~ x <-> z ~ y)", "Uniqueness of quotient descent: forall q in Q, g1(q) =_B g2(q)"]
+source_assumptions = ["R is symmetric and transitive on A", "pi : A -> Q is surjective", "g1(pi(x)) =_B f(x) and g2(pi(x)) =_B f(x) for all x in A"]
+imported_assumptions = ["EXPLICIT_ASSUMPTION: quotient carrier Q and surjective projection pi : A -> Q are pre-declared rather than constructed via foundation quotient axiom (GAP-PC005-001)"]
+declaration_assumptions = "Carrier setoid laws and map/relation respectfulness obligations; all explicitly assumed and tracked."
+disposition = "Equivalence-class membership consistency (forward half of eq_equiv_class_iff) and conditional pointwise uniqueness of induced map given pre-declared (Q, pi) are KernelChecked and replayed (S02-S04 SOURCE_IMPLICIT_RECONSTRUCTION); quotient set existence A/~, canonical projection, and induced map existence remain deferred as SetTheory GAP-PC005-001"
+
+[proof_evidence]
+file = "test/papers/cases/PC-005/proof_probe.jl"
+testset = "PC-005 equivalence representative independence and quotient descent uniqueness"
+[admission_evidence]
+file = "test/papers/cases/PC-005/proof_probe.jl"
+testset = "PC-005 equivalence representative independence and quotient descent uniqueness"
+[replay_evidence]
+file = "test/papers/cases/PC-005/proof_probe.jl"
+testset = "PC-005 equivalence representative independence and quotient descent uniqueness"
+
+[[step]]
+id = "S01"
+operation = "Prove representative independence: forall x, y in A, R(x,y) -> (forall z in A, R(z,x) <-> R(z,y)) via symmetry and transitivity"
+status = "KERNEL_CHECKED"
+previous_status = "STATEMENT_ONLY"
+source_role = "SOURCE_EXPLICIT"
+assumption_dependencies = ["R symmetric", "R transitive"]
+gap_status = "none"
+[[step]]
+id = "S02"
+operation = "Eliminate surjectivity witness x in A with pi(x) =_Q q for arbitrary q in Q"
+status = "KERNEL_CHECKED"
+previous_status = "STATEMENT_ONLY"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
+assumption_dependencies = ["pi surjective"]
+gap_status = "GAP-PC005-001 OPEN"
+[[step]]
+id = "S03"
+operation = "Transport pi(x) =_Q q through g1 and g2 respectfulness, combine with factoring g1(pi(x)) =_B f(x) and g2(pi(x)) =_B f(x)"
+status = "KERNEL_CHECKED"
+previous_status = "STATEMENT_ONLY"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
+assumption_dependencies = ["g1 respectfulness", "g2 respectfulness", "B setoid symmetry/transitivity", "factoring axioms"]
+gap_status = "none"
+[[step]]
+id = "S04"
+operation = "Discharge existential witness, generalize over q in Q, admit theorem and verify fresh-process replay"
+status = "KERNEL_CHECKED"
+previous_status = "STATEMENT_ONLY"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
+assumption_dependencies = ["all above"]
+gap_status = "none"

@@ -1,0 +1,37 @@
+id = "PC-001"
+tier0 = "PARTIAL"
+tier1 = "BLOCKED"
+authority = "STATEMENT_ONLY"
+replay = "NOT_APPLICABLE"
+replay_required = false
+gaps = ["GAP-PC001-001", "GAP-PC001-002"]
+authority_path = ["paper statement", "outer FormalFormula probe", "formation rejection"]
+formal_definitions = ["J: L -> sets (SetKind result)", "supported outer index binder"]
+proof_obligations = ["complete source indexed-union associativity target"]
+source_assumptions = ["I equals the union of J_l over l in L"]
+imported_assumptions = []
+disposition = "Guarded indexing resolved; arbitrary family element support lacks a source-justified core presentation. Bounded diagnostic proved, full source target incomplete."
+
+[[step]]
+id = "S01"
+operation = "Translate outer family parameter and binder"
+status = "STATEMENT_ONLY"
+source_role = "SOURCE_EXPLICIT"
+assumption_dependencies = ["raw source family parameters"]
+gap_status = "none"
+[[step]]
+id = "S02"
+operation = "Represent membership in g(l) by explicit guards over sf; bounded diagnostic checked"
+status = "KERNEL_CHECKED"
+previous_status = "UNSUPPORTED"
+source_role = "SOURCE_EXPLICIT"
+assumption_dependencies = ["source index-union identity implies g(l) subset sf", "explicit core carriers in diagnostic"]
+gap_status = "GAP-PC001-001 RESOLVED; bounded diagnostic only"
+[[step]]
+id = "S03"
+operation = "Bounded reassociation checked; unrestricted family-value element ambient remains unsupported"
+status = "UNSUPPORTED"
+previous_status = "DEFERRED"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
+assumption_dependencies = ["explicit J,U for checked bounded diagnostic; unavailable source-justified core support for full theorem"]
+gap_status = "GAP-PC001-002 CONFIRMED_CORE_GAP"

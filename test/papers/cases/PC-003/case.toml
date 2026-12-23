@@ -1,0 +1,45 @@
+id = "PC-003"
+tier0 = "PASS"
+tier1 = "PASS"
+authority = "KERNEL_CHECKED"
+replay = "PASS"
+replay_required = true
+gaps = []
+authority_path = ["paper statement", "FormalFormula", "ProofCertificate", "kernel", "CheckedProofArtifact", "admitted theorem", "TheoryBundle", "fresh-process replay"]
+formal_definitions = ["A,B,C core domains", "f:A->B and g:B->C total maps"]
+proof_obligations = ["injective(f) and injective(g) implies injective(g composed f)"]
+source_assumptions = ["f injective", "g injective"]
+imported_assumptions = []
+declaration_assumptions = "All set/map admission obligations are explicitly assumed; runner reports provenance count separately."
+disposition = "Complete conditional local proof and canonical fresh replay"
+
+[proof_evidence]
+file = "test/papers/cases/PC-003/proof_probe.jl"
+testset = "PC-003 kernel admission and fresh replay"
+[admission_evidence]
+file = "test/papers/cases/PC-003/proof_probe.jl"
+testset = "PC-003 kernel admission and fresh replay"
+[replay_evidence]
+file = "test/papers/cases/PC-003/proof_probe.jl"
+testset = "PC-003 kernel admission and fresh replay"
+
+[[step]]
+id = "S01"
+operation = "Introduce arbitrary x,y and equality of composite values"
+status = "KERNEL_CHECKED"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
+[[step]]
+id = "S02"
+operation = "Instantiate g injectivity at f(x),f(y)"
+status = "KERNEL_CHECKED"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
+[[step]]
+id = "S03"
+operation = "Instantiate f injectivity and infer x=y"
+status = "KERNEL_CHECKED"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
+[[step]]
+id = "S04"
+operation = "Discharge equality and injectivity hypotheses, generalize, admit, replay"
+status = "KERNEL_CHECKED"
+source_role = "SOURCE_IMPLICIT_RECONSTRUCTION"
