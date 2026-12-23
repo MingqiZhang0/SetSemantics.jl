@@ -50,7 +50,7 @@ Rather than equating mathematical sets with Julia collections or collapsing math
 | **Closed Proof Kernel & Proof UX** (Phases C, I) | Sound intuitionistic natural deduction kernel and untrusted tactic-style session compiling to kernel certificates | `ProofContext`, `ProofCertificate`, `check_certificate`, `checked_proof`, `CheckedProofArtifact`, `KernelChecked`, `StructuredProofSession`, `begin_structured_proof`, `intro!`, `fix!`, `apply!`, `specialize!`, `exact!`, `have!`, `finish_structured_proof`, `declare_structured_theorem` |
 | **Theory Admission, Provenance & Replay** (Phase D) | Immutable theory snapshots, explicit obligation admission, transitive dependency accounting, defensive binary replay | `TheorySnapshot`, `SemanticSetCore`, `SetDeclaration`, `MapDeclaration`, `RelationDeclaration`, `set_candidate`, `map_candidate`, `relation_candidate`, `required_obligations`, `assume_obligation`, `prove_obligation`, `admit_mathematical`, `Theorem`, `TheoremSchema`, `explain`, `TheoryBundle`, `encode_bundle`, `replay_bundle` |
 | **Runtime ↔ Formal Bridge & Finite Reasoning** (Phases E, H) | Session-local runtime realization, diagnostic comparison, and certified finite presentations/deciders | `RuntimeInterpretation`, `assume_set_binding`, `observe`, `formal_judgment`, `interpret_theorem`, `compare`, `CertifiedFinitePresentation`, `certify_finite_presentation`, `finite_decide_forall`, `finite_decide_exists` |
-| **v0.3 RC & ST0–ST3** *(research branches)* | Real-paper validation corpus (`PC-001`–`PC-006`), public carrier/map interfaces, CZF Δ₀ bounded separation, Cartesian products, functional-relation map formation, quotient carriers, Tag 10/11 replay candidates | `AbstractCarrierDeclaration`, `is_carrier_declaration`, `verify_carrier_in_theory`, `is_map_declaration`, `verify_map_in_theory` *(constructive admission providers remain unexported research candidates)* |
+| **v0.3 RC & ST0–ST3** *(v0.3 RC on `main`; ST0–ST3 on research branches)* | Real-paper validation corpus (`PC-001`–`PC-006`), public carrier/map interfaces, CZF Δ₀ bounded separation, Cartesian products, functional-relation map formation, quotient carriers, Tag 10/11 replay candidates | `AbstractCarrierDeclaration`, `is_carrier_declaration`, `verify_carrier_in_theory`, `is_map_declaration`, `verify_map_in_theory` *(constructive admission providers remain unexported research candidates)* |
 
 ---
 
@@ -60,9 +60,9 @@ This repository preserves clean versioned release baselines alongside active v0.
 
 | Branch / Tag | Contents | Status |
 |---|---|---|
-| `main` | v0.1 Phase II runtime semantic protocols baseline + Apache-2.0 `LICENSE` & `NOTICE` | Default branch (stable minimal baseline) |
+| `main` | v0.3 RC qualification baseline (Phases A–I, real-paper validation corpus `PC-001`–`PC-006`, stable Tier A interface contract) + Apache-2.0 `LICENSE` & `NOTICE` | Default branch (v0.3 RC baseline) |
 | `v0.2.0`, `v0.2.1`, `v0.2.2` | Sealed v0.2 releases (Phases A–I, scoped binder & context-cycle repairs) | Tagged releases |
-| `codex/v0.3-campaign5-release-qualification` | v0.3 RC qualification, real-paper validation corpus (`PC-001`–`PC-006`), stable Tier A interface contract | v0.3 RC baseline |
+| `codex/v0.3-campaign5-release-qualification` | v0.3 RC qualification, real-paper validation corpus (`PC-001`–`PC-006`), stable Tier A interface contract | v0.3 RC source branch (merged into `main`) |
 | `backup/v0.3-st3` | Latest `SetSemantics.jl` (v0.3 RC + ST0–ST3 constructive carriers/maps + GEN3A binder optimization + ST0 `ImpliesFormula` fix) + Apache-2.0 `LICENSE` & `NOTICE` | Latest full `SetSemantics.jl` snapshot |
 | `codex/st0-bounded-separation-implication-fix` | Exact `SetSemantics.jl` commit (`539c142`) locked by `Algebra.jl` Phase 5A regression | Research tip (no extra commits) |
 | `backup/algebra-phase5a` | Complete independent commit history of **`Algebra.jl`** (Phase 1 → Phase 5A: Groups, Rings, Fields, Localization, Polynomials/PID/UFD, Field Extensions, Modules, Vector Spaces, Smith/Rational Canonical Forms, Duality/Forms/Adjoints, Tensor Products & Universal Multilinear Maps; 2,212/2,212 tests passing) + Apache-2.0 `LICENSE` & `NOTICE` | Independent ecosystem backup branch |
@@ -172,7 +172,7 @@ theory_digest(replayed.theory) == theory_digest(theory) # true
 
 ## Interface Stability & Explicit Non-Goals
 
-Detailed public contracts are specified in `docs/V0.3_Stable_Interface_Contract.md` (on v0.3 branches):
+Detailed public contracts are specified in [docs/V0.3_Stable_Interface_Contract.md](docs/V0.3_Stable_Interface_Contract.md):
 
 - **Tier A — Stable Public Core**: All exported symbols covering theory snapshots, mathematical declarations, formal IR/binders, the closed natural-deduction kernel, structured proof sessions, provenance accounting, and `TheoryBundle` Tags 1–9 replay.
 - **Tier B — Internal Research Prototypes**: Unexported `_`-prefixed internals (e.g., range-independent family specs, carrier-origin internals, ST0–ST3 provisional foundation providers) are experimental and subject to change prior to formal promotion.
@@ -187,7 +187,7 @@ Detailed public contracts are specified in `docs/V0.3_Stable_Interface_Contract.
 
 ## Documentation & Architecture Decision Records
 
-On v0.2+ and v0.3 branches, design rationales and qualification reports are maintained in-tree:
+Design rationales and qualification reports are maintained in-tree:
 
 - `adr/ADR-0001` – `adr/ADR-0026`: Architecture Decision Records covering the formal IR, scoped setoid formation, closed proof kernel (`ADR-0009`), theory snapshots (`ADR-0010`), checked proofs & provenance (`ADR-0014`), portable replay (`ADR-0015`), runtime–formal bridge (`ADR-0016`), formal calculi (`ADR-0017`–`0018`), finite reasoning (`ADR-0019`), structured proof UX (`ADR-0020`), and v0.3 carrier/family proposals (`ADR-0021`–`0026`).
 - `docs/V0.3_Stable_Interface_Contract.md`: Tier A / Tier B / Tier C interface boundary specification.
